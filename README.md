@@ -1,6 +1,6 @@
 # Forma
 
-Forma is a collection of 23 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse. Impossible Architecture takes you beneath branching ivory arches in Cathedral and through a succession of mechanical irises in Vault.
+Forma is a collection of 26 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse. Impossible Architecture takes you beneath branching ivory arches in Cathedral and through a succession of mechanical irises in Vault. Gravity turns sideways in Escher, seven luminous planets orbit in Orrery, and each room in Infinity opens onto a smaller copy of itself.
 
 ![Nautilus, an iridescent spiral with five ribbed arms](previews/nautilus.webp)
 
@@ -15,7 +15,7 @@ Download and extract the repository or clone it with Git. Open `index.html` in a
 | Space | Pause or resume |
 | F | Toggle fullscreen |
 | B | Toggle the background in supported scenes |
-| Drag | Rotate a specimen, pan across a field or atmosphere, or look around in Abyss, Cathedral and Vault |
+| Drag | Rotate specimens and Orrery, look around in Abyss, Cathedral, Vault, Escher and Infinity, or pan across other scenes |
 | Browser Back | Return to the gallery after opening a scene |
 
 If your system prefers reduced motion, animations start paused. Press Space to play.
