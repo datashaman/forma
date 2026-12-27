@@ -99,13 +99,15 @@ void main(){
     c=amber*(.46*exp(-6.*r*r)+1.6*exp(-72.*r*r))+vec3(.95,.89,.68)*exp(-260.*r*r);
     c*=.74+1.95*pulse;
   }
+  // Keep touch light inside the existing fibre and junction falloff.
+  float glow=max(c.r,max(c.g,c.b))*(1.-smoothstep(.55,1.,r));
   for(int j=0;j<3;j++){
     vec4 tap=contacts[j];
     if(tap.z<=0.)continue;
     vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
     float distToTap=length(delta);
     float force=tap.z*exp(-18.*distToTap*distToTap);
-    c+=vec3(.58,1.,.73)*force*(.42+1.4*pulse);
+    c+=vec3(.58,1.,.73)*force*glow*(.85+.55*pulse);
   }
   color=vec4(c*light,1.);
 }`
