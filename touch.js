@@ -57,7 +57,8 @@
       data.set([p.x/innerWidth*canvas.width,(1-p.y/innerHeight)*canvas.height,strength,age],i*4)
     }
     dirty=points.length>0
-    canvas.soundContact?.(data,points.at(-1))
+    canvas.contact=points.at(-1)
+    canvas.soundContact?.(data,canvas.contact)
     gl.uniform1f(scale,1/Math.min(canvas.width,canvas.height))
     gl.uniform4fv(contacts,data)
   }

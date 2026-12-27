@@ -29,25 +29,19 @@ void main(){
 <script>
 window.sceneVertex=`
 out vec4 plumage;
+uniform vec3 gathering,drift;
 float random(float n){
   return fract(sin(n)*4375.527);
 }
-vec2 flight(float a,vec2 jitter,float t){
+vec2 flight(float a,vec2 jitter,float t,vec3 pull){
   float k=a+.41*t+.17*sin(3.*a+t*.56);
   vec2 p=vec2(.54*cos(k)+.19*cos(2.*k+t*.62),.24*sin(2.*k+.4*t)+.1*cos(3.*k-t*.45));
   p+=jitter*(.045+.1*(.5+.5*cos(3.*k-t)));
   p+=.029*vec2(sin(jitter.y*5.+t+k*6.),cos(jitter.x*5.+t*.9+k*4.));
   p.x*=min(1.,.57*resolution.x/min(resolution.x,resolution.y));
   p-=.22*tanh(view);
-  for(int i=0;i<3;i++){
-    vec4 tap=contacts[i];
-    if(tap.z==0.)continue;
-    vec2 target=(tap.xy-.5*resolution)*touchScale;
-    vec2 orbit=rotate(k*2.+t)*vec2(.14+.074*jitter.x,.065*jitter.y);
-    float follow=smoothstep(.0,.9,tap.z)*(.78+.21*cos(a+t*.38));
-    p=mix(p,target+orbit,follow);
-  }
-  return p;
+  vec2 orbit=rotate(k*2.+t)*vec2(.14+.074*jitter.x,.065*jitter.y);
+  return p+(.78+.21*cos(a+t*.38))*(pull.xy+pull.z*(orbit-p));
 }
 void main(){
   if(gl_VertexID<3){
@@ -60,8 +54,8 @@ void main(){
   float h=random(id+128.);
   vec2 jitter=vec2(random(id+811.),random(id+207.))*2.-1.;
   float t=time*.48;
-  vec2 p=flight(a,jitter,t);
-  vec2 velocity=flight(a,jitter,t+.025)-p;
+  vec2 p=flight(a,jitter,t,gathering);
+  vec2 velocity=flight(a,jitter,t+.025,gathering+drift*(.025/.48))-p;
   vec2 dir=normalize(velocity+vec2(.000001,0));
   int corner=(gl_VertexID-3)%6;
   float side=corner<3?-1.:1.;
@@ -75,10 +69,32 @@ void main(){
 window.buildScene=function(){
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
-  return ()=>gl.drawArrays(gl.TRIANGLES,0,3+6*6200)
+  const gathering=uniform('gathering'),drift=uniform('drift')
+  const pull=[0,0,0],velocity=[0,0,0]
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let last=time
+  return ()=>{
+    const dt=time-last
+    last=time
+    const point=canvas.contact
+    const fade=point?Math.max(0,time-(point.release??time)):0
+    const strength=point?Math.max(0,1-(fade/Number(canvas.dataset.decay))**2)**2:0
+    const size=Math.min(innerWidth,innerHeight)
+    const goal=point?[(point.x-innerWidth/2)/size*strength,(innerHeight/2-point.y)/size*strength,strength]:[0,0,0]
+    // Critically damp the weighted position and attraction together so retargeting preserves momentum.
+    const rate=1.9,decay=Math.exp(-rate*dt)
+    for(let i=0;i<3;i++){
+      const offset=pull[i]-goal[i],slope=velocity[i]+rate*offset
+      pull[i]=reduced.matches?0:goal[i]+(offset+slope*dt)*decay
+      velocity[i]=reduced.matches?0:(velocity[i]-rate*slope*dt)*decay
+    }
+    gl.uniform3fv(gathering,pull)
+    gl.uniform3fv(drift,velocity)
+    gl.drawArrays(gl.TRIANGLES,0,3+6*6200)
+  }
 }
 </script>
 <script src="journey.js?v=3"></script>
-<script src="touch.js?v=6"></script>
+<script src="touch.js?v=7"></script>
 <script src="audio.js?v=5"></script>
 </html>
