@@ -125,7 +125,7 @@ find('#help').onclick=()=>find('dialog').showModal()
 const collections=[
   {label:'Specimens',type:'Specimen',names:['Nautilus','Medusa','Crinoid','Gorgonia','Volvox','Möbius','Mycelium','Chrysalis','Ferro']},
   {label:'Living fields',type:'Living field',names:['Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']},
-  {label:'Atmospheres',type:'Atmosphere',names:['Aurora','Nebula','Caustics']}
+  {label:'Atmospheres',type:'Atmosphere',names:['Aurora','Nebula','Caustics','Incense']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o')
@@ -143,7 +143,8 @@ const features=[
  ['Cytoplasm','Luminous cells divide, reconnect and exchange light.'],
  ['Aurora','Curtains of light fold through a quiet star field.'],
  ['Nebula','Drift through glowing gas and dark clouds of dust.'],
- ['Caustics','Sunlight ripples across the sand beneath the waves.']
+ ['Caustics','Sunlight ripples across the sand beneath the waves.'],
+ ['Incense','Two wisps of coloured smoke curl together and fade.']
 ]
 let current=0
 function feature(index){
