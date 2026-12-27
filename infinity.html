@@ -41,13 +41,25 @@ void main(){
   else if(face>=2){q=q.yzx;n=n.yzx;}
   extent=size*.5;
   local=q*extent;
+  // Mitre the four sides of each frame so their faces never overlap.
+  if(size.x==0.){
+    if(face>=4){gl_Position=vec4(2,2,2,1);return;}
+    extent.x=length(centre.xy)+local.y;
+    local.x=q.x*extent.x;
+  }
   normal=orient(n);
   kind=material;
   vec3 p=centre+orient(local);
+  if(size.x==0.){
+    vec2 up=sign(centre.xy);
+    p.xy=mat2(up.y,-up.x,up)*vec2(local.x,extent.x);
+  }
   // Advancing one level replaces the outer room with its smaller copy.
   float level=float(gl_InstanceID%levels)-5.-fract(time*.126);
   float scale=pow(.66,level);
   float twist=.34*level+.24*sin(level*.78+time*.16);
+  // Keep the back of each room in front of the next room’s trim.
+  p.z=-1.+.48*(p.z+1.);
   p.xy=rotate(twist)*p.xy;
   normal.xy=rotate(twist)*normal.xy;
   position=p*scale+vec3(.08*sin(time*.21),.08*cos(time*.17),2.6);
@@ -55,7 +67,7 @@ void main(){
   eye.xz=rotate(.92*sin(view.x)+.03*sin(time*.21))*eye.xz;
   eye.yz=rotate(.92*sin(view.y)+.03*cos(time*.17))*eye.yz;
   eye.xy=rotate(.073*time)*eye.xy;
-  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.36/resolution,eye.z-.012,eye.z);
+  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.36/resolution,eye.z-.5,eye.z);
 }`
 const fragment=`#version 300 es
 precision highp float;
@@ -105,23 +117,25 @@ function box(x,y,z,w,h,d,material=0,a=0,b=0,c=0){
 for(let i=0;i<4;i++){
   const a=i*Math.PI/2
   function slab(x,y,z,w,h,d,m,r=0){
-    box(x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a),z,w,h,d,m,a+r)
+    const c=Math.round(Math.cos(a)),s=Math.round(Math.sin(a))
+    box(x*c-y*s,x*s+y*c,z,w,h,d,m,a+r)
   }
-  slab(0,1.15,-1,2.54,.26,.14,1)
-  slab(0,1.05,-1.09,2.25,.09,.085,0)
-  slab(0,1.02,-1.14,2.04,.012,.015,2)
-  slab(0,1.23,-1.08,2.45,.035,.05,0)
-  slab(0,1.22,-.81,2.46,.09,.4,1)
+  function frameSide(y,z,h,d,m){slab(0,y,z,0,h,d,m)}
+  frameSide(1.15,-1,.26,.14,1)
+  frameSide(1.05,-1.09,.09,.085,0)
+  frameSide(1.02,-1.14,.012,.015,2)
+  frameSide(1.23,-1.08,.035,.05,0)
+  frameSide(1.22,-.81,.09,.4,1)
   for(let k=-5;k<=5;k++){
-    const x=k*.212
+    const x=k*.19
     slab(x,1.12,-.82,.065,.16,.44,0)
-    slab(x,1.12,-1.12,.055,.055,.025,3,Math.PI/4)
+    slab(x,1.15,-1.12,.055,.055,.025,3,Math.PI/4)
     slab(x,1.04,-.82,.015,.01,.38,3)
     slab(x,1.12,-.66,.11,.22,.08,0)
   }
   for(let k=0;k<6;k++){
-    slab(0,.99-k*.045,-.66+k*.028,2.02-k*.09,.055,.055,0)
-    if(k%2===0)slab(0,.97-k*.045,-.69+k*.028,1.96-k*.09,.008,.01,2)
+    frameSide(.99-k*.045,-.66+k*.028,.055,.055,0)
+    if(k%2===0)frameSide(.97-k*.045,-.69+k*.028,.008,.01,2)
   }
 }
 const levels=21
