@@ -11,13 +11,19 @@ canvas{display:block;width:100%;height:100dvh;touch-action:none}
 <canvas data-decay="4" aria-label="Velvet. Touch to ruffle the pile. Space to pause or resume, F for fullscreen. Drag to brush the fibres."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 uniform sampler2D nap;
+uniform float brushRadius;
 void main(){
   float size=min(resolution.x,resolution.y),t=time*.21;
   vec2 p=(gl_FragCoord.xy-.5*resolution)/size;
   vec3 trace=texture(nap,gl_FragCoord.xy/resolution).rgb;
   vec2 brush=2.*trace.rg-trace.b;
   float a=sin(4.3*p.x+t)+.75*sin(7.*p.y-2.*p.x+t*.6)+.33*cos(12.*p.x+4.*p.y-t);
-  float force=contact();
+  float force=0.;
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    float d=length(gl_FragCoord.xy-tap.xy)*touchScale;
+    force+=tap.z*(1.-smoothstep(0.,brushRadius,d));
+  }
   vec2 axis=mix(vec2(sin(a),cos(a))*(1.-trace.b)+brush,vec2(cos(3.*a),sin(3.*a)),min(1.,force));
   float napLight=.5+.5*dot(axis,vec2(-.79,.61));
   float fibre=0.;
@@ -36,6 +42,8 @@ void main(){
 </script>
 <script>
 window.buildScene=function(){
+  const brushRadius=.035
+  gl.uniform1f(uniform('brushRadius'),brushRadius)
   const nap=document.createElement('canvas')
   const ctx=nap.getContext('2d',{alpha:false})
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -52,7 +60,7 @@ window.buildScene=function(){
     const [x,y]=last,dx=e.clientX-x,dy=e.clientY-y
     const length=Math.hypot(dx,dy)
     if(length<1)return
-    const radius=.097*Math.min(nap.width,nap.height)
+    const radius=brushRadius*Math.min(nap.width,nap.height)
     // Red and green encode the stroke direction, blue its coverage.
     const rgb=[Math.round(127.5*(1+dx/length)),Math.round(127.5*(1-dy/length)),255]
     const count=Math.ceil(length*nap.width/innerWidth/(radius*.23))
