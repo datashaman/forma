@@ -20,7 +20,7 @@ Download and extract the repository or clone it with Git. Open `index.html` in a
 
 ## Sound
 
-All 67 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
+All 67 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
 
 Sound starts off. Tap the speaker or press M to toggle it and use the slider to adjust the volume. The browser remembers these settings where local storage is available. Some browsers require a gesture to resume sound when entering another scene. Pausing or hiding the scene silences it.
 
@@ -28,7 +28,7 @@ Sound starts off. Tap the speaker or press M to toggle it and use the slider to 
 
 | Input | Action |
 | --- | --- |
-| Tap or hold on a touchscreen | Each scene reacts differently. Draw arcs to your finger in Plasma, melt crust in Magma or scatter grains in Chladni. Release to let the effect fade. Disabled while paused or with reduced motion. |
+| Click, tap or hold | Each scene reacts differently. Draw arcs to the contact point in Plasma, melt crust in Magma or scatter grains in Chladni. Release to let the effect fade. Disabled while paused or with reduced motion. |
 | Space | Pause or resume |
 | F | Toggle fullscreen |
 | B | Toggle the background in supported scenes |

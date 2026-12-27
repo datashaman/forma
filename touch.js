@@ -19,7 +19,7 @@
   }
   canvas.addEventListener('pointerdown',e=>{
     cancel()
-    if(e.pointerType==='touch' && e.isPrimary && playing && !reduced.matches){
+    if(e.button===0 && e.isPrimary && playing && !reduced.matches){
       finger={id:e.pointerId,x:e.clientX,y:e.clientY,start:time}
     }
   })
