@@ -30,17 +30,20 @@ float hash(vec2 p){
   q+=dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
 }
-float noise(vec2 p){
+float noise(vec2 p,float period){
   vec2 i=floor(p),u=fract(p);
   u=u*u*(3.-2.*u);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
-             mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+  vec2 j=vec2(mod(i.x+1.,period),i.y);
+  i.x=mod(i.x,period);
+  return mix(mix(hash(i),hash(j),u.x),
+             mix(hash(i+vec2(0,1)),hash(j+vec2(0,1)),u.x),u.y);
 }
-float fbm(vec2 p){
+float fbm(vec2 p,float period){
   float v=0.,a=.52;
   for(int i=0;i<5;i++){
-    v+=a*noise(p);
-    p=mat2(1.64,1.23,-1.23,1.64)*p+3.7;
+    v+=a*noise(p,period);
+    p=p*2.+3.7;
+    period*=2.;
     a*=.5;
   }
   return v;
@@ -48,6 +51,8 @@ float fbm(vec2 p){
 vec3 normalAt(float h,float pixel){
   return normalize(vec3(-dFdx(h),-dFdy(h),pixel));
 }
+const float speed=.078;
+float spiral(float radius){return 3.1*log(.27+radius);}
 void main(){
   float pixel=4.9/min(resolution.x,resolution.y);
   vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
@@ -55,11 +60,13 @@ void main(){
   p-=vec2(.22*sin(.6*t),.17*cos(.84*t));
   p.y*=1.19;
   float r=length(p);
-  vec2 q=rotate(3.1*log(.27+r)+t+.24*sin(t+r*1.2))*p;
-  float swell=fbm(q*1.7+vec2(.23*t,0));
-  q+=.17*vec2(swell,fbm(q*2.-.1*t));
-  float current=fbm(4.*q);
-  float froth=fbm(q*15.+current*1.6);
+  // Follow the same inward spiral for the water, foam and drifting flecks.
+  float angle=atan(p.y,p.x+.000001)+spiral(r);
+  vec2 q=vec2(angle*1.9098593,r+speed*time);
+  float swell=fbm(q,12.);
+  q+=.29*vec2(swell,fbm(q+7.4,12.));
+  float current=fbm(3.*q,36.);
+  float froth=fbm(q*9.+current*1.6,108.);
   float ridge=current+.48*(froth-.5)+.46*(swell-.5);
   float funnel=smoothstep(.29,1.8,r+.19*swell);
   float h=.44*funnel+.056*current+.008*froth;
@@ -74,13 +81,13 @@ void main(){
   // Advect flecks inward, increasing angular speed near the centre.
   for(int i=0;i<36;i++){
     float seed=hash(vec2(i,7));
-    float radius=4.6*fract(seed-.009*time);
-    float angle=seed*179.+3.9*log(radius+.22);
-    vec2 delta=rotate(-angle)*p-vec2(radius,0);
+    float radius=5.6*fract(seed-speed*time/5.6);
+    float theta=seed*179.-spiral(radius);
+    vec2 delta=rotate(-theta)*p-vec2(radius,0);
     float fleck=length(delta*vec2(1.,.44));
-    c+=vec3(.72,.91,1.)*exp(-fleck*72.)*smoothstep(.2,.69,radius);
+    c+=vec3(.72,.91,1.)*exp(-fleck*72.)*smoothstep(.2,.69,radius)*(1.-smoothstep(5.,5.6,radius));
   }
-  color=vec4(c,1.);
+  color=vec4(c*smoothstep(.08,.55,r),1.);
 }`
 function compile(vertex,fragment){
   const program=gl.createProgram()
