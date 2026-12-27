@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vault · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Vault. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Vault requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+uniform int count,layer;
+out vec3 position,normal;
+out vec2 uv;
+out float light,tint;
+const float tau=6.2831853;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+void main(){
+  float travel=.61*time+1.6;
+  float bay=floor(travel/6.)+float(gl_InstanceID/count)-4.;
+  float distance=6.*bay-travel;
+  float hand=mod(bay,2.)*2.-1.;
+  tint=.5+.5*sin(bay*2.31);
+  float turn=1.-smoothstep(3.,10.,abs(distance));
+  float open=1.-smoothstep(1.9,8.,abs(distance));
+  float sector=tau/float(count);
+  float spin=hand*(.043*time+.72*turn);
+  float inner=3.2,outer=4.9,z=0.,halfDepth=.23,gap=.024,twist=0.;
+  if(layer==0){
+    inner=mix(.48+.32*tint,3.15,open);
+    outer=3.67;
+    twist=hand*(.16+.28*tint);
+    spin=hand*(.023*time+.62*open);
+    gap=.009;
+    halfDepth=.13;
+  }else if(layer==1){
+    inner=3.31;outer=3.68;z=-.34;halfDepth=.17;
+  }else if(layer==2){
+    inner=3.74;outer=4.51;z=-.22;spin*=-.61;gap=.064;
+    z-=.24*turn;
+  }else if(layer==3){
+    inner=4.56;outer=5.18;spin*=.35;halfDepth=.78;
+  }else if(layer==4){
+    inner=4.88;outer=5.2;z=3.;halfDepth=2.99;spin=0.;
+  }else if(layer==5){
+    inner=3.64;outer=4.63;z=.38;halfDepth=.08;spin*=-.22;
+  }else{
+    inner=4.63;outer=5.;z=3.;halfDepth=.17;spin*=-.42;
+  }
+  // Sweep a bevelled cross section from the inner lip to the outer rim.
+  int row=gl_VertexID/13;
+  float u=clamp((float(row)-2.)/12.,0.,1.);
+  float bevel=min(.036,(outer-inner)*.09);
+  float r=mix(inner+bevel,outer-bevel,u);
+  float end=row<2?-1.:row>14?1.:0.;
+  r+=end*bevel;
+  int k=gl_VertexID%12;
+  float angle=(float(k/3)+float(k%3)*.5)*tau*.25;
+  vec2 n=vec2(cos(angle),sin(angle));
+  vec2 corner=vec2(k<3||k>=9?1.:-1.,k<6?1.:-1.);
+  float width=.5*(sector*r-gap);
+  vec2 section=corner*(vec2(width,halfDepth)-bevel)+n*bevel;
+  if(end!=0.)section=corner*(vec2(width,halfDepth)-bevel);
+  if(row==0||row==16)section=vec2(0);
+  float a=sector*float(gl_InstanceID%count)+bay*1.74+spin+twist*(r-3.6)+section.x/r;
+  vec2 radial=vec2(cos(a),sin(a)),tangent=vec2(-radial.y,radial.x);
+  normal=normalize(vec3(tangent*n.x+radial*(end-n.x*r*twist),n.y));
+  if(end!=0.)normal=vec3(radial*end,0.);
+  uv=vec2(section.x/width,(r-inner)/(outer-inner));
+  position=vec3(radial*r,distance+z+section.y);
+  position.xy-=vec2(.38*sin(time*.18),.27*cos(time*.23));
+  light=turn;
+  vec3 eye=position;
+  eye.xz=rotate(view.x-.048*sin(time*.18))*eye.xz;
+  eye.yz=rotate(view.y-.035*cos(time*.23))*eye.yz;
+  eye.xy=rotate(.08*sin(.15*time))*eye.xy;
+  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.27/resolution,eye.z-.06,eye.z);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform highp int layer;
+uniform float time;
+in vec3 position,normal;
+in vec2 uv;
+in float light,tint;
+out vec4 color;
+float line(float d,float w){return 1.-smoothstep(w,w+fwidth(d),abs(d));}
+void main(){
+  float depth=length(position);
+  vec3 ray=position/depth,n=normalize(normal);
+  if(layer==0){
+    vec3 sweep=normalize(vec3(-position.y,position.x,0.));
+    n=normalize(n+.23*uv.x*sweep+.11*sin(6.*uv.y)*vec3(sweep.y,-sweep.x,0.));
+  }
+  vec3 ref=reflect(ray,n);
+  float key=max(0.,dot(n,normalize(vec3(-.5,.7,-.42))));
+  float edge=pow(1.-abs(dot(n,ray)),3.);
+  float glint=pow(max(0.,dot(ref,normalize(vec3(.25,.88,-.39)))),18.);
+  float strip=exp(-12.*abs(ref.x+.32*ref.z-.2*sin(time*.21)));
+  float x=abs(uv.x),y=uv.y;
+  float groove=line(x-.78,.018)+line(y-.14,.012)+line(y-.86,.012);
+  float seam=line(x-.93,.015);
+  float lamp=0.;
+  if(layer==0){
+    lamp=line(y-.048,.009)+.58*line(x-.83,.009)*(1.-smoothstep(.1,.56,y));
+    groove=line(x-.72,.018)+line(y-.09,.008);
+  }else if(layer==2){
+    float pin=length(vec2(uv.x,(y-.5)*1.65));
+    groove+=line(pin-.38,.055);
+    lamp=1.-smoothstep(.12,.22,pin);
+  }else if(layer==4){
+    lamp=line(x-.87,.025)*.38;
+  }else if(layer==5)lamp=1.;
+  else lamp=line(y-.51,.04);
+  vec3 bronze=vec3(.83,.43,.18),steel=vec3(.22,.34,.42);
+  vec3 metal=layer==1||layer==3||layer==6?bronze:steel;
+  if(layer==0)metal=mix(steel,bronze,.56*smoothstep(.6,.95,x));
+  vec3 c=metal*(.15+.59*key+.47*edge+.43*strip)*(1.-.39*min(groove,1.));
+  c+=vec3(1.,.76,.48)*(glint+.21*seam+.14*strip);
+  c*=.63+.37*light;
+  if(layer==4)c*=.46+.68*pow(abs(cos(1.05*position.z+time*.64)),2.);
+  vec3 glow=mix(vec3(.18,.82,1.),vec3(1.,.54,.15),smoothstep(.49,1.,tint));
+  c+=glow*lamp*(.52+.72*light);
+  if(layer==0)c+=glow*(.34*exp(-12.*abs(y-.048))+.075*(1.-x));
+  c+=vec3(.04,.21,.27)*exp(-9.*y)*light;
+  color=vec4(mix(c,vec3(.07,.32,.42),smoothstep(6.,23.,depth)),1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+const sides=12,rows=16
+const indices=new Uint32Array(sides*rows*6)
+
+for(let i=0;i<sides*rows;i++){
+  const a=i+Math.floor(i/sides), b=a+sides+1
+  indices.set([a,a+1,b,a+1,b+1,b],6*i)
+}
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+gl.enable(gl.DEPTH_TEST)
+gl.clearColor(.07,.32,.42,1)
+const counts=[12,24,36,16,32,12,48]
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  counts.forEach((count,layer)=>{
+    gl.uniform1i(uniform('count'),count)
+    gl.uniform1i(uniform('layer'),layer)
+    gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0,10*count)
+  })
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*1.65/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*1.65/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>
