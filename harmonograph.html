@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Harmonograph · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Harmonograph. Space to pause or resume, F for fullscreen. Drag to rotate the curve."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Harmonograph requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+out float side;
+out vec3 ink;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 trace(float u){
+  float t=u*6.2831853*82.;
+  float a=t+.26*time;
+  float b=-4.*t+u*(2.4+2.*sin(.11*time))-.37*time;
+  float c=6.*t-3.2*u+.16*time;
+  vec2 p=.53*vec2(cos(a),sin(a+.36*sin(.15*time)))
+        +.34*vec2(cos(b),sin(b+.48*cos(.093*time)))
+        +.14*vec2(cos(c),sin(c));
+  float z=.28*sin(3.*t+4.*u+.23*time);
+  p*=exp(-.52*u);
+  p.xy=rotate(.055*time)*p;
+  vec2 xz=rotate(view.x+.29*sin(.13*time))*vec2(p.x,z);
+  return vec3(xz.x,p.y,xz.y);
+}
+void main(){
+  float u=float(gl_VertexID/2)/65536.;
+  side=gl_VertexID%2==0?-1.:1.;
+  vec3 p=trace(u),v=trace(u+.000001)-trace(u-.000001);
+  p.yz=rotate(view.y+.22*cos(.17*time))*p.yz;
+  v.yz=rotate(view.y+.22*cos(.17*time))*v.yz;
+  float scale=min(resolution.x,resolution.y);
+  vec2 offset=side*normalize(vec2(-v.y,v.x))*5.;
+  gl_Position=vec4((p.xy*scale*.855+offset)/resolution,0.,1.);
+  vec3 teal=vec3(.045,.81,.84),rose=vec3(1.,.18,.36);
+  ink=mix(teal,rose,smoothstep(.12,.89,u));
+  ink+=vec3(.28,.16,.38)*sin(3.14159*u);
+  ink*=.48+.24*cos(9.*u-.55*time)+.68*p.z;
+}`
+const fragment=`#version 300 es
+precision highp float;
+in float side;
+in vec3 ink;
+out vec4 color;
+void main(){
+  float d=side*side;
+  color=vec4(ink*(.54*exp(-22.*d)+.043*exp(-3.*d)),1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+
+gl.enable(gl.BLEND)
+gl.clearColor(.009,.014,.044,1)
+gl.blendFunc(gl.ONE,gl.ONE)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,2*65537)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*1.65/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*1.65/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>

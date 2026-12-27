@@ -73,13 +73,14 @@ dialog p{color:#c2beca;font-size:14px}
  .feature{align-items:end;min-height:396px;padding:22px;border-radius:15px}
  #art,#art[data-name=nautilus]{width:100%;height:74%;top:0;object-position:50% 37%}
  .feature:before{background:linear-gradient(0deg,#100e18 14%,#100e18ee 36%,#100e18bd 52%,transparent 72%)}
+ #art[data-name=harmonograph]~div h1{font-size:min(49px,12vw)}
  h1{font-size:49px;margin:4px 0}
  #summary{font-size:14px;max-width:23em;min-height:42px}
  .switch{right:17px;bottom:22px}
  .play{margin-top:15px;padding:11px 17px}
  h2{font-size:22px}
 }
-@media(max-width:460px){.filters{display:grid;grid-template-columns:1fr 1fr}.filters button{justify-content:space-between}.filters button:last-child{grid-column:1/-1}}
+@media(max-width:460px){.filters{display:grid;grid-template-columns:1fr 1fr}.filters button{justify-content:space-between}.filters button:nth-child(n+5){grid-column:1/-1}}
 @media(max-width:365px){.filters button{padding:9px 7px}.feature{padding:16px}.switch{bottom:16px;right:12px}.caption{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.thumb img{transition:none}.card:hover img,.card:focus-visible img{transform:none}}
 </style>
@@ -113,7 +114,7 @@ dialog p{color:#c2beca;font-size:14px}
 <dialog aria-labelledby="shortcuts">
  <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
  <h2 id="shortcuts">Scene controls</h2>
- <dl><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens and Orrery, look around in Abyss, Cathedral, Vault, Escher and Infinity, or pan across other scenes</dd></dl>
+ <dl><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery and Harmonograph, look around in Abyss, Cathedral, Vault, Escher and Infinity, or pan across other scenes</dd></dl>
  <p>Use your browser’s Back button to return to the library. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
 <script>
@@ -126,7 +127,8 @@ const collections=[
   {label:'Specimens',type:'Specimen',names:['Nautilus','Medusa','Crinoid','Gorgonia','Volvox','Möbius','Mycelium','Chrysalis','Ferro']},
   {label:'Living fields',type:'Living field',names:['Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']},
   {label:'Atmospheres',type:'Atmosphere',names:['Aurora','Nebula','Caustics','Incense','Eclipse']},
-  {label:'Impossible architecture',type:'Architecture',names:['Cathedral','Vault','Escher','Orrery','Infinity']}
+  {label:'Impossible architecture',type:'Architecture',names:['Cathedral','Vault','Escher','Orrery','Infinity']},
+  {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o')
@@ -151,7 +153,8 @@ const features=[
  ['Vault','Clockwork irises unlock one by one as you pass through them.'],
  ['Escher','Gravity turns as stone stairways climb the walls.'],
  ['Orrery','Seven luminous planets trace intersecting paths through the stars.'],
- ['Infinity','Descend through a spiral of rooms, each nested inside the last.']
+ ['Infinity','Descend through a spiral of rooms, each nested inside the last.'],
+ ['Harmonograph','Pendulum motions draw shifting loops of rose and turquoise light.']
 ]
 let current=0
 function feature(index){
