@@ -3,7 +3,7 @@
   const scores={
     nautilus:{root:98,partials:[1,1.5,2,3,4.5],air:420,decay:4.8,interval:7,
       motion:t=>Math.sin(.66*t+.32*Math.sin(.27*t))},
-    monolith:{root:55,partials:[1,2,2.005,3,4],air:210,decay:7,interval:13,
+    monolith:{root:55,partials:[1,2,3,4,6],notes:[3,4,5,6,8],air:210,decay:5,interval:8,
       motion:t=>Math.sin(.11*t*.71)},
     plasma:{root:73.416,partials:[1,2,3,6,9],air:1600,decay:.85,interval:1.3,
       motion:t=>Math.cos(3*.31*t)},
@@ -63,7 +63,7 @@
     }
     room.buffer=impulse
     const wet=ac.createGain()
-    wet.gain.value=stone ? .52:.29
+    wet.gain.value=stone ? .16:.29
     bus.connect(room).connect(wet).connect(master)
     function voice(source,level,position){
       const gain=ac.createGain(),stereo=ac.createStereoPanner()
@@ -99,9 +99,11 @@
     noise.connect(filter)
     const air=voice(filter,0,0)
     noise.start()
+    // Keep the stone drone low, but place its strikes above tablet bass roll-off.
+    const notes=score.notes??score.partials.map(ratio=>ratio*2)
     function chime(now,ratio,position,touch){
       const duration=score.decay*(.76+.45*Math.random())
-      const attack=electric ? .034:stone ? .42:silk ? .27:.13
+      const attack=electric ? .034:stone ? .085:silk ? .27:.13
       for(const [multiple,gain] of [[1,1],[stone?2.71:2.004,.24],[electric?5.02:3.01,.09]]){
         const osc=ac.createOscillator()
         osc.frequency.value=score.root*ratio*multiple
@@ -112,13 +114,13 @@
         }
         const v=voice(osc,0,position)
         v.gain.setValueAtTime(0,now)
-        v.gain.linearRampToValueAtTime(gain*(touch ? .094:.045),now+attack)
+        v.gain.linearRampToValueAtTime(gain*(touch ? .094:stone ? .078:.045),now+attack)
         v.gain.exponentialRampToValueAtTime(.00001,now+duration)
         osc.start(now)
         osc.stop(now+duration+.02)
       }
     }
-    let next=0,lastTouch=-1
+    let next=stone ? .48:0,lastTouch=-1
     return ()=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
@@ -126,23 +128,23 @@
       bed.forEach((v,i)=>{
         const drift=Math.sin(time*(.077+.047*i)+i*2.38)
         const overtone=i===0 ? .68+.32*motion:(.27+.68*motion+.43*force)*(.57+.36*drift)
-        smooth(v.gain,(silk ? .048:.09)*overtone/(1+i*.43))
+        smooth(v.gain,(stone ? .05:silk ? .048:.09)*overtone/(1+i*.43))
         smooth(v.pan,.39*drift+.38*force*pan)
         smooth(v.detune,(electric?6:2)*drift+force*(electric?24:4))
       })
       smooth(filter.frequency,score.air*(.57+.74*motion+force*(.4+pitch)))
-      smooth(air.gain,(stone ? .24:silk ? .071:electric ? .064:.095)*(.38+motion+.89*force))
+      smooth(air.gain,(stone ? .012:silk ? .071:electric ? .064:.095)*(.38+motion+.89*force))
       smooth(air.pan,.48*Math.sin(time*.17)+.47*force*pan)
       if(accent&&now-lastTouch>.24){
-        const ratio=score.partials[Math.round((1-accent.y/innerHeight)*4)]
-        chime(now,ratio*(stone?1:2),2*accent.x/innerWidth-1,true)
+        const ratio=notes[Math.round((1-accent.y/innerHeight)*4)]
+        chime(now,ratio,2*accent.x/innerWidth-1,true)
         lastTouch=now
       }
       accent=null
       if(now>=next){
-        const ratio=score.partials[Math.floor(Math.random()*5)]
-        chime(now,ratio*(stone?1:2),Math.random()*1.4-.7,false)
-        if(silk&&Math.random()<.63)chime(now+.74+Math.random(),ratio*3,.6*Math.sin(time),false)
+        const ratio=notes[Math.floor(Math.random()*5)]
+        chime(now,ratio,Math.random()*1.4-.7,false)
+        if(silk&&Math.random()<.63)chime(now+.74+Math.random(),ratio*1.5,.6*Math.sin(time),false)
         next=now+score.interval*(.53+Math.random()*1.35)
       }
     }
