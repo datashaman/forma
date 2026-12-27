@@ -8,7 +8,7 @@ html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas data-reef aria-label="Reef. Touch to wake the polyps. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
+<canvas data-score="reef" data-reef aria-label="Reef. Touch to wake the polyps. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 in vec3 N;
 in float depth,phase,hue,bud;
@@ -37,5 +37,6 @@ void main(){
 </script>
 <script src="branches.js"></script>
 <script src="journey.js"></script>
-<script src="touch.js?v=3"></script>
+<script src="touch.js?v=5"></script>
+<script src="audio.js?v=5"></script>
 </html>

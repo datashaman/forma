@@ -8,7 +8,7 @@ html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas data-decay="8" aria-label="Oracle. Touch to ask for a reply. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas data-score="oracle" data-decay="8" aria-label="Oracle. Touch to ask for a reply. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 void main(){
   float size=min(resolution.x,resolution.y);
@@ -46,6 +46,7 @@ void main(){
   color=vec4(1.-exp(-1.6*c),1.);
 }
 </script>
-<script src="journey.js?v=2"></script>
-<script src="touch.js?v=4"></script>
+<script src="journey.js?v=3"></script>
+<script src="touch.js?v=5"></script>
+<script src="audio.js?v=5"></script>
 </html>

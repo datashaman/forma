@@ -8,7 +8,7 @@ html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas data-decay="4" aria-label="Afterglow. Touch to ignite the liquid. Space to pause or resume, F for fullscreen. Drag to paint a glowing trail."></canvas>
+<canvas data-score="afterglow" data-decay="4" aria-label="Afterglow. Touch to ignite the liquid. Space to pause or resume, F for fullscreen. Drag to paint a glowing trail."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 uniform sampler2D ink;
 void main(){
@@ -95,6 +95,7 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=2"></script>
-<script src="touch.js?v=4"></script>
+<script src="journey.js?v=3"></script>
+<script src="touch.js?v=5"></script>
+<script src="audio.js?v=5"></script>
 </html>

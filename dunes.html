@@ -8,7 +8,7 @@ html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Dunes. Touch to scatter sand. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas data-score="dunes" aria-label="Dunes. Touch to scatter sand. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -143,7 +143,7 @@ onkeydown=e=>{
     if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
     else cancelAnimationFrame(animation)
   }
-  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
 }
 canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
 canvas.onpointermove=e=>{
@@ -153,5 +153,6 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=3"></script>
+<script src="touch.js?v=5"></script>
+<script src="audio.js?v=5"></script>
 </html>

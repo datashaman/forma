@@ -8,7 +8,7 @@ html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas data-decay="5" aria-label="Mimic. Touch to attract the creature. Space to pause or resume, F for fullscreen. Drag to trace a path for it to repeat."></canvas>
+<canvas data-score="mimic" data-decay="5" aria-label="Mimic. Touch to attract the creature. Space to pause or resume, F for fullscreen. Drag to trace a path for it to repeat."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 uniform vec2 trail[24];
 vec2 point(int i){
@@ -113,6 +113,7 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=2"></script>
-<script src="touch.js?v=4"></script>
+<script src="journey.js?v=3"></script>
+<script src="touch.js?v=5"></script>
+<script src="audio.js?v=5"></script>
 </html>

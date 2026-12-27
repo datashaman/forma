@@ -20,7 +20,9 @@ Download and extract the repository or clone it with Git. Open `index.html` in a
 
 ## Sound
 
-Nautilus, Monolith, Plasma and Silk have optional soundscapes generated locally with the Web Audio API in `audio.js`. Each responds to the animation and to taps and holds. Sound starts off. Tap the speaker or press M to toggle it and use the slider to adjust the volume. The browser remembers these settings where local storage is available. Some browsers require a gesture to resume sound when entering another scene. Pausing or hiding the scene silences it.
+All 67 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
+
+Sound starts off. Tap the speaker or press M to toggle it and use the slider to adjust the volume. The browser remembers these settings where local storage is available. Some browsers require a gesture to resume sound when entering another scene. Pausing or hiding the scene silences it.
 
 ## Controls
 

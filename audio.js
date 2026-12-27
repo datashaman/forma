@@ -1,5 +1,24 @@
 // Each score uses the scene clock, including its pauses and slow frames.
 {
+  // Attack and decay in seconds. Each partial has a frequency ratio and relative level.
+  const glass={bed:[1,2,3,4.01],attack:.055,decay:3.6,tones:[[1,1],[2.01,.19],[4.08,.065]],bend:1.006}
+  const drop={bed:[1,1.5,3],attack:.065,decay:1.85,tones:[[1,1],[2,.23],[3,.06]],bend:.79}
+  const reed={bed:[1,2,3,5],attack:.46,decay:4.7,tones:[[1,1],[3,.19],[5,.044]],bend:.984}
+  const choir={bed:[1,1.005,1.5,2,3],attack:.8,decay:6,tones:[[1,1],[1.006,.32],[2,.15],[3,.09]],bend:.992}
+  const bronze={bed:[1,2,3,4.02],attack:.085,decay:4.3,tones:[[1,1],[2.68,.18],[4.11,.08]],bend:1.014}
+  const wood={bed:[1,2],attack:.035,decay:1.35,tones:[[1,1],[2.76,.17],[3.94,.08]],bend:1.045}
+  const harp={bed:[1,1.5,2,3],attack:.052,decay:2.8,tones:[[1,1],[2,.32],[3,.18],[4,.055]],bend:1.003}
+  const bow={bed:[1,1.5,2,2.004,3],attack:.57,decay:5.2,tones:[[1,1],[2,.34],[3,.12],[4,.055]],bend:.96}
+  const pulse={bed:[1,2,3],attack:.09,decay:1.65,tones:[[1,1],[1.5,.21],[2,.12]],bend:1.19}
+  const hollow={bed:[1,2,2.005,4],attack:.31,decay:5.6,tones:[[1,1],[2.005,.27],[3.02,.11]],bend:1.028}
+
+  // Pitches are ratios above the root. The final pair sets the interval and delay
+  // of a softer answering voice. Motion follows the corresponding shader phase.
+  function scoreFor(voice,root,notes,interval,motion,answer,delay){
+    return {voice,root,notes,interval,motion,answer,delay,decay:voice.decay,
+      partials:voice.bed}
+  }
+  const {sin,cos,PI}=Math
   const scores={
     nautilus:{root:98,partials:[1,1.5,2,3,4.5],air:420,decay:4.8,interval:7,
       motion:t=>Math.sin(.66*t+.32*Math.sin(.27*t))},
@@ -8,9 +27,95 @@
     plasma:{root:73.416,partials:[1,2,3,6,9],air:1600,decay:.85,interval:1.3,
       motion:t=>Math.cos(3*.31*t)},
     silk:{root:146.832,partials:[1,1.5,2,3,5],decay:3.2,interval:4,
-      motion:t=>Math.sin(.24*t)}
+      motion:t=>Math.sin(.24*t)},
+
+    // Specimens
+    medusa:scoreFor(drop,82.41,[2,3,4,4.5,6],5.9,t=>cos(.97*t+.23*sin(.43*t)),1.5,.64),
+    crinoid:scoreFor(harp,110,[1.5,2,2.5,3,5],4.6,t=>sin(.79*t),2,.39),
+    gorgonia:scoreFor(reed,87.31,[2,2.4,3,4,4.8],7.8,t=>sin(.32*t),1.5,1.3),
+    volvox:scoreFor(glass,130.81,[1.5,2,3,3.75,4],3.8,t=>sin(.83*t+1.2*sin(.28*t)),.75,.46),
+    mobius:scoreFor(bow,98,[2,2.25,3,4,4.5],8.2,t=>cos(2*PI*t/38),.5,2.1),
+    mycelium:scoreFor(wood,110,[2,3,4,5,6],3.3,t=>sin(.42*t),1.5,.28),
+    chrysalis:scoreFor(choir,73.42,[2,3,3.6,4,6],10,t=>sin(.28*t),2,1.68),
+    ferro:scoreFor(bronze,65.41,[2,3,4,4.8,6],5.4,t=>sin(.41*t)*cos(.54*t),.75,.52),
+
+    // Living fields
+    pelagos:scoreFor(reed,82.41,[2,2.25,3,4.5,6],8,t=>sin(.24*t),.75,1.7),
+    cytoplasm:scoreFor(drop,116.54,[1.5,2,3,4,4.5],4.2,t=>sin(.54*t),2,.19),
+    cortex:scoreFor(pulse,98,[1.5,2,2.4,3,4],3.9,t=>sin(.57*t+.67*cos(.28*t)),1.5,.32),
+    dunes:scoreFor(bow,73.42,[2,2.5,3,4,5],10.5,t=>cos(.23*t),1.25,2.4),
+    abyss:scoreFor(hollow,49,[3,4,4.5,6,8],12,t=>sin(.21*t),.5,2.8),
+    loom:scoreFor(harp,123.47,[1.5,2,2.25,3,4.5],3.5,t=>(sin(.33*t)+cos(.29*t))*.5,1.5,.51),
+    chromatophore:scoreFor(pulse,87.31,[2,3,4,5,6],4.7,t=>sin(.59*t+1.26*cos(.24*t)),2,.48),
+
+    // Atmospheres
+    aurora:scoreFor(choir,110,[1.5,2,3,4,5],9,t=>sin(.085*t),1.5,2.6),
+    nebula:scoreFor(hollow,61.74,[2,3,4,4.5,6],13,t=>cos(.072*t),2,3.4),
+    caustics:scoreFor(glass,146.83,[1.5,2,2.5,3,4],4.4,t=>sin(.37*t),1.25,.33),
+    incense:scoreFor(reed,98,[1.5,2,2.4,3,4],9.4,t=>sin(.89*t)*cos(.17*t),.75,2.2),
+    eclipse:scoreFor(bow,55,[2,3,4,6,8],14,t=>-cos(.054*t),.5,3.1),
+
+    // Impossible architecture
+    cathedral:scoreFor(choir,65.41,[2,3,4,5,6],8.8,t=>sin(.195*t),1.5,1.07),
+    vault:scoreFor(bronze,73.42,[2,2.25,3,4,6],6.4,t=>cos(.61*t+1.6),.5,.92),
+    escher:scoreFor(wood,98,[1.5,2,3,4,6],4.1,t=>sin(.12*t),2,.73),
+    orrery:scoreFor(glass,82.41,[2,3,4,5,7.5],6.7,t=>sin(.16*t+cos(.035*t)),1.5,1.45),
+    infinity:scoreFor(hollow,87.31,[1.5,2,3,4,6],7.94,t=>cos(2*PI*.126*t),2,1.98),
+
+    // Mathematical hypnosis
+    harmonograph:scoreFor(bow,110,[1.5,2,2.5,3,4],6,t=>sin(.26*t)*cos(.37*t),1.5,.84),
+    moire:scoreFor(choir,98,[1.5,2,2.25,3,4],9.6,t=>sin(.044*t),1.005,.73),
+    chladni:scoreFor(bronze,110,[1.5,2,3,4,5],7.2,t=>-cos(.127*t),2,.66),
+    phyllotaxis:scoreFor(harp,130.81,[1.5,2,2.5,3,3.75],4.8,t=>sin(.13*t),1.25,.618),
+    pendulum:scoreFor(wood,130.81,[1,1.5,2,3,4],3.8,t=>sin(2*PI*(t+10)*82/210),1.5,105/82),
+
+    // Elemental
+    magma:scoreFor(pulse,55,[2,3,4,4.5,6],6.6,t=>cos(.085*t),.5,1.12),
+    mercury:scoreFor(drop,98,[1.5,2,2.5,3,4],4.6,t=>sin(.24*t),.75,.28),
+    glacier:scoreFor(glass,73.42,[2,3,4,6,8],11,t=>cos(.053*t),2,2.15),
+    ember:scoreFor(wood,82.41,[2,3,4,5,7.5],3.7,t=>sin(.22*t),1.25,.16),
+    vortex:scoreFor(hollow,61.74,[2,2.4,3,4,4.8],7.4,t=>sin(.135*t),.75,.76),
+
+    // Worlds within worlds
+    aperture:scoreFor(pulse,73.42,[2,2.4,3,4,6],5.6,t=>sin(.18*2.3*t),.75,.79),
+    reef:scoreFor(drop,130.81,[1.5,2,2.25,3,4],4.9,t=>sin(1.2*t),1.5,.37),
+    synapse:scoreFor(pulse,123.47,[1.5,2,3,4,4.5],3.2,t=>cos(2.7*t),2,.23),
+    geode:scoreFor(bronze,92.5,[2,3,4,5,6],7.7,t=>sin(.32*t),1.5,1.63),
+    bloom:scoreFor(harp,116.54,[1.5,2,2.5,3,4],5.2,t=>cos(.235*t*2*PI),2,.82),
+    continuum:scoreFor(choir,82.41,[2,3,4,4.5,6],11.6,t=>cos(.086*t*PI),.5,2.9),
+
+    // Alien intelligence
+    iris:scoreFor(hollow,98,[1.5,2,2.4,3,4.8],8.6,t=>-cos(.65*t+2),1.5,1.22),
+    murmuration:scoreFor(reed,110,[1.5,2,2.25,3,4],6.3,t=>sin(.48*t),1.5,.86),
+    colony:scoreFor(wood,146.83,[1,1.5,2,2.5,3],3.1,t=>sin(.52*t)*cos(.36*t),.75,.34),
+    mimic:scoreFor(drop,110,[1.5,2,2.4,3,4],5.5,t=>sin(.72*t),1,1.36),
+    oracle:scoreFor(choir,87.31,[1.5,2,3,3.75,4.5],7,t=>cos(1.88*t),1.25,1.47),
+    hive:scoreFor(pulse,110,[1.5,2,3,4,5],3.7,t=>cos(1.7*t),1.5,.46),
+
+    // Liquid light
+    opal:scoreFor(glass,123.47,[1.5,2,2.4,3,4],6.9,t=>sin(.19*t),1.5,.75),
+    prism:scoreFor(harp,146.83,[1,1.5,2,2.5,3],5.3,t=>sin(.37*t),2,.44),
+    bismuth:scoreFor(bronze,82.41,[2,2.5,3,4,5],5.8,t=>sin(.23*t),1.25,.67),
+    film:scoreFor(drop,146.83,[1.5,2,3,3.75,4.5],5,t=>sin(.26*1.63*t),.5,.21),
+    lenticular:scoreFor(glass,98,[2,2.25,3,4,4.5],6.2,t=>cos(.18*.52*t),.75,.9),
+    afterglow:scoreFor(bow,130.81,[1,1.5,2,3,4],7.5,t=>sin(.22*t),1.5,1.56),
+
+    // Impossible landscapes
+    archipelago:scoreFor(reed,123.47,[1,1.5,2,2.5,3],8.5,t=>sin(.12*t),2,1.92),
+    tidal:scoreFor(hollow,65.41,[2,3,4,5,6],8.7,t=>cos(.36*t),1.5,1.81),
+    inversion:scoreFor(bronze,61.74,[2,3,4,4.5,6],9.7,t=>sin(.115*t),.5,1.62),
+    garden:scoreFor(harp,98,[2,2.5,3,4,5],5.7,t=>sin(.19*1.7*t),1.25,.94),
+    horizon:scoreFor(bow,87.31,[1.5,2,3,4,5],10.8,t=>sin(.097*.36*t),1.5,2.65),
+
+    // Living textiles
+    velvet:scoreFor(reed,73.42,[2,2.5,3,4,4.5],9.3,t=>cos(.21*t),.75,1.58),
+    lace:scoreFor(harp,138.59,[1,1.5,2,3,4],4.5,t=>sin(.23*1.7*t),1.5,.31),
+    suture:scoreFor(wood,116.54,[1.5,2,2.4,3,4],4.3,t=>sin(.29*1.6*t),1,.24),
+    plume:scoreFor(glass,110,[1.5,2,2.5,3,4.5],5.6,t=>cos(.25*t),1.25,.58),
+    shroud:scoreFor(hollow,58.27,[2,3,3.6,4,6],11.5,t=>sin(.24*1.42*t),.75,2.47)
   }
   const name=canvas.dataset.score, score=scores[name]
+  const instrument=score.voice
   const electric=name==='plasma', stone=name==='monolith', silk=name==='silk'
   const panel=document.createElement('div')
   panel.id='sound'
@@ -65,7 +170,7 @@
     }
     room.buffer=impulse
     const wet=ac.createGain()
-    wet.gain.value=stone ? .16:.29
+    wet.gain.value=stone||instrument ? .16:.29
     bus.connect(room).connect(wet).connect(master)
     function voice(source,level,position){
       const gain=ac.createGain(),stereo=ac.createStereoPanner()
@@ -104,36 +209,47 @@
       air=voice(filter,0,0)
       noise.start()
     }
+    const bedLevel=instrument ? .041:stone ? .05:silk ? .048:.09
+    const attack=instrument?.attack??(electric ? .034:stone ? .085:silk ? .27:.13)
+    const tones=instrument?.tones??[[1,1],[stone?2.71:2.004,.24],[electric?5.02:3.01,.09]]
     // Keep the stone drone low, but place its strikes above tablet bass roll-off.
     const notes=score.notes??score.partials.map(ratio=>ratio*2)
-    function chime(now,ratio,position,touch){
+    function chime(now,ratio,position,touch,level=1){
       const duration=score.decay*(.76+.45*Math.random())
-      const attack=electric ? .034:stone ? .085:silk ? .27:.13
-      for(const [multiple,gain] of [[1,1],[stone?2.71:2.004,.24],[electric?5.02:3.01,.09]]){
+      const peak=touch ? (instrument ? .068:.094):(stone ? .078:instrument ? .047:.045)
+      for(const [multiple,gain] of tones){
         const osc=ac.createOscillator()
         osc.frequency.value=score.root*ratio*multiple
-        if(name==='nautilus'||electric){
+        if(instrument||name==='nautilus'||electric){
           const start=osc.frequency.value
-          osc.frequency.setValueAtTime(start*(electric?1.46:.84),now)
+          osc.frequency.setValueAtTime(start*(instrument?.bend??(electric?1.46:.84)),now)
           osc.frequency.exponentialRampToValueAtTime(start,now+attack*1.65)
         }
         const v=voice(osc,0,position)
         v.gain.setValueAtTime(0,now)
-        v.gain.linearRampToValueAtTime(gain*(touch ? .094:stone ? .078:.045),now+attack)
+        v.gain.linearRampToValueAtTime(level*gain*peak,now+attack)
         v.gain.exponentialRampToValueAtTime(.00001,now+duration)
         osc.start(now)
         osc.stop(now+duration+.02)
       }
     }
-    let next=stone ? .48:0,lastTouch=-1
+    function phrase(now,ratio,position,touch){
+      chime(now,ratio,position,touch)
+      if(instrument&&(touch||Math.random()<.58)){
+        chime(now+score.delay,ratio*score.answer,-position,false,.49)
+      }
+    }
+    let next=stone||instrument ? .48:0,lastTouch=-1
     return ()=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
       if(electric)smooth(current.gain,16+76*motion+139*force)
+      // Leave space between strikes in the more percussive scores.
+      const swell=instrument===pulse||instrument===wood ? .24+.76*motion**3:1
       bed.forEach((v,i)=>{
         const drift=Math.sin(time*(.077+.047*i)+i*2.38)
         const overtone=i===0 ? .68+.32*motion:(.27+.68*motion+.43*force)*(.57+.36*drift)
-        smooth(v.gain,(stone ? .05:silk ? .048:.09)*overtone/(1+i*.43))
+        smooth(v.gain,bedLevel*swell*overtone/(1+i*.43))
         smooth(v.pan,.39*drift+.38*force*pan)
         smooth(v.detune,(electric?6:2)*drift+force*(electric?24:4))
       })
@@ -143,14 +259,15 @@
         smooth(air.pan,.48*Math.sin(time*.17)+.47*force*pan)
       }
       if(accent&&now-lastTouch>.24){
-        const ratio=notes[Math.round((1-accent.y/innerHeight)*4)]
-        chime(now,ratio,2*accent.x/innerWidth-1,true)
+        const ratio=notes[Math.max(0,Math.min(4,Math.round((1-accent.y/innerHeight)*4)))]
+        phrase(now,ratio,Math.max(-1,Math.min(1,2*accent.x/innerWidth-1)),true)
         lastTouch=now
       }
       accent=null
       if(now>=next){
-        const ratio=notes[Math.floor(Math.random()*5)]
-        chime(now,ratio,Math.random()*1.4-.7,false)
+        const index=instrument ? Math.floor(2*motion+Math.random()*3):Math.floor(Math.random()*5)
+        const ratio=notes[index]
+        phrase(now,ratio,Math.random()*1.4-.7,false)
         if(silk&&Math.random()<.63)chime(now+.74+Math.random(),ratio*1.5,.6*Math.sin(time),false)
         next=now+score.interval*(.53+Math.random()*1.35)
       }
@@ -168,6 +285,16 @@
       pan=2*data[i]/canvas.width-1
       pitch=data[i+1]/canvas.height
     }
+  }
+  if(['velvet','mimic','afterglow'].includes(name)){
+    let lastStroke=-1
+    canvas.addEventListener('pointermove',e=>{
+      if(!e.isPrimary||!canvas.hasPointerCapture(e.pointerId)||!enabled||!playing||
+        ctx?.state!=='running'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      if(time-lastStroke<.52)return
+      lastStroke=time
+      accent={x:e.clientX,y:e.clientY}
+    })
   }
   let away=false
   // A backgrounded mobile audio session can stay silent even after resume().
