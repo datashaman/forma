@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mycelium · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Mycelium. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Mycelium requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 view,scale;
+uniform int mode;
+layout(location=0) in vec3 start;
+layout(location=1) in vec3 finish;
+layout(location=2) in vec3 info;
+out vec2 uv;
+out float pulse,light,weight;
+const float tau=6.2831853;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 project(vec3 p){
+  p+=.052*sin(p.yzx*5.+p.zxy*2.+vec3(.36,.23,.31)*time);
+  p+=.02*sin(p.zxy*12.-time*.42);
+  p.xy=rotate(time*tau/480.)*p.xy;
+  p.yz=rotate(view.y+.27*sin(.13*time))*p.yz;
+  p.xz=rotate(view.x+.24*cos(.17*time))*p.xz;
+  return vec3(p.xy/(1.-.16*p.z),p.z);
+}
+vec3 fibre(float u){
+  float s=info.z;
+  vec3 p=mix(start,finish,u);
+  vec3 wobble=sin(vec3(3.,6.,7.)*u+s*51.+time*.45);
+  p+=length(finish-start)*sin(3.141593*u)*(.119*wobble+.021*sin(15.*u+2.*wobble));
+  return project(p);
+}
+void main(){
+  vec2 corner=vec2(gl_VertexID%2,(gl_VertexID/2)%2)*2.-1.;
+  if(mode==0){
+    gl_Position=vec4(corner,0,1);
+    uv=corner;
+    return;
+  }
+  float level=abs(info.x);
+  float phase=info.y;
+  float growth=7.65+2.78*sin(.31*time+phase)+.84*sin(.58*time-phase);
+  float reach=clamp(growth-level,0.,1.);
+  float u=mode==1?float(gl_VertexID/2)/24.*reach:0.;
+  vec3 p=fibre(u);
+  float wave=cos(1.18*(level+(info.x<0.?0.:u))-1.64*time+phase*.09);
+  pulse=pow(.5+.5*wave,19.);
+  weight=1.-.068*(level+(info.x<0.?0.:u));
+  light=smoothstep(-.95,.57,p.z)*(.55+.45*info.z);
+  if(mode==1){
+    vec2 tangent=fibre(u+.002).xy-fibre(u-.002).xy;
+    vec2 across=normalize(vec2(-tangent.y,tangent.x));
+    p.xy+=corner.x*across*(.012+.021*weight*weight+.007*pulse);
+    uv=vec2(corner.x,0.);
+    light*=smoothstep(0.,.14,reach);
+  }else{
+    p.xy+=corner*(.034+.052*weight+.047*pulse)*(.55+.55*info.z);
+    uv=corner;
+    light*=smoothstep(0.,.24,growth-level);
+  }
+  gl_Position=vec4(p.xy*scale,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform highp int mode;
+uniform float time;
+in vec2 uv;
+in float pulse,light,weight;
+out vec4 color;
+void main(){
+  if(mode==0){
+    float mist=sin(4.*uv.x+.19*time+sin(uv.y*6.))*.5+.5;
+    vec3 c=mix(vec3(.064,.026,.123),vec3(.008,.104,.15),mist);
+    color=vec4(c*exp(-1.6*dot(uv,uv)),1.);
+    return;
+  }
+  float r=length(uv);
+  vec3 amber=vec3(1.,.49,.13);
+  vec3 c;
+  if(mode==1){
+    vec3 thread=mix(vec3(.34,.34,.87),vec3(.36,.89,.89),weight);
+    c=mix(thread,amber,pulse)*(.086*exp(-4.*r*r)+.64*exp(-55.*r*r));
+    c*=.63+1.2*pulse;
+  }else{
+    c=amber*(.46*exp(-6.*r*r)+1.6*exp(-72.*r*r))+vec3(.95,.89,.68)*exp(-260.*r*r);
+    c*=.74+1.95*pulse;
+  }
+  color=vec4(c*light,1.);
+}`
+const program=gl.createProgram()
+for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type)
+  gl.shaderSource(shader,src)
+  gl.compileShader(shader)
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+  gl.attachShader(program,shader)
+}
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let seed=718
+function random(){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  return seed/4294967296
+}
+const fibres=[],nodes=[],levels=[]
+function grow(p,angle,slope,depth,phase){
+  const layer=levels[depth]??=[]
+  // Only bridge nearby junctions that are alive at the same time.
+  const neighbour=layer.find(q=>q.phase===phase && Math.hypot(...q.p.map((x,i)=>x-p[i]))<.125)
+  if(neighbour)fibres.push(...p,...neighbour.p,-depth,phase,random())
+  layer.push({p,phase})
+  if(depth>0)nodes.push(...p,...p,depth,phase,random())
+  if(depth===10)return
+  const fork=depth===0?1:random()<.68?2:1
+  for(let i=0;i<fork;i++){
+    const a=angle+(random()-.5)*.84+(fork===1?0:i===0?-.59:.59)
+    const z=slope*.64+(random()-.5)*1.16
+    const len=(.26-.017*depth)*(.74+.47*random())
+    const q=[p[0]+len*Math.cos(a),p[1]+len*Math.sin(a),p[2]+len*z]
+    for(let k=0;k<(depth<4?4:2);k++)fibres.push(...p,...q,depth,phase,random())
+    grow(q,a,z,depth+1,phase)
+  }
+}
+for(let i=0;i<9;i++)grow([0,0,0],i*2*Math.PI/9,random()-.5,0,i*2*Math.PI/9)
+function batch(data,mode,count){
+  const vao=gl.createVertexArray()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
+  for(let i=0;i<3;i++){
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)
+    gl.vertexAttribDivisor(i,1)
+  }
+  return ()=>{
+    gl.bindVertexArray(vao)
+    gl.uniform1i(uniform('mode'),mode)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,count,data.length/9)
+  }
+}
+const strands=batch(fibres,1,50), junctions=batch(nodes,2,4)
+let background=true
+let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.51
+  gl.uniform2f(uniform('scale'),fit/w,fit/h)
+  gl.uniform2f(uniform('view'),yaw,pitch)
+  gl.uniform1f(uniform('time'),time)
+  gl.viewport(0,0,w,h)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  if(background){
+    gl.bindVertexArray(null)
+    gl.uniform1i(uniform('mode'),0)
+    gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+  }
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE,gl.ONE)
+  strands()
+  junctions()
+  gl.disable(gl.BLEND)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='KeyB'){background=!background;draw()}
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw+=e.movementX*.007
+  pitch+=e.movementY*.007
+  if(!playing)draw()
+}
+</script>
+</html>

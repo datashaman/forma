@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Möbius · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Möbius. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Möbius requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex = `#version 300 es
+uniform float time;
+uniform vec2 scale, view;
+uniform int sides, rings, part;
+out vec3 normal, position;
+out float stripe, signalGlow;
+const float tau=6.2831853;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+void main(){
+  float u=float(gl_VertexID/sides)/float(rings);
+  float v=tau*float(gl_VertexID%sides)/float(sides);
+  float travel=tau*time/38.;
+  float a=part==0?tau*float(gl_InstanceID)/88.+travel:tau*u;
+  if(part==2)a*=2.;
+  float r=.915+.115*cos(3.*a-.21*time)+.07*sin(2.*a+.29*time);
+  float dr=-.345*sin(3.*a-.21*time)+.14*cos(2.*a+.29*time);
+  float z=.36*sin(2.*a-.17*time)+.115*cos(3.*a+.24*time);
+  float dz=.72*cos(2.*a-.17*time)-.345*sin(3.*a+.24*time);
+  vec3 centre=vec3(rotate(a)*vec2(r,0),z);
+  vec3 t=normalize(vec3(rotate(a)*vec2(dr,r),dz));
+  vec3 b=normalize(cross(t,vec3(0,0,1)));
+  // The transverse axes reverse after one circuit. The single rim closes after two.
+  float twist=.5*a-.215*time+.58*sin(2.*a+.28*time)+.33;
+  vec3 across=cos(twist)*b+sin(twist)*cross(t,b);
+  vec3 up=cross(t,across);
+  float width=.345+.065*sin(3.*a-.59*time)+.03*cos(7.*a-.24*time);
+  vec3 p,n;
+  stripe=0.;
+  signalGlow=0.;
+  if(part==0){
+    float x=2.*u-1.;
+    float s=x*x;
+    float bulb=exp(-95.*(abs(x)-.87)*(abs(x)-.87));
+    float thickness=(.029+.024*bulb+.035*exp(-22.*s))*smoothstep(0.,.09,1.-abs(x));
+    float sweep=.135*s;
+    float curl=.082*sin(3.14159*x);
+    vec3 axis=normalize(width*across+.27*x*t+.258*cos(3.14159*x)*up);
+    vec3 side=normalize(cross(t,axis));
+    vec3 along=cross(axis,side);
+    n=normalize(cos(v)*side+1.6*sin(v)*along);
+    p=centre+width*x*across+sweep*t+curl*up+thickness*(cos(v)*side+.63*sin(v)*along);
+    stripe=bulb+.78*exp(-800.*(abs(x)-.31)*(abs(x)-.31));
+  }else{
+    n=cos(v)*across+sin(v)*up;
+    if(part==1){
+      p=centre+n*(.084+.008*cos(88.*(a-travel)));
+      stripe=.53+.47*cos(88.*(a-travel));
+    }else{
+      p=centre+width*across+.135*t+.019*n;
+      signalGlow=pow(.5+.5*cos(.5*a-.48*time),45.);
+    }
+  }
+  mat2 spin=rotate(tau*time/480.-.46);
+  p.xy=spin*p.xy;n.xy=spin*n.xy;
+  mat2 tilt=rotate(.56+.23*cos(.11*time)+view.y);
+  p.yz=tilt*p.yz;n.yz=tilt*n.yz;
+  mat2 yaw=rotate(.27*sin(.16*time)+view.x);
+  p.xz=yaw*p.xz;n.xz=yaw*n.xz;
+  position=p;normal=n;
+  gl_Position=vec4(p.xy*scale,-p.z*.36,1.-.115*p.z);
+}`
+const fragment = `#version 300 es
+precision highp float;
+uniform highp int part;
+in vec3 normal,position;
+in float stripe,signalGlow;
+out vec4 color;
+void main(){
+  vec3 n=normalize(normal);
+  vec3 eye=normalize(vec3(0,0,8.7)-position);
+  vec3 ref=reflect(-eye,n);
+  float edge=1.-abs(dot(n,eye));
+  float key=max(0.,dot(n,normalize(vec3(-.45,.74,.52))));
+  float softbox=exp(-28.*pow(abs(ref.y-.55),2.));
+  float rim=exp(-54.*pow(abs(ref.x+.79),2.));
+  vec3 silver=vec3(.49,.69,.84);
+  vec3 copper=vec3(.98,.47,.19);
+  vec3 base=part==0?mix(silver,copper,stripe):part==1?mix(vec3(.04,.07,.12),copper,stripe*.67):copper;
+  vec3 c=base*(.19+.56*key+.94*softbox+.37*edge);
+  c+=vec3(.39,.68,.98)*rim*.71+vec3(1.,.8,.58)*pow(max(ref.x,0.),9.);
+  c+=.56*pow(max(0.,dot(ref,normalize(vec3(-.55,.6,.7)))),18.);
+  c*=.33+.72*smoothstep(-.89,.69,position.z);
+  c=mix(c,vec3(.12,.88,1.)*(.46+.53*softbox+.39*key)+.29*rim,signalGlow);
+  color=vec4(c,1.);
+}`
+const program=gl.createProgram()
+for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type)
+  gl.shaderSource(shader,src)
+  gl.compileShader(shader)
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+  gl.attachShader(program,shader)
+}
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+function mesh(part,sides,rings,instances){
+  const indices=[]
+  for(let i=0;i<rings*sides;i++){
+    const next=(i+1)%sides?i+1:i+1-sides
+    indices.push(i,next,i+sides,next,next+sides,i+sides)
+  }
+  const buffer=gl.createBuffer()
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
+  return ()=>{
+    gl.uniform1i(uniform('part'),part)
+    gl.uniform1i(uniform('sides'),sides)
+    gl.uniform1i(uniform('rings'),rings)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+    gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,instances)
+  }
+}
+const ribs=mesh(0,24,80,88), spine=mesh(1,32,1408,1), rim=mesh(2,16,1408,1)
+let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.61
+  gl.uniform2f(uniform('scale'),fit/w,fit/h)
+  gl.uniform2f(uniform('view'),yaw,pitch)
+  gl.uniform1f(uniform('time'),time)
+  gl.viewport(0,0,w,h)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.enable(gl.DEPTH_TEST)
+  ribs()
+  spine()
+  rim()
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw+=e.movementX*.007
+  pitch+=e.movementY*.007
+  if(!playing)draw()
+}
+</script>
+</html>

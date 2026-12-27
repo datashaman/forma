@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chrysalis · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Chrysalis. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Chrysalis requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex = `#version 300 es
+uniform float time;
+uniform vec2 scale, view;
+uniform int sides, rings, part;
+out vec3 normal, position;
+out float pulse, phase, progress, grain;
+const float tau=6.2831853;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+float breath, opening;
+vec3 envelope(float u,float a){
+  float s=max(0.,sin(3.141593*u));
+  float ribs=.024*cos(9.*a+8.*u+.46*sin(time*.28));
+  float r=.69*pow(s,.76)*(1.13-.31*u+ribs+.055*breath+.031*sin(13.*u-time*.68));
+  return vec3(r*cos(a)+.083*sin(5.*u+time*.25),2.56*u-1.28,r*sin(a));
+}
+vec3 silk(float u){
+  float turns=phase<3.14?1.:-1.;
+  float a=phase*2.+turns*(6.8*u+1.2*sin(5.*u+phase*3.+time*.19));
+  a+=.16*sin(17.*u+phase*7.-time*.32);
+  vec3 p=envelope(u,a);
+  p.xz+=vec2(cos(a),sin(a))*.046*sin(3.14159*u)*(1.+cos(12.*u+phase*5.));
+  return p;
+}
+vec3 seed(float u){
+  float a=4.96*u-2.+.29*sin(.52*time);
+  float r=.19+.16*opening;
+  return vec3(r*cos(a)-.07,.54*sin(a),r*sin(2.*a)*.46);
+}
+vec3 plume(float u){
+  float a=phase*4.+u*(2.7-1.9*opening)+.21*sin(6.*u-time*.51+phase);
+  float r=(.15+.27*opening)*sin(3.14159*u);
+  return mix(seed(.32),seed(.9),u)+vec3(r*cos(a),.18*cos(phase)*sin(3.14*u),r*sin(a));
+}
+vec3 strand(float u){
+  if(part==1)return silk(u);
+  if(part==2)return seed(u);
+  return plume(u);
+}
+void main(){
+  float u=float(gl_VertexID/sides)/float(rings);
+  float v=tau*float(gl_VertexID%sides)/float(sides);
+  phase=tau*float(gl_InstanceID)/(part==1?110.:27.);
+  progress=u;
+  breath=sin(.67*time+.28*sin(time*.36));
+  opening=.5+.46*cos(.24*time+.45*sin(time*.17));
+  pulse=pow(.5+.5*cos(time*1.04-7.*u+phase),4.);
+  vec3 p,n;
+  if(part==0){
+    p=envelope(u,v);
+    vec3 du=envelope(u+.001,v)-envelope(u-.001,v);
+    vec3 dv=envelope(clamp(u,.001,.999),v+.001)-envelope(clamp(u,.001,.999),v-.001);
+    n=normalize(cross(du,dv));
+    grain=cos(54.*v+17.*sin(5.*u));
+  }else{
+    vec3 t=normalize(strand(u+.001)-strand(u-.001));
+    vec3 b=normalize(cross(t,vec3(1,0,0)));
+    n=cos(v)*b+sin(v)*cross(t,b);
+    grain=cos(154.*u-1.2*time);
+    float r=.004+.0026*cos(phase*9.);
+    if(part==2)r=(.099+.013*grain+.018*breath)*pow(max(0.,sin(3.141593*u)),.55);
+    if(part==3)r=.022*sin(3.14159*u)*(.84+.16*grain+.38*pulse);
+    p=strand(u)+n*r;
+  }
+  mat2 spin=rotate(time*tau/480.+view.x);
+  p.xz=spin*p.xz;n.xz=spin*n.xz;
+  mat2 tilt=rotate(.15*sin(time*.17)+view.y);
+  p.yz=tilt*p.yz;n.yz=tilt*n.yz;
+  mat2 sway=rotate(.18*cos(.21*time));
+  p.xy=sway*p.xy;n.xy=sway*n.xy;
+  position=p;normal=n;
+  gl_Position=vec4(p.xy*scale,-p.z*.4,1.-.105*p.z);
+}`
+const fragment = `#version 300 es
+precision highp float;
+uniform highp int part;
+in vec3 normal,position;
+in float pulse,phase,progress,grain;
+out vec4 color;
+void main(){
+  vec3 n=normalize(normal);
+  vec3 eye=normalize(vec3(0,0,9.52)-position);
+  vec3 ref=reflect(-eye,n);
+  float edge=1.-abs(dot(n,eye));
+  float shine=pow(max(0.,dot(ref,normalize(vec3(-.54,.76,.45)))),13.);
+  float depth=smoothstep(-.62,.65,position.z);
+  vec3 pearl=.58+.39*cos(vec3(0.,2.1,4.2)+3.+edge*4.+progress*3.);
+  vec3 amber=vec3(1.,.44,.115);
+  vec3 c;
+  if(part==0){
+    c=pearl*(.11+.58*edge*edge+.038*grain)+.37*shine;
+    c+=amber*(.24+.19*pulse)*exp(-3.*dot(position.xy,position.xy));
+    if(dot(n,eye)<0.)c*=.44;
+  }else if(part==1){
+    c=mix(pearl,vec3(.67,.84,1.),.54)*(.28+.36*max(n.y,0.)+.25*pulse);
+    c+=.51*shine+.26*edge;
+    c*=.13+.85*depth;
+  }else{
+    c=mix(amber,vec3(1.,.19,.055),progress)*(.34+.36*pulse+.38*edge+.1*grain);
+    c+=.19*shine+vec3(.42,.24,.11)*max(0.,n.y);
+    c*=part==2?.51:.27;
+  }
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+const scene=compile(`#version 300 es
+void main(){
+  vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+  gl_Position=vec4(p,0.,1.);
+}`,`#version 300 es
+precision highp float;
+uniform vec2 resolution;
+uniform float time;
+out vec4 color;
+vec3 randomCell(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yxz+33.33);
+  return fract((q.xxy+q.yzz)*q.zyx);
+}
+float dust(vec2 p,float speed){
+  p.y-=time*speed;
+  p.x+=.19*sin(time*.3+p.y);
+  vec3 seed=randomCell(floor(p));
+  vec2 d=fract(p)-.18-.64*seed.xy;
+  return seed.z*exp(-dot(d,d)*420./(.1+seed.z));
+}
+void main(){
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  vec3 c=vec3(.007,.006,.024)+vec3(.09,.047,.13)*exp(-4.*dot(p,p));
+  c+=vec3(.25,.11,.035)*exp(-9.*dot(p,p))*(.65+.22*sin(.67*time));
+  c+=vec3(.55,.34,.18)*(.4*dust(p*13.,.11)+.26*dust(p*6.,.09));
+  c*=1.-.58*smoothstep(.24,.79,length(gl_FragCoord.xy/resolution-.5));
+  color=vec4(c+(randomCell(gl_FragCoord.xy).x-.5)/255.,1.);
+}`)
+let background=true
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+function mesh(part,sides,rings,instances){
+  const indices=[]
+  for(let i=0;i<rings*sides;i++){
+    const next=(i+1)%sides?i+1:i+1-sides
+    indices.push(i,next,i+sides,next,next+sides,i+sides)
+  }
+  const buffer=gl.createBuffer()
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
+  return ()=>{
+    gl.uniform1i(uniform('part'),part)
+    gl.uniform1i(uniform('sides'),sides)
+    gl.uniform1i(uniform('rings'),rings)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+    gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,instances)
+  }
+}
+const shell=mesh(0,192,128,1), silk=mesh(1,10,192,110)
+const seed=mesh(2,36,320,1), plumes=mesh(3,12,192,27)
+let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.69
+  gl.uniform2f(uniform('scale'),fit/w,fit/h)
+  gl.uniform2f(uniform('view'),yaw,pitch)
+  gl.uniform1f(uniform('time'),time)
+  gl.viewport(0,0,w,h)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  if(background){
+    gl.disable(gl.DEPTH_TEST)
+    gl.useProgram(scene)
+    gl.uniform2f(gl.getUniformLocation(scene,'resolution'),w,h)
+    gl.uniform1f(gl.getUniformLocation(scene,'time'),time)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+    gl.useProgram(program)
+  }
+  gl.enable(gl.DEPTH_TEST)
+  silk()
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)
+  gl.depthMask(false)
+  seed()
+  plumes()
+  shell()
+  gl.depthMask(true)
+  gl.disable(gl.BLEND)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='KeyB'){background=!background;draw()}
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw+=e.movementX*.007
+  pitch+=e.movementY*.007
+  if(!playing)draw()
+}
+</script>
+</html>

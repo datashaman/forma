@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cortex · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Cortex. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Cortex requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+vec2 warp(vec2 p){
+  p*=1.32;
+  p+=.37*sin(p.yx*1.67+vec2(.28,-.24)*time);
+  p=rotate(.63)*p;
+  p+=.118*sin(3.91*p.yx+vec2(-.33,.38)*time);
+  p+=.022*sin(9.4*p.yx+vec2(.57,.46)*time);
+  return p;
+}
+float groove(vec2 q,out float arc){
+  vec2 cell=floor(q);
+  vec2 f=fract(q);
+  if(hash(cell+.17)<.5)f.x=1.-f.x;
+  if(f.x+f.y>1.)f=1.-f;
+  // Adjacent tiles carry the impulse in opposite angular directions.
+  arc=atan(f.y,f.x+.00001)*2.;
+  if(mod(cell.x+cell.y,2.)>0.)arc=6.2831853-arc;
+  float a=abs(length(f)-.5),b=abs(length(1.-f)-.5);
+  float blend=max(.185-abs(a-b),0.);
+  return a-blend*blend/.74;
+}
+float relief(vec2 p){
+  float arc;
+  float d=groove(warp(p),arc);
+  return .245*sqrt(1.-exp(-9.*d)+.015)+.034*sin(3.*p.x+time*.26)*cos(3.6*p.y-time*.19);
+}
+float wave(float a,float power){
+  return pow(.5+.5*cos(a),power);
+}
+void main(){
+  vec2 p=4.9*(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+view;
+  p+=.29*vec2(sin(time*.15),cos(time*.12));
+  vec2 q=warp(p);
+  float arc;
+  float d=groove(q,arc);
+  vec2 e=vec2(.005,0.);
+  vec3 n=normalize(vec3(relief(p-e.xy)-relief(p+e.xy),relief(p-e.yx)-relief(p+e.yx),.01));
+  float ripple=sin(137.*d+2.*sin(8.*p.x-.43*time));
+  vec3 ray=reflect(vec3(0.,0.,-1.),n);
+  vec3 key=normalize(vec3(-.55,.54,.68));
+  float gloss=pow(max(dot(ray,key),0.),18.);
+  float fill=pow(max(dot(ray,normalize(vec3(.72,-.56,.32))),0.),9.);
+  float zone=.5+.5*sin(1.7*p.x+1.26*p.y+.31*time+sin(q.x*2.6-.27*time));
+  float awake=wave(2.2*p.y+1.6*cos(p.x*1.8+.35*time)-time*.62,3.);
+  vec3 skin=mix(vec3(.104,.135,.32),vec3(.48,.17,.32),zone);
+  float shade=smoothstep(.0,.21,d);
+  vec3 c=skin*(.43+.59*max(dot(n,key),0.)+.036*ripple);
+  c+=vec3(.58,.79,1.)*gloss*.78+vec3(.98,.46,.28)*fill*.55;
+  c*=.12+.88*shade;
+  float impulse=wave(arc-2.4*time,8.);
+  float energy=.06+awake*(.38+1.4*impulse);
+  vec3 charge=mix(vec3(.07,.71,1.),vec3(.44,1.,.82),zone);
+  c+=energy*(charge*(exp(-d*14.)+.67*exp(-d*d*2900.))+.42*impulse*exp(-d*34.));
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>

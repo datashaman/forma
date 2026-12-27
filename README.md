@@ -1,0 +1,21 @@
+# Forma
+
+Forma is a collection of 16 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels.
+
+![Nautilus, an iridescent spiral with five ribbed arms](previews/nautilus.webp)
+
+## Explore the collection
+
+Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Space | Pause or resume |
+| F | Toggle fullscreen |
+| B | Toggle the background in supported scenes |
+| Drag | Rotate a specimen, pan across a field or look around in Abyss |
+| Browser Back | Return to the gallery after opening a scene |
+
+If your system prefers reduced motion, animations start paused. Press Space to play.

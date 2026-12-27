@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volvox · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Volvox. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Volvox requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex = `#version 300 es
+uniform float time;
+uniform vec2 scale, view;
+uniform int sides, rings, part;
+out vec3 normal, position;
+out vec3 local;
+out float pulse,phase;
+const float tau=6.2831853;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+void main(){
+  float u=float(gl_VertexID/sides)/float(rings);
+  float v=tau*float(gl_VertexID%sides)/float(sides);
+  float id=float(gl_InstanceID);
+  phase=id*2.399963;
+  float y=1.-(id+.5)/6.;
+  float wave=.83*time+4.*y+1.2*sin(phase+.28*time);
+  pulse=pow(.5+.5*cos(wave),3.);
+  float az=phase+.23*sin(.27*time+3.*y)+.09*sin(wave);
+  vec3 axis=vec3(sqrt(1.-y*y)*vec2(cos(az),sin(az)),y);
+  vec3 right=vec3(-sin(az),cos(az),0);
+  vec3 up=cross(axis,right);
+  float distanceToCore=.78+.105*sin(.42*time+phase)+.075*sin(.26*time);
+  float radius=.32+.085*pulse+.034*sin(phase*3.);
+  vec3 p,n;
+  if(part==2){
+    vec3 radial=right*cos(v)+up*sin(v);
+    float bend=.16*sin(3.14159*u);
+    float twist=6.*u+time*.46+phase;
+    vec3 cable=right*cos(twist)+up*sin(twist);
+    float thickness=.023+.009*cos(95.*u-time)+.067*pow(1.-u,6.);
+    p=axis*u*distanceToCore+bend*cable+radial*thickness;
+    n=normalize(radial+.4*axis*sin(95.*u-time));
+    local=p;
+  }else{
+    float a=3.14159265*u;
+    local=vec3(sin(a)*vec2(cos(v),sin(v)),cos(a));
+    float ripple=cos(6.*v+2.*sin(a*3.-time*.42))*sin(a)*sin(a);
+    float size=part==0?radius*(1.+.043*ripple):.084+.027*pulse;
+    if(part==3)size=.29+.03*sin(time*.84);
+    vec3 d=local;
+    d.xy=rotate(time*.085+.3*sin(wave*.48))*d.xy;
+    d.z*=1.12+.08*sin(wave);
+    n=right*d.x+up*d.y+axis*d.z;
+    p=n*size;
+    if(part!=3)p+=axis*distanceToCore;
+    if(part==1)p+=.046*(right*cos(wave)+up*sin(wave));
+  }
+  mat2 spin=rotate(time*tau/480.+view.x);
+  p.xz=spin*p.xz;n.xz=spin*n.xz;
+  mat2 tilt=rotate(.51+.21*sin(.16*time)+view.y);
+  p.yz=tilt*p.yz;n.yz=tilt*n.yz;
+  position=p;normal=n;
+  gl_Position=vec4(p.xy*scale,-p.z*.4,1.-.12*p.z);
+}`
+const fragment = `#version 300 es
+precision highp float;
+uniform highp int part;
+in vec3 normal,position,local;
+in float pulse,phase;
+out vec4 color;
+// Two offset triangular grids give the nearest hexagon centre.
+float honeycomb(vec2 p){
+  vec2 period=vec2(1.,1.73205);
+  vec2 a=mod(p,period)-period*.5;
+  vec2 b=mod(p+period*.5,period)-period*.5;
+  vec2 q=abs(dot(a,a)<dot(b,b)?a:b);
+  return max(q.x,dot(q,vec2(.5,.866025)));
+}
+void main(){
+  vec3 n=normalize(normal);
+  vec3 eye=normalize(vec3(0,0,8.33)-position);
+  vec3 ref=reflect(-eye,n);
+  float edge=1.-abs(dot(n,eye));
+  float shine=pow(max(0.,dot(ref,normalize(vec3(-.6,.8,.7)))),19.);
+  float depth=.32+.68*smoothstep(-1.2,1.1,position.z);
+  vec3 opal=.55+.43*cos(vec3(0.,2.1,4.2)+3.1+edge*4.+.7*sin(phase)+local.z*2.);
+  vec3 c;
+  if(part==0 || part==3){
+    vec2 uv=vec2(atan(local.y,local.x)*.159155,acos(clamp(local.z,-1.,1.))*.31831);
+    float cell=honeycomb(uv*vec2(22.,10.3923));
+    float web=smoothstep(.42,.49,cell)*smoothstep(0.,.28,1.-abs(local.z));
+    float stripe=exp(-100.*pow(abs(ref.y-.53),2.));
+    c=mix(opal,vec3(.33,.72,.94),.39)*(.045+.64*edge*edge+web*(.24+.21*pulse));
+    c+=vec3(.63,.87,1.)*(shine+.13*stripe)+vec3(.98,.56,.27)*web*.13;
+    if(part==3)c+=vec3(.66,.2,.08)*(.4+.6*pulse);
+    if(dot(n,eye)<0.)c*=.29;
+  }else if(part==1){
+    c=vec3(1.,.47,.12)*(.6+.48*pulse+.49*edge)+shine+.28*max(0.,n.y);
+  }else{
+    c=opal*(.33+.57*max(0.,n.y))+.58*shine+.28*edge;
+  }
+  color=vec4(c*depth,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+const scene=compile(`#version 300 es
+void main(){
+  vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+  gl_Position=vec4(p,0.,1.);
+}`,`#version 300 es
+precision highp float;
+uniform vec2 resolution;
+uniform float time;
+out vec4 color;
+vec3 randomCell(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yxz+33.33);
+  return fract((q.xxy+q.yzz)*q.zyx);
+}
+vec3 cells(vec2 p,float speed){
+  p+=speed*vec2(.062*time,.026*time+.15*sin(time*.23+p.x));
+  vec3 seed=randomCell(floor(p));
+  vec2 d=fract(p)-.32-.36*seed.xy;
+  float r=length(d)/(.08+.22*seed.z);
+  vec3 membrane=mix(vec3(.08,.36,.4),vec3(.39,.18,.46),seed.x);
+  float rim=exp(-18.*(r-.76)*(r-.76));
+  float nucleus=exp(-36.*pow(length(d-.034*sin(seed.xy*12.+time*.31)),2.)/(.3+seed.z));
+  return (1.-smoothstep(.28,.32,length(d)))*(.25+.75*seed.y)*(membrane*(.23*rim+.22*exp(-r*r*2.))+vec3(.19,.086,.033)*nucleus);
+}
+void main(){
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  vec3 c=vec3(.014,.009,.042)+vec3(.013,.075,.106)*exp(-2.*dot(p+.19,p+.19));
+  c+=cells(p*3.1+1.27,.6)+cells(p*1.48-.18,.82)+.64*cells(p*8.,1.);
+  c*=1.-.58*smoothstep(.24,.79,length(gl_FragCoord.xy/resolution-.5));
+  color=vec4(c+(randomCell(gl_FragCoord.xy).x-.5)/255.,1.);
+}`)
+let background=true
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+function mesh(part,sides,rings,instances){
+  const indices=[]
+  for(let i=0;i<rings*sides;i++){
+    const next=(i+1)%sides?i+1:i+1-sides
+    indices.push(i,next,i+sides,next,next+sides,i+sides)
+  }
+  const buffer=gl.createBuffer()
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
+  return ()=>{
+    gl.uniform1i(uniform('part'),part)
+    gl.uniform1i(uniform('sides'),sides)
+    gl.uniform1i(uniform('rings'),rings)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+    gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,instances)
+  }
+}
+const shells=mesh(0,128,80,12), nuclei=mesh(1,32,24,12)
+const cables=mesh(2,16,112,12), heart=mesh(3,96,64,1)
+let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.61
+  gl.uniform2f(uniform('scale'),fit/w,fit/h)
+  gl.uniform2f(uniform('view'),yaw,pitch)
+  gl.uniform1f(uniform('time'),time)
+  gl.viewport(0,0,w,h)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  if(background){
+    gl.disable(gl.DEPTH_TEST)
+    gl.useProgram(scene)
+    gl.uniform2f(gl.getUniformLocation(scene,'resolution'),w,h)
+    gl.uniform1f(gl.getUniformLocation(scene,'time'),time)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+    gl.useProgram(program)
+  }
+  gl.enable(gl.DEPTH_TEST)
+  cables()
+  nuclei()
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)
+  gl.depthMask(false)
+  heart()
+  shells()
+  gl.depthMask(true)
+  gl.disable(gl.BLEND)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='KeyB'){background=!background;draw()}
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw+=e.movementX*.007
+  pitch+=e.movementY*.007
+  if(!playing)draw()
+}
+</script>
+</html>

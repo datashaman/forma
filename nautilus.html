@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nautilus · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Nautilus. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Nautilus requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex = `#version 300 es
+uniform float time;
+uniform vec2 scale, view;
+uniform int sides, rings, pass;
+out vec3 normal, position, shadowPos;
+out float groove, progress;
+const float tau=6.2831853;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+float phase, unfold, breath, beat;
+// A contraction moves from the central opening to the tips.
+float pulse(float u){
+  float wave=.5+.5*cos(beat-7.2*u);
+  return wave*wave*wave*wave;
+}
+vec3 spine(float u){
+  float lift=sin(beat*.61-4.*u+phase);
+  float angle=2.3*u+(1.35-2.25*unfold)*u*u+.12*sin(6.*u-time*.22+phase);
+  float r=.215+.054*breath*(1.-u)+1.28*u-(.72-.32*unfold)*pow(max(u,0.),4.);
+  r+=u*(.105*lift+.07*pulse(u));
+  float z=.18*sin(5.*u+time*.14+phase)-.09*cos(9.*u+time*.1);
+  return vec3(rotate(angle)*vec2(r,0),z+.24*u*lift+.08*pulse(u));
+}
+float radius(float u){
+  float taper=smoothstep(0.,.045,u)*(.111+.16*sin(3.14*pow(u,.74)))*(1.-pow(u,2.6));
+  return taper*(.96-.07*breath+.18*pulse(u));
+}
+void main(){
+  int arm=gl_InstanceID%5, child=gl_InstanceID/5+(sides==12?1:0);
+  phase=float(arm)*tau/5.;
+  breath=sin(.66*time+.32*sin(.27*time));
+  beat=.94*time+phase+.6*sin(.31*time+phase);
+  float reach=.5+.5*sin(.36*time+2.*phase+.85*sin(.19*time+phase));
+  unfold=.32+.24*sin(.041*time+.3)+.45*reach*reach;
+  float u=float(gl_VertexID/sides)/float(rings);
+  float v=tau*float(gl_VertexID%sides)/float(sides);
+  vec3 p,t,b,n;
+  float r, ribs;
+  if(child==0){
+    p=spine(u);
+    t=normalize(spine(u+.001)-spine(u-.001));
+    b=normalize(cross(t,vec3(0,0,1)));
+    r=radius(u);
+    ribs=48.*(u+.08*sin(3.14*u))+.32*sin(v*2.+7.*u)-.11*time;
+    progress=u;
+  }else{
+    float j=float((child-1)/2);
+    float a=.095+.036*j;
+    float signSide=child%2==1?1.:-1.;
+    vec3 axis=normalize(spine(a+.001)-spine(a-.001));
+    vec3 across=normalize(cross(axis,vec3(0,0,1)));
+    float response=pulse(a+.065);
+    float flutter=sin(18.*a-1.48*time+phase+signSide);
+    float tilt=signSide*(.87-.38*response)+.22*flutter+.21*sin(7.*a-.22*time+phase);
+    vec3 outwards=across*cos(tilt)+cross(across,axis)*sin(tilt);
+    float size=radius(a);
+    float sweep=2.45+1.15*sin(7.*a-.47*time+phase)+1.65*response+.52*flutter;
+    float angle=sweep*u;
+    float len=size*(1.12+.68*sin(a*3.14)+.42*sin(a*12.-time*.21+phase));
+    vec2 curl=rotate(-.28)*vec2(sin(angle),1.-cos(angle))/sweep;
+    p=spine(a)+size*.81*outwards+len*(curl.x*outwards+curl.y*axis);
+    t=cos(angle-.28)*outwards+sin(angle-.28)*axis;
+    b=cross(axis,outwards);
+    r=size*.156*pow(1.-u,1.15);
+    ribs=12.*u-.14*time;
+    progress=a+.28*u;
+  }
+  n=cos(v)*b+sin(v)*cross(t,b);
+  groove=cos(tau*ribs);
+  p+=n*r*(1.+.055*groove);
+  n=normalize(n+t*(child==0?.88:.4)*sin(tau*ribs));
+  mat2 spin=rotate(phase+tau*time/480.-.55);
+  p.xy=spin*p.xy; n.xy=spin*n.xy;
+  mat2 pitch=rotate(.28+view.y);
+  mat2 yaw=rotate(view.x);
+  p.yz=pitch*p.yz; n.yz=pitch*n.yz;
+  p.xz=yaw*p.xz; n.xz=yaw*n.xz;
+  position=p; normal=n;
+  vec3 light=p;
+  light.xz=rotate(-.69)*light.xz;
+  light.yz=rotate(.78)*light.yz;
+  light*=vec3(.62,.62,-.62);
+  shadowPos=light*.5+.5;
+  gl_Position=pass==0?vec4(light,1):vec4(p.xy*scale,-p.z*.4,1.-.13*p.z);
+}`
+const fragment = `#version 300 es
+precision highp float;
+uniform highp sampler2DShadow depth;
+uniform highp int pass;
+in vec3 position,normal,shadowPos;
+in float groove,progress;
+out vec4 color;
+void main(){
+  if(pass==0){color=vec4(1);return;}
+  vec3 n=normalize(normal);
+  vec3 eye=normalize(vec3(0,0,7.69)-position);
+  vec3 ref=reflect(-eye,n);
+  float edge=1.-abs(dot(n,eye));
+  float light=0.;
+  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)
+    light+=texture(depth,shadowPos+vec3(vec2(x,y)*.00075,-.002))/9.;
+  float key=max(0.,dot(n,vec3(-.45,.7,.55)));
+  vec3 pearl=.61+.34*cos(vec3(0,2.1,4.2)+3.9+edge*5.+progress*4.+position.z*3.);
+  vec3 base=mix(vec3(.27,.38,.52),pearl,.53);
+  vec3 c=base*(.09+.28*max(n.z,0.)+.95*light*key);
+  c+=vec3(.26,.7,.95)*pow(max(0.,dot(ref,normalize(vec3(.8,-.35,-.3)))),6.);
+  c+=vec3(1.,.48,.24)*pow(max(0.,dot(ref,normalize(vec3(-.9,-.4,.2)))),10.);
+  c+=vec3(1.,.92,.8)*light*(1.05*pow(max(0.,dot(ref,normalize(vec3(-.45,.7,.55)))),14.)+.35*exp(-70.*pow(abs(ref.y-.62),2.)));
+  c+=pearl*.4*pow(edge,2.);
+  c*= (.82+.18*groove)*smoothstep(-.85,.32,position.z+.3);
+  color=vec4(pow(c,vec3(.86)),1);
+}`
+const program=gl.createProgram()
+for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type)
+  gl.shaderSource(shader,src)
+  gl.compileShader(shader)
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+  gl.attachShader(program,shader)
+}
+gl.linkProgram(program)
+if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+const shadow=gl.createTexture()
+gl.bindTexture(gl.TEXTURE_2D,shadow)
+gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,2048,2048)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE)
+gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+const target=gl.createFramebuffer()
+gl.bindFramebuffer(gl.FRAMEBUFFER,target)
+gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadow,0)
+gl.drawBuffers([gl.NONE])
+gl.readBuffer(gl.NONE)
+gl.enable(gl.DEPTH_TEST)
+function tubes(sides,rings,instances){
+  const indices=[]
+  for(let i=0;i<rings*sides;i++){
+    const next=(i+1)%sides?i+1:i+1-sides
+    indices.push(i,next,i+sides,next,next+sides,i+sides)
+  }
+  const buffer=gl.createBuffer()
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
+  return ()=>{
+    gl.uniform1i(uniform('sides'),sides)
+    gl.uniform1i(uniform('rings'),rings)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffer)
+    gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,instances)
+  }
+}
+const horns=tubes(64,600,5), branches=tubes(12,72,240)
+let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.59
+  gl.uniform2f(uniform('scale'),fit/w,fit/h)
+  gl.uniform2f(uniform('view'),yaw,pitch)
+  gl.uniform1f(uniform('time'),time)
+  for(let pass=0;pass<2;pass++){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,pass?null:target)
+    gl.bindTexture(gl.TEXTURE_2D,pass?shadow:null)
+    gl.viewport(0,0,pass?w:2048,pass?h:2048)
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+    gl.uniform1i(uniform('pass'),pass)
+    horns()
+    branches()
+  }
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  yaw+=e.movementX*.007
+  pitch+=e.movementY*.007
+  if(!playing)draw()
+}
+</script>
+</html>

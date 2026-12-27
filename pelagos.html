@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pelagos · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Pelagos. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Pelagos requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec2 flow(vec2 q){
+  q+=.51*sin(q.yx*1.57+vec2(.23,-.19)*time);
+  q+=.19*cos(q.yx*3.16+vec2(-.32,.27)*time);
+  return q;
+}
+float tide(vec2 q){
+  vec2 p=flow(q);
+  return .265*sin(2.3*p.x+.24*time)+.21*cos(2.75*p.y-.32*time)
+       +.095*sin(4.*p.x+3.*p.y+.39*time);
+}
+float merge(float a,float b,float k){
+  float h=max(k-abs(a-b),0.);
+  return min(a,b)-.25*h*h/k;
+}
+// Keep each swelling inside its own cell, even when it is above the surface.
+float bud(vec3 p,float size,float seed){
+  vec2 grid=p.xy/size+seed;
+  vec2 id=floor(grid);
+  float phase=dot(id,vec2(3.72,7.15))+seed*34.+.89*sin(dot(id,vec2(1.7,2.8)));
+  vec2 border=abs(fract(grid)-.5);
+  float edge=max(border.x,border.y);
+  if(edge>=.495)return size*.18;
+  float cycle=time*(.39+.09*cos(phase))+phase;
+  vec3 d=vec3(fract(grid)-.5,p.z/size);
+  d.xy-=.072*sin(vec2(phase,phase*1.7)+time*vec2(.22,.34));
+  d.z-=.33*sin(cycle)-.04;
+  d.xz=rotate(.52*sin(phase+time*.47))*d.xz;
+  d.yz=rotate(.41*cos(phase-time*.29))*d.yz;
+  float r=length(d.xy);
+  float hole=.115+.056*sin(cycle+.9);
+  float pleat=cos(16.*atan(d.y,d.x+.00001)+time*.75+phase);
+  float shell=length(vec2(r-hole,d.z))-.104-.012*pleat*smoothstep(.04,.15,r);
+  float bead=length(d)-.131-.016*sin(phase+time*.72);
+  float form=mix(bead,shell,smoothstep(-.42,.67,sin(phase*4.19)));
+  return size*mix(min(.18,form),.18,smoothstep(.39,.495,edge));
+}
+float field(vec3 p){
+  float base=p.z-tide(p.xy);
+  float a=bud(p,2.36,.47);
+  float b=bud(p,1.49,.85);
+  return merge(merge(base,a,.33),b,.17);
+}
+vec3 normalAt(vec3 p){
+  vec2 e=vec2(.002,0.);
+  return normalize(vec3(field(p+e.xyy)-field(p-e.xyy),
+                        field(p+e.yxy)-field(p-e.yxy),
+                        field(p+e.yyx)-field(p-e.yyx)));
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  vec2 q=uv*4.9+view+vec2(.33*sin(.14*time),.21*cos(.17*time));
+  vec3 ray=normalize(vec3(.13,.46,-1.));
+  vec3 p=vec3(q,0.)-ray*1.86;
+  for(int i=0;i<88;i++){
+    float d=field(p);
+    if(d<.0014)break;
+    p+=ray*max(.001,max(.37*d,p.z-1.44));
+  }
+  vec3 n=normalAt(p);
+  vec3 ref=reflect(ray,n);
+  vec2 f=flow(p.xy+.21*n.xy);
+  float swirls=sin(f.x*2.+time*.19)+.75*cos(2.4*f.y-.24*time)+p.z*1.9;
+  float edge=pow(1.-abs(dot(n,ray)),2.);
+  float occlusion=clamp(field(p+.28*n)/.28,.12,1.);
+  vec3 sun=normalize(vec3(-.62,.42,.71));
+  float shadow=clamp(field(p+.48*sun)/.38,.08,1.);
+  float diffuse=max(dot(n,sun),0.);
+  vec3 ink=mix(vec3(.043,.047,.16),vec3(.033,.48,.5),.5+.5*sin(swirls));
+  vec3 pearl=.56+.44*cos(vec3(0.,2.,4.)+2.7+swirls*1.4+edge*3.);
+  float vein=pow(.5+.5*cos(18.*swirls+time*.49),8.);
+  vec3 c=mix(ink,pearl,.22+.15*vein)*(.4+.68*diffuse);
+  c+=vec3(.28,.73,.94)*exp(-28.*pow(abs(ref.y-.64),2.));
+  c+=vec3(1.,.55,.29)*exp(-39.*pow(abs(ref.x-.84),2.));
+  c+=vec3(1.,.94,.82)*pow(max(0.,dot(ref,sun)),24.);
+  c+=pearl*edge*.52;
+  c*=occlusion*(.35+.65*shadow)*(.68+.32*smoothstep(-.42,.42,p.z));
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>

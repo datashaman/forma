@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dunes · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Dunes. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Dunes requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+uniform ivec2 grid;
+out vec3 metal;
+vec3 hash(vec2 id){
+  vec3 p=fract(id.xyx*vec3(.1031,.103,.0973));
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.xxy+p.yzz)*p.zyx);
+}
+vec2 bed(vec2 p){
+  float t=time*.23;
+  float gust=sin(1.74*p.x+.98*p.y-t);
+  float wave=3.65*p.y+1.6*sin(1.88*p.x+t)+1.02*sin(2.24*p.y-1.57*p.x-t*.81)+t;
+  float ripple=wave*8.+2.3*cos(4.*p.x+3.*p.y+t*1.6)+time*.74;
+  float current=.5+.5*sin(2.64*p.x-1.45*p.y-time*.52+gust);
+  float h=.53*(1.-sqrt(1.04-.96*sin(wave)))+.22*gust;
+  h+=.036*current*sin(ripple)+.074*cos(4.*p.x+2.*p.y+t);
+  return vec2(h,current);
+}
+void main(){
+  float unit=4.9/min(resolution.x,resolution.y);
+  vec2 id=vec2(gl_VertexID%grid.x,gl_VertexID/grid.x)-floor(vec2(grid)*.5);
+  id+=floor(view/unit);
+  vec3 seed=hash(id);
+  vec2 p=(id+seed.xy-.5)*unit;
+  float drift=.21*sin(p.y*3.1-time*.51)+.12*cos(p.x*2.+time*.33);
+  p+=vec2(drift,.13*sin(p.x*2.4+drift*6.+time*.43));
+  vec2 terrain=bed(p);
+  float h=terrain.x;
+  vec2 e=vec2(.003,0.);
+  vec3 n=normalize(vec3(h-bed(p+e.xy).x,h-bed(p+e.yx).x,.003));
+  float lift=pow(seed.z,15.)*pow(terrain.y,5.)*(.5+.5*sin(time*1.3+seed.x*16.));
+  h+=.25*lift;
+  p.x+=.27*lift;
+  vec3 eye=vec3(0.,-.68,.733);
+  vec3 sun=normalize(vec3(-.56,.68,.48));
+  vec3 ref=reflect(-eye,n);
+  float diffuse=max(0.,dot(sun,n));
+  float glint=pow(max(dot(ref,sun),0.),16.);
+  float silver=pow(max(dot(ref,normalize(vec3(.65,.53,.48))),0.),5.);
+  vec3 brass=vec3(1.,.59,.24);
+  vec3 c=vec3(.038,.046,.08)+brass*(.45*diffuse+.13*terrain.y);
+  c+=vec3(.34,.64,.83)*silver+vec3(1.,.86,.62)*glint;
+  c*=.29+.73*smoothstep(-.49,.43,h);
+  metal=c*(.58+.86*seed.z)+vec3(1.,.78,.46)*(.78*lift+.37*pow(seed.z,16.)*diffuse);
+  vec2 screen=p-view;
+  screen.y=.733*screen.y+.68*h;
+  gl_Position=vec4(screen*2./(unit*resolution),-.25*h,1.);
+  gl_PointSize=1.65+.76*seed.z;
+}`
+const fragment=`#version 300 es
+precision highp float;
+in vec3 metal;
+out vec4 color;
+void main(){
+  vec2 p=gl_PointCoord-.5;
+  float r=dot(p,p);
+  if(r>.25)discard;
+  color=vec4(metal*(1.-1.28*r),1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  // Overscan keeps drifting grains beyond the edges of the tilted view.
+  const unit=4.9/Math.min(canvas.width,canvas.height)
+  const columns=Math.ceil(canvas.width+1.4/unit)
+  const rows=Math.ceil(canvas.height/.733+2.1/unit)
+  gl.uniform2i(uniform('grid'),columns,rows)
+  gl.clearColor(.017,.021,.038,1)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.enable(gl.DEPTH_TEST)
+  gl.drawArrays(gl.POINTS,0,columns*rows)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1100/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/(.733*Math.min(innerWidth,innerHeight))
+  if(!playing)draw()
+}
+</script>
+</html>

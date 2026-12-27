@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cytoplasm · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Cytoplasm. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Cytoplasm requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 hash(vec2 id){
+  vec3 q=fract(id.xyx*vec3(.1031,.1030,.0973));
+  q+=dot(q,q.yxz+33.33);
+  return fract((q.xxy+q.yzz)*q.zyx);
+}
+float granules(vec2 p){
+  vec3 seed=hash(floor(p));
+  vec2 d=fract(p)-.18-.64*seed.xy;
+  return seed.z*exp(-dot(d,d)*124.);
+}
+float band(float d,float w){
+  return exp(-d*d/(w*w));
+}
+void main(){
+  vec2 p=4.9*(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+view;
+  p+=.24*sin(p.yx*1.84+vec2(.28,-.32)*time);
+  p+=.055*sin(5.3*p.yx+vec2(-.51,.46)*time);
+  p+=.012*sin(16.*p.yx+.54*time);
+  // Each parent owns a pair of lobes. Adjacent parents press against one another.
+  vec2 grid=p/1.53;
+  float nearest=10.,second=10.,split=0.,phase=0.;
+  vec2 local=vec2(0);
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+    vec2 id=floor(grid)+vec2(i,j);
+    vec3 seed=hash(id+17.);
+    float a=seed.x*6.283185;
+    float beat=time*(.31+.13*seed.z)+a;
+    vec2 centre=id+.5+.44*(seed.yz-.5)+.105*sin(vec2(beat,beat*.79+a));
+    vec2 q=rotate(3.14*seed.y+.42*sin(beat*.58))*((grid-centre)*1.53);
+    float s=.5+.5*sin(beat);
+    float dx=.145+.314*s;
+    vec2 d=vec2(abs(q.x)-dx,q.y);
+    float delta=length(vec2(abs(q.x)+dx,q.y))-length(d);
+    float dist=length(d)-(.72-.37*s*s+.024*seed.x);
+    dist-=.055*pow(max(0.,1.-delta/.22),2.);
+    if(dist<nearest){
+      second=nearest; nearest=dist;
+      local=q; split=s; phase=a;
+    }else second=min(second,dist);
+  }
+  float gap=(second-nearest)*.5;
+  float boundary=max(nearest,-gap+.022);
+  boundary+=.016*pow(max(0.,1.-abs(nearest+gap-.022)/.064),2.);
+  float mask=1.-smoothstep(.0,.025,boundary);
+  float inside=1.-smoothstep(-.008,.008,boundary);
+  vec2 normal=normalize(vec2(dFdx(boundary),dFdy(boundary))+vec2(.000001));
+  float key=.5+.5*dot(normal,vec2(-.6,.8));
+  float t=phase+time*.57;
+  float dx=.145+.314*split;
+  vec2 q=local;
+  vec2 lobe=vec2(abs(q.x)-dx,q.y);
+  float r=length(lobe);
+  vec2 current=rotate(.27*time+phase)*q+.035*sin(q.yx*13.+t);
+  float flecks=granules(current*13.)+.44*granules(current*31.+time*.41);
+  vec3 lagoon=vec3(.044,.31,.33);
+  vec3 violet=vec3(.29,.115,.33);
+  vec3 tissue=mix(lagoon,violet,.5+.5*cos(phase+.87*sin(3.*p.x+t)));
+  vec3 opal=.58+.39*cos(vec3(0.,2.15,4.3)+phase+key*3.+r*4.);
+  float haze=.5+.5*sin(6.*p.x+time*.27+2.*sin(4.*p.y-time*.35));
+  vec3 c=vec3(.016,.032,.077)+vec3(.051,.094,.12)*(haze+.53*granules(p*7.))+
+    .28*vec3(.11,.26,.41)*band(boundary,.19);
+  float folds=cos(63.*boundary+4.*sin(7.*p.y+t));
+  c+=inside*(tissue*(.56+.11*folds+.47*key+.31*cos(5.*r))+vec3(.36,.68,.77)*flecks*.59);
+  c+=mask*mix(vec3(.51,.92,.96),opal,.54)*(.39+.54*key)*
+     (band(boundary,.013)+.47*band(boundary+.043,.008)+.39*band(boundary,.079));
+  c+=mask*vec3(.95,.93,.82)*pow(key,8.)*band(boundary+.016,.03);
+  // The light crosses the bridge only while the membrane is open.
+  vec3 fire=vec3(1.,.43,.16);
+  float core=length(lobe+.048*vec2(sin(t+q.x),cos(2.*t+q.x*4.)));
+  float nucleus=.106+.022*sin(t+5.*q.x)+.011*sin(51.*q.y+t);
+  float halo=band(core,.20);
+  c+=inside*(fire*(.48*halo+.58*band(core-nucleus,.013))+
+     vec3(.95,.59,.24)*(.35+flecks)*band(core,.083));
+  float bridge=1.-smoothstep(.69,.918,split);
+  for(int k=0;k<4;k++){
+    float a=t*1.57+float(k)*.53;
+    float d=length(q-vec2(dx*sin(a),.041*sin(2.*a)));
+    c+=inside*bridge*(fire*.51*band(d,.08)+vec3(1.,.92,.62)*band(d,.029));
+  }
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>
