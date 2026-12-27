@@ -24,14 +24,14 @@ precision highp float;
 uniform float time;
 uniform vec2 resolution,view;
 uniform bool background;
-uniform vec4 drops[7];
+uniform vec4 drops[7], lobes[7];
 out vec4 color;
 mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 vec3 field;
 float strength, safeStep;
-float joinMetal(float a,float b){
-  float h=max(.155-abs(a-b),0.);
-  return min(a,b)-h*h/.62;
+float joinMetal(float a,float b,float width){
+  float h=max(width-abs(a-b),0.);
+  return min(a,b)-h*h/(4.*width);
 }
 float metal(vec3 p){
   float r=length(p);
@@ -44,10 +44,17 @@ float metal(vec3 p){
   float magnet=strength*smoothstep(.08,.84,abs(flux));
   float spike=.31*magnet*pow(max(peak,0.),1.45);
   float nearest=4.;
-  for(int i=0;i<7;i++)nearest=min(nearest,length(p-drops[i].xyz)-drops[i].w);
-  float d=joinMetal(r-radius-spike,nearest);
+  for(int i=0;i<7;i++){
+    vec3 q=p-drops[i].xyz;
+    float size=drops[i].w;
+    vec3 offset=lobes[i].xyz;
+    float body=length(q+.67*offset)-.84*size;
+    float tip=length(q-offset)-lobes[i].w;
+    nearest=min(nearest,joinMetal(body,tip,.77*size));
+  }
+  float d=joinMetal(r-radius-spike,nearest,.155);
   // Outside the tallest possible peak, take larger steps towards isolated drops.
-  safeStep=max(joinMetal(r-1.105-.31*strength,nearest),joinMetal(r-radius-.31*magnet,nearest)/2.4);
+  safeStep=max(joinMetal(r-1.105-.31*strength,nearest,.155),joinMetal(r-radius-.31*magnet,nearest,.155)/2.4);
   return d;
 }
 vec3 surfaceNormal(vec3 p){
@@ -118,7 +125,7 @@ function compile(vertex,fragment){
 const program=compile(vertex,fragment)
 gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
-const drops=new Float32Array(7*4)
+const drops=new Float32Array(7*4), lobes=new Float32Array(7*4)
 let background=true
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
@@ -129,9 +136,19 @@ function draw(){
     drops[4*i]=r*Math.cos(a)
     drops[4*i+1]=r*Math.sin(a)
     drops[4*i+2]=.32*Math.sin(phase*3+time*.41)
-    drops[4*i+3]=.114+.044*Math.cos(i*4+time*.23)
+    const size=.114+.044*Math.cos(i*4+time*.23)
+    drops[4*i+3]=size
+    // Rotate the two soft lobes together so the highlights roll across the metal.
+    const spin=phase*2+time*(.26+.035*i)*(i%2?1:-1)
+    const tilt=.68*Math.sin(time*.27+phase*3)
+    const reach=size*(.48+.15*Math.sin(phase*3)+.09*Math.cos(time*.55+phase))
+    lobes[4*i]=reach*Math.cos(tilt)*Math.cos(spin)
+    lobes[4*i+1]=reach*Math.cos(tilt)*Math.sin(spin)
+    lobes[4*i+2]=reach*Math.sin(tilt)
+    lobes[4*i+3]=size*(.61+.2*Math.cos(phase*2))
   }
   gl.uniform4fv(uniform('drops[0]'),drops)
+  gl.uniform4fv(uniform('lobes[0]'),lobes)
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),yaw,pitch)
   gl.uniform1i(uniform('background'),background)
