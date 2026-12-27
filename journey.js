@@ -1,5 +1,5 @@
 const canvas = document.querySelector('canvas')
-const gl = canvas.getContext('webgl2',{antialias:!!window.branchVertex,alpha:false})
+const gl = canvas.getContext('webgl2',{antialias:!!(window.branchVertex||window.sceneVertex),alpha:false})
 if (!gl) {
   document.body.textContent='This scene requires WebGL 2. Try a browser with hardware acceleration enabled.'
   throw Error('WebGL 2 unavailable')
@@ -21,7 +21,8 @@ vec2 steer(){
   return offset;
 }
 `
-const vertex=window.branchVertex ? common+branchVertex : `#version 300 es
+const customVertex=window.sceneVertex||window.branchVertex
+const vertex=customVertex ? common+customVertex : `#version 300 es
 void main(){
   gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
 }`
@@ -59,7 +60,16 @@ const program=compile(vertex,fragment)
 gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
-const render=window.buildBranches ? buildBranches() : ()=>gl.drawArrays(gl.TRIANGLES,0,3)
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  const scale=2.5/Math.min(innerWidth,innerHeight)
+  panX=Math.max(-1.6,Math.min(1.6,panX-e.movementX*scale))
+  panY=Math.max(-1.6,Math.min(1.6,panY+e.movementY*scale))
+  if(!playing)draw()
+}
+const setup=window.buildScene||window.buildBranches
+const render=setup ? setup() : ()=>gl.drawArrays(gl.TRIANGLES,0,3)
 function draw(){
   canvas.react?.()
   gl.uniform1f(uniform('time'),time)
@@ -92,12 +102,4 @@ onkeydown=e=>{
     else cancelAnimationFrame(animation)
   }
   if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
-}
-canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
-canvas.onpointermove=e=>{
-  if(!canvas.hasPointerCapture(e.pointerId))return
-  const scale=2.5/Math.min(innerWidth,innerHeight)
-  panX=Math.max(-1.6,Math.min(1.6,panX-e.movementX*scale))
-  panY=Math.max(-1.6,Math.min(1.6,panY+e.movementY*scale))
-  if(!playing)draw()
 }

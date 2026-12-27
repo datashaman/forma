@@ -1,6 +1,7 @@
 // Share gesture timing only. Each scene interprets contact in its own shader.
 {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const decay=Number(canvas.dataset.decay)||1.6
   const points=[]
   const data=new Float32Array(12)
   const contacts=gl.getUniformLocation(program,'contacts[0]')
@@ -51,8 +52,8 @@
     for(let i=points.length-1;i>=0;i--){
       const p=points[i],age=time-p.start
       const fade=Math.max(0,time-Math.max(p.release??time,p.start+.28))
-      if(fade>=1.6){points.splice(i,1);continue}
-      const strength=Math.min(1,age/.23)*(1-fade/1.6)**2
+      if(fade>=decay){points.splice(i,1);continue}
+      const strength=Math.min(1,age/.23)*(1-fade/decay)**2
       data.set([p.x/innerWidth*canvas.width,(1-p.y/innerHeight)*canvas.height,strength,age],i*4)
     }
     dirty=points.length>0

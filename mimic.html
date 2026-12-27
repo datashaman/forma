@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mimic · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="5" aria-label="Mimic. Touch to attract the creature. Space to pause or resume, F for fullscreen. Drag to trace a path for it to repeat."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+uniform vec2 trail[24];
+vec2 point(int i){
+  vec2 p=trail[i];
+  float k=float(i)/23.;
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    float attraction=tap.z*smoothstep(0.,.58,tap.w-k*.92);
+    p=mix(p,(tap.xy-.5*resolution)*touchScale,.86*attraction);
+  }
+  return p+.03*k*vec2(cos(13.*k-2.*time),sin(17.*k-time*2.));
+}
+void main(){
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  vec3 c=vec3(.006,.014,.055)+vec3(.025,.097,.17)*exp(-3.*length(p));
+  vec2 last=point(23);
+  for(int i=22;i>=0;i--){
+    float u=float(i)/23.;
+    vec2 centre=point(i);
+    vec2 axis=last-centre;
+    float dist=length(axis);
+    last=centre;
+    vec2 dir=normalize(axis+vec2(.00001,0));
+    vec2 q=p-centre;
+    q=vec2(dot(q,dir),dot(q,vec2(-dir.y,dir.x)));
+    float beat=sin(12.*u-2.4*time);
+    float radius=.012+.091*(1.-u)*(.84+.16*beat);
+    float along=q.x;
+    q.x+=.29*abs(q.y)*beat;
+    float r=length(q*vec2(1.48,.77))/radius;
+    vec3 dye=mix(vec3(.13,.93,.96),vec3(.95,.22,.67),u);
+    float edge=exp(-13.*abs(r-1.));
+    float vein=pow(.5+.5*cos(14.*atan(q.y,q.x+.000001)+r*4.),4.);
+    for(int j=-1;j<=1;j++){
+      float f=clamp(along/max(.00001,dist),0.,1.);
+      float age=(float(i)+f)/23.;
+      float strand=float(j)*(.038+.019*sin(15.*age-2.*time))+.018*sin(19.*age+float(j)-2.1*time);
+      float d=length(vec2(along-f*dist,q.y-strand));
+      c+=dye*.52*exp(-175.*d)*(1.-age);
+    }
+    c+=dye*(.52*edge+.11*exp(-r)+.23*vein*exp(-3.*abs(r-.81))+.78*exp(-7.*r))*(1.-.63*u);
+  }
+  vec2 head=p-last;
+  float r=length(head);
+  c+=vec3(.49,.91,1.)*(exp(-134.*abs(r-.086))+.41*exp(-12.*r));
+  c+=vec3(1.,.61,.27)*exp(-42.*r)*2.;
+  color=vec4(1.-exp(-c),1.);
+}
+</script>
+<script>
+window.buildScene=function(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const path=[],trail=new Float32Array(48)
+  const location=uniform('trail')
+  let pointer,end
+  function sample(e){
+    const point={x:e.clientX/innerWidth-.5,y:.5-e.clientY/innerHeight,t:time}
+    if(path.length&&time===path.at(-1).t)path.pop()
+    path.push(point)
+    while(path.length>2&&path[1].t<time-6)path.shift()
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||!playing||reduced.matches)return
+    path.length=0
+    end=null
+    pointer=e.pointerId
+    sample(e)
+  })
+  canvas.onpointermove=e=>{
+    if(e.pointerId===pointer&&playing)sample(e)
+  }
+  canvas.addEventListener('pointercancel',()=>{pointer=null;path.length=0})
+  canvas.addEventListener('lostpointercapture',e=>{
+    if(e.pointerId!==pointer)return
+    pointer=null
+    end=time
+    if(path.length<2||end===path[0].t)path.length=0
+  })
+  function follow(t,i){
+    let x=.28*Math.sin(t*.72),y=.19*Math.sin(t*1.19+.7)
+    if(path.length>1){
+      const start=path[0].t,duration=Math.max(.6,(end??time)-start)
+      let age=t-start-.24
+      if(end!=null&&age>duration+.92)age-=duration+1.36
+      const u=start+age
+      const j=path.findIndex(p=>p.t>=u)
+      const b=path[j<0?path.length-1:j],a=j>0?path[j-1]:b
+      const f=a===b?0:(u-a.t)/(b.t-a.t)
+      const weight=Math.min(1,Math.max(0,age/.36),Math.max(0,(duration+.9-age)/.9))
+      x+=weight*((a.x+(b.x-a.x)*f)*canvas.width/Math.min(canvas.width,canvas.height)-x)
+      y+=weight*((a.y+(b.y-a.y)*f)*canvas.height/Math.min(canvas.width,canvas.height)-y)
+    }
+    trail[i*2]=x
+    trail[i*2+1]=y
+  }
+  return ()=>{
+    if(end!=null&&path.length&&time>end+(end-path[0].t)+6)path.length=0
+    if(reduced.matches){path.length=0;pointer=null}
+    for(let i=0;i<24;i++)follow(time-i*.103,i)
+    gl.uniform2fv(location,trail)
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

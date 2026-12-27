@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hive · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="7" aria-label="Hive. Touch to send a wave. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec2 cell(vec2 p){
+  vec2 stepSize=vec2(1.,1.7320508);
+  vec2 a=mod(p,stepSize)-.5*stepSize,b=mod(p+.5*stepSize,stepSize)-.5*stepSize;
+  return dot(a,a)<dot(b,b)?a:b;
+}
+void main(){
+  float size=min(resolution.x,resolution.y);
+  vec2 uv=(gl_FragCoord.xy-.5*resolution)/size;
+  vec2 p=(uv+.26*tanh(view))*13.;
+  p+=.45*vec2(sin(p.y*.54+time*.28),cos(p.x*.36-time*.27));
+  vec2 q=cell(p),id=p-q;
+  float h=hash(floor(id*2.+.5));
+  float phase=length(id-5.*vec2(cos(time*.22),sin(time*.27)))*.86-time*1.7;
+  float tide=.5+.5*cos(phase+.5*sin(id.x*.83+time*.4));
+  float ripple=0.;
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    vec2 delta=(.5*resolution-tap.xy)/size+uv-q/13.;
+    float d=length(delta);
+    float age=tap.w-d*3.;
+    ripple+=tap.z*smoothstep(-.19,.1,age)*(.5+.5*cos(age*5.));
+  }
+  float pulse=pow(tide,3.)+.16*h+ripple;
+  vec2 v=abs(q);
+  float r=max(v.x,dot(v,vec2(.5,.8660254)));
+  float lens=length(q);
+  float rim=exp(-66.*abs(r-.445));
+  float inside=1.-smoothstep(.415,.484,r);
+  float light=pow(max(0.,1.-length(q-vec2(-.14,.17))*3.),3.);
+  vec3 c=mix(vec3(.025,.014,.052),vec3(.84,.21,.028),min(1.,pulse)*inside);
+  c*=.46+.54*cos(lens*4.);
+  c+=vec3(.95,.49,.13)*rim*(.17+.48*pulse);
+  c+=vec3(1.,.76,.27)*exp(-13.*abs(lens-.09-.066*pulse))*pulse;
+  c+=vec3(.29,.73,.97)*ripple*(inside+rim);
+  c+=vec3(1.,.86,.69)*light*(.35+pulse);
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

@@ -114,7 +114,7 @@ dialog p{color:#c2beca;font-size:14px}
 <dialog aria-labelledby="shortcuts">
  <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
  <h2 id="shortcuts">Scene controls</h2>
- <dl><dt>Touch</dt><dd>Tap or hold to interact with a playing scene. Try drawing arcs together in Plasma or scattering grains in Chladni. Off with reduced motion.</dd><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, or pan across other scenes</dd></dl>
+ <dl><dt>Touch</dt><dd>Tap or hold to interact with a playing scene. Try drawing arcs together in Plasma or scattering grains in Chladni. Off with reduced motion.</dd><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw a path in Mimic, or pan across other scenes</dd></dl>
  <p>Use your browser’s Back button to return to the library. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
 <script>
@@ -130,7 +130,8 @@ const collections=[
   {label:'Impossible architecture',type:'Architecture',names:['Cathedral','Vault','Escher','Orrery','Infinity']},
   {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph','Moiré','Chladni','Phyllotaxis','Pendulum']},
   {label:'Elemental',type:'Element',names:['Magma','Mercury','Glacier','Ember','Vortex','Plasma']},
-  {label:'Worlds within worlds',type:'Journey',names:['Aperture','Reef','Synapse','Geode','Bloom','Continuum']}
+  {label:'Worlds within worlds',type:'Journey',names:['Aperture','Reef','Synapse','Geode','Bloom','Continuum']},
+  {label:'Alien intelligence',type:'Intelligence',names:['Iris','Murmuration','Colony','Mimic','Oracle','Hive']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o').replace('é','e')
@@ -172,7 +173,13 @@ const features=[
  ['Synapse','Follow golden impulses through a forest of nerve fibres.'],
  ['Geode','Fly through a twisting cavern of violet and blue crystal.'],
  ['Bloom','Each flower unfolds to reveal another at its heart.'],
- ['Continuum','Dive into a cell and find a spiral galaxy inside.']
+ ['Continuum','Dive into a cell and find a spiral galaxy inside.'],
+ ['Iris','An iridescent eye follows your touch and holds its gaze.'],
+ ['Murmuration','Thousands of birds gather and scatter in the evening sky.'],
+ ['Colony','Tiny builders weave a living network of luminous strands.'],
+ ['Mimic','Draw a path and watch a translucent creature retrace it.'],
+ ['Oracle','A symmetrical creature answers in waves of colour.'],
+ ['Hive','Send ripples of blue light through a pulsing amber hive.']
 ]
 let current=0
 function feature(index){
