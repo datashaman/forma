@@ -9,7 +9,8 @@ const collections=[
   {label:'Alien intelligence',type:'Intelligence',names:['Iris','Murmuration','Colony','Mimic','Oracle','Hive']},
   {label:'Liquid light',type:'Optics',names:['Opal','Prism','Bismuth','Film','Lenticular','Afterglow']},
   {label:'Impossible landscapes',type:'Landscape',names:['Monolith','Archipelago','Tidal','Inversion','Garden','Horizon']},
-  {label:'Living textiles',type:'Textile',names:['Silk','Velvet','Lace','Suture','Plume','Shroud']}
+  {label:'Living textiles',type:'Textile',names:['Silk','Velvet','Lace','Suture','Plume','Shroud']},
+  {label:'Datamoshing',type:'Datamosh',names:['Slipstream','Lacuna','Palimpsest']}
 ]
 const catalogue=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o').replace('é','e')

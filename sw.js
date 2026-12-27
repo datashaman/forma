@@ -1,12 +1,12 @@
 // Change the cache version when publishing updated scenes or assets.
 const prefix='forma:'+self.registration.scope+':'
-const version=prefix+'4'
+const version=prefix+'5'
 const files=[
   'index.html','session.html','library.js','moods.js','custom.js?v=2','session.js?v=5','offline.js','manifest.webmanifest',
-  'forma-180.png','forma-192.png','forma-512.png','audio.js?v=8','settings.js','touch.js?v=9',
+  'forma-180.png','forma-192.png','forma-512.png','audio.js?v=8','audio.js?v=9','mosh.js','settings.js','touch.js?v=9',
   'journey.js?v=4','branches.js','landscape.js'
 ]
-const scenes=`abyss afterglow aperture archipelago aurora bismuth bloom cathedral caustics chladni chromatophore chrysalis colony continuum cortex crinoid cytoplasm dunes eclipse ember escher ferro film garden geode glacier gorgonia harmonograph hive horizon incense infinity inversion iris lace lenticular loom magma medusa mercury mimic mobius moire monolith murmuration mycelium nautilus nebula opal oracle orrery pelagos pendulum phyllotaxis plasma plume prism reef shroud silk suture synapse tidal vault velvet volvox vortex`.split(' ')
+const scenes=`abyss afterglow aperture archipelago aurora bismuth bloom cathedral caustics chladni chromatophore chrysalis colony continuum cortex crinoid cytoplasm dunes eclipse ember escher ferro film garden geode glacier gorgonia harmonograph hive horizon incense infinity inversion iris lace lenticular loom magma medusa mercury mimic mobius moire monolith murmuration mycelium nautilus nebula opal oracle orrery pelagos pendulum phyllotaxis plasma plume prism reef shroud silk suture synapse tidal vault velvet volvox vortex slipstream lacuna palimpsest`.split(' ')
 for(const name of scenes)files.push(name+'.html','previews/'+name+'.webp')
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(

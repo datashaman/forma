@@ -135,7 +135,12 @@ if(parent!==window&&location.search==='?session'){
     lace:scoreFor(harp,138.59,[1,1.5,2,3,4],4.5,t=>sin(.23*1.7*t),1.5,.31),
     suture:scoreFor(wood,116.54,[1.5,2,2.4,3,4],4.3,t=>sin(.29*1.6*t),1,.24),
     plume:scoreFor(glass,110,[1.5,2,2.5,3,4.5],5.6,t=>cos(.25*t),1.25,.58),
-    shroud:scoreFor(hollow,58.27,[2,3,3.6,4,6],11.5,t=>sin(.24*1.42*t),.75,2.47)
+    shroud:scoreFor(hollow,58.27,[2,3,3.6,4,6],11.5,t=>sin(.24*1.42*t),.75,2.47),
+
+    // Datamoshing
+    slipstream:scoreFor(pulse,73.42,[1,1.5,2,2.4,3],3.8,t=>sin(.15*t*1.5),.75,.39),
+    lacuna:scoreFor(bow,65.41,[1.5,2,3,4,5],9.7,t=>cos(.17*t),.5,2.14),
+    palimpsest:scoreFor(glass,98,[1,1.5,2,3,4],5.9,t=>sin(.28*t*2),1.5,.86)
   }
   const name=canvas.dataset.score
   const panel=document.createElement('div')

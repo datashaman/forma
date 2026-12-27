@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="forma-192.png">
+<title>Slipstream · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-score="slipstream" data-decay="4" aria-label="Slipstream. Touch to reverse the stream of neon. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec2 velocity){
+  float t=time*.15;
+  float row=hash(vec2(grid.y,37.));
+  float speed=.045+.48*damage*damage*row;
+  velocity=vec2(-speed+.95*press,.016*(id-.5)+push.y*.6);
+  float y=p.y+.13+.055*sin(p.x*2.+t);
+  float water=step(y,0.);
+  y=abs(y);
+  p.x+=water*(.018*sin(y*126.+t*9.)+.05*(row-.5));
+  vec3 c=mix(vec3(.84,.085,.32),vec3(.036,.009,.12),smoothstep(0.,.49,y));
+  float sun=length(vec2(p.x-.26*cos(t*.62),y-.24));
+  c+=vec3(1.,.44,.12)*(.8*exp(-8.*sun)+.95*(1.-smoothstep(.118,.12,sun)));
+  for(int i=0;i<4;i++){
+    float k=float(i);
+    float x=p.x*(13.-k*2.)+t*(1.5+k*.77);
+    float seed=hash(vec2(floor(x),k+13.));
+    float h=(.06+.42*seed*seed)*(1.-.13*k);
+    float u=fract(x);
+    if(y>h||u>.96)continue;
+    vec3 light=mix(vec3(.04,.9,1.),vec3(1.,.032,.4),step(.52,fract(seed*51.)));
+    vec2 w=vec2(u*7.,y*81.);
+    float lit=smoothstep(.68,.82,hash(floor(w)+seed));
+    float windows=step(.36,fract(w.x))*step(.53,fract(w.y))*lit;
+    float sign=exp(-90.*abs(u-.08))*step(.38,seed)+exp(-700.*abs(y-h+.012));
+    c=vec3(.022,.012,.079)+vec3(.14,.025,.2)*(1.-k*.27)+light*(windows*.9+sign*1.2+.13*exp(-9.*u));
+  }
+  c+=vec3(.09,.74,1.)*exp(-130.*y);
+  return c*(1.-water*(.32+.38*row));
+}
+</script>
+<script src="mosh.js"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=9"></script>
+</html>

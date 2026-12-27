@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="forma-192.png">
+<title>Lacuna · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-score="lacuna" data-decay="4" aria-label="Lacuna. Touch to lift the melting landscape. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec2 velocity){
+  float t=.17*time;
+  float column=hash(vec2(grid.x,7.));
+  float melt=.025+.43*column*column*damage;
+  velocity=vec2(.014*sin(grid.x*.22+t)-push.x*.7,-melt+.83*press);
+  vec2 centre=.18*vec2(sin(t*.91),.65+.34*cos(t));
+  float r=length(p-centre);
+  vec3 c=mix(vec3(.99,.33,.09),vec3(.19,.026,.12),smoothstep(-.12,.56,p.y));
+  c+=vec3(.84,.46,.18)*exp(-5.*r);
+  c=mix(c,vec3(1.,.96,.68),1.-smoothstep(.163,.165,r));
+  for(int i=0;i<7;i++){
+    float k=float(i);
+    float x=p.x+.16*t*(1.+k*.42)+3.6*k;
+    float crest=.035-.066*k+.088*sin(x*4.3)+.036*sin(x*13.+sin(x*7.)*1.9)+.012*sin(x*43.);
+    float y=p.y-crest;
+    vec3 rock=mix(vec3(.9,.25,.105),vec3(.026,.008,.067),pow(k/6.,.72));
+    rock+=vec3(.27,.1,.04)*exp(-32.*abs(y))*(.5+.5*cos(x*9.));
+    rock+=vec3(.065,.028,.02)*sin(165.*y+sin(x*32.))*exp(-16.*abs(y));
+    c=mix(c,rock,1.-smoothstep(-.002,.002,y));
+  }
+  return c*(.96+.055*hash(gl_FragCoord.xy));
+}
+</script>
+<script src="mosh.js"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=9"></script>
+</html>
