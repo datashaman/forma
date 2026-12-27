@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Volvox. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<canvas aria-label="Volvox. Tap to ripple. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -201,6 +201,7 @@ function draw(){
   shells()
   gl.depthMask(true)
   gl.disable(gl.BLEND)
+  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -236,4 +237,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
+<script src="touch.js"></script>
 </html>

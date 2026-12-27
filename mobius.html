@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Möbius. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
+<canvas aria-label="Möbius. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -100,16 +100,20 @@ void main(){
   c=mix(c,vec3(.12,.88,1.)*(.46+.53*softbox+.39*key)+.29*rim,signalGlow);
   color=vec4(c,1.);
 }`
-const program=gl.createProgram()
-for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-  const shader=gl.createShader(type)
-  gl.shaderSource(shader,src)
-  gl.compileShader(shader)
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
-  gl.attachShader(program,shader)
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
 }
-gl.linkProgram(program)
-if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+const program=compile(vertex,fragment)
 gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 function mesh(part,sides,rings,instances){
@@ -142,6 +146,7 @@ function draw(){
   ribs()
   spine()
   rim()
+  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -176,4 +181,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
+<script src="touch.js"></script>
 </html>
