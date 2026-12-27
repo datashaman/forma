@@ -19,7 +19,8 @@ const vertex=`#version 300 es
 uniform float time;
 uniform vec2 resolution,view;
 uniform int layer;
-out vec3 normal,position;
+out vec3 normal,position,surface;
+flat out float body;
 out vec2 uv;
 out float tint;
 const float tau=6.2831853;
@@ -34,6 +35,7 @@ vec3 orbit(vec3 p,float i){
 float hash(float x){return fract(sin(x*47.13)*3412.23);}
 void main(){
   float i=float(layer==3?gl_VertexID:gl_InstanceID);
+  body=i;
   uv=vec2(float(gl_VertexID%145)/144.,float(gl_VertexID/145)/20.);
   float a=uv.x*tau,b=uv.y*tau;
   float radius=1.16+i*.52;
@@ -59,7 +61,13 @@ void main(){
     position=orbit(centre,i);
     if(layer==1){
       b=(uv.y-.5)*tau*.5;
-      normal=vec3(cos(a)*cos(b),sin(a)*cos(b),sin(b));
+      // The markings stay fixed to the sphere as it spins about its tilted pole.
+      surface=vec3(cos(a)*cos(b),sin(a)*cos(b),sin(b));
+      normal=surface;
+      float spin=i==7. ? .13 : (.32+.47*hash(i+19.))*(i==2. ? -1. : 1.);
+      normal.xy=rotate(i*1.73+time*spin)*normal.xy;
+      normal.yz=rotate(.18+.67*hash(i+8.))*normal.yz;
+      normal=orbit(normal,i);
       position+=size*normal;
     }else{
       position.xy+=(uv-.5)*size*8.;
@@ -71,8 +79,8 @@ void main(){
 const fragment=`#version 300 es
 precision highp float;
 uniform highp int layer;
-uniform float time;
-in vec3 normal,position;
+in vec3 normal,position,surface;
+flat in float body;
 in vec2 uv;
 in float tint;
 out vec4 color;
@@ -87,6 +95,7 @@ void main(){
   }
   vec3 n=normalize(normal),ray=normalize(position);
   vec3 light=normalize(vec3(-.46,.75,-.51));
+  if(layer==1&&body!=7.)light=normalize(vec3(0.,0.,10.)-position);
   float glint=pow(max(0.,dot(reflect(ray,n),light)),24.);
   float rim=pow(1.-abs(dot(ray,n)),2.);
   float diffuse=max(0.,dot(n,light));
@@ -97,9 +106,12 @@ void main(){
     c=mix(gold,hue,.32)*(.27+.68*diffuse+.37*rim+.26*tick);
     c+=.82*glint+inlay*hue*.56;
   }else{
-    float cloud=sin(n.x*5.+time*.4+sin(7.*n.y-time*.21));
-    float bands=.5+.5*sin(26.*n.y+3.*cloud+sin(11.*n.x+time*.33));
-    c=hue*(.45+.6*diffuse+.19*bands+.12*cloud)+.63*rim+.84*glint;
+    vec3 p=normalize(surface);
+    float cloud=sin(4.*p.x+body+2.*sin(3.*p.y+body)+p.z);
+    float bands=.5+.5*sin((13.+body*2.)*p.z+2.4*cloud+sin(7.*p.y));
+    vec3 pigment=mix(hue*.52,sqrt(hue),.48+.29*cloud+.23*bands);
+    if(body==7.)c=pigment*1.22+.36*rim;
+    else c=pigment*(.39+1.04*diffuse)+.32*rim*hue+.76*glint;
   }
   color=vec4(c,1.);
 }`
