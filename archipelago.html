@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archipelago · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="6" aria-label="Archipelago. Touch to summon a waterfall. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  vec2 p=frame();
+  float t=time*.12;
+  float cloud=terrain(p*vec2(2.7,7.)+vec2(.16*t,6.));
+  vec3 sky=mix(vec3(1.,.8,.61),vec3(.085,.37,.57),smoothstep(-.16,.58,p.y));
+  sky=mix(sky,vec3(1.,.94,.85),.72*smoothstep(.45,.79,cloud));
+  vec3 c=sky;
+  for(int i=0;i<6;i++){
+    float k=float(i)/5.,scale=.22+.48*k*k;
+    float x=p.x/scale+t*.17+float(i)*2.72;
+    float id=floor(x),h=hash(vec2(id+3.,i));
+    float u=fract(x)-.5+.17*(h-.5);
+    float y=(p.y-.05-.35*(h-.5)-.058*sin(t+h*12.)+.17*k)/scale;
+    float seed=hash(vec2(id+11.,i));
+    float r=.145+.21*seed;
+    float v=u/r;
+    float hill=terrain(vec2(u*9.+seed,id+float(i)));
+    float top=(.062+.13*h)*(1.-v*v)*(.19+hill)+.026*hill;
+    float cliffs=terrain(vec2(27.*u,id+5.));
+    float bottom=-(.09+.48*cliffs)*(.45+seed)*max(0.,1.-v*v);
+    float d=max(abs(u)-r,max(y-top,bottom-y));
+    float grain=noise(vec2(133.*u,33.*y));
+    vec3 rock=mix(vec3(.058,.07,.14),vec3(.52,.35,.215),cliffs*cliffs+grain*.21);
+    rock*=.6+.38*smoothstep(-.28,0.,y);
+    vec3 grass=mix(vec3(.046,.243,.148),vec3(.77,.84,.36),grain*(.62-.8*u));
+    rock=mix(rock,grass,smoothstep(top-.051,top-.04,y+.022*grain));
+    float opacity=.31+.68*k;
+    vec3 haze=mix(sky,vec3(.95,.82,.72),.45);
+    c=mix(c,mix(haze,rock,opacity),disc(d*scale,0.));
+    float canopy=noise(vec2(floor(u*91.),id+seed));
+    float tree=abs(fract(u*91.)-.5)+12.*(y-top);
+    if(abs(v)<.84&&y>top&&tree<canopy*(.61+h))
+      c=mix(haze,vec3(.023,.14,.106)+.11*canopy,opacity);
+    float stream=u+.54*(seed-.5)*r+.018*sin(y*4.+h*7.);
+    float width=.005+.016*h-.014*min(0.,y);
+    float water=exp(-pow(abs(stream)/width,2.))*smoothstep(-1.01,-.28,y)*(1.-smoothstep(.0,.071,y));
+    c=mix(c,vec3(.69,.94,1.),water*smoothstep(.16,.34,seed)*opacity*(.6+.4*noise(vec2(u*256.,y*19.+time*2.3))));
+  }
+  float fog=terrain(p*vec2(4.,9.)+vec2(.37*t,-2.));
+  c=mix(c,vec3(.68,.82,.91)+.31*(fog-.48),1.-smoothstep(-.58,-.23,p.y-.36*(fog-.5)));
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    vec2 q=(gl_FragCoord.xy-tap.xy)*touchScale;
+    q.x+=.018*sin(q.y*8.+time)*q.y;
+    float fall=exp(-abs(q.x)*73.)*(1.-smoothstep(0.,.015,q.y))*smoothstep(-.59,0.,q.y);
+    c+=vec3(.57,.84,1.)*tap.z*fall*(.58+noise(vec2(q.x*233.,q.y*19.+time*3.)));
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="landscape.js"></script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Horizon · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="6" aria-label="Horizon. Touch to illuminate the valley. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  vec2 p=frame();
+  float t=time*.097;
+  p=rotate(.19*sin(t*.36)+.16)*p;
+  // Trace the inner wall of a cylinder from just above the valley floor.
+  vec3 ray=normalize(vec3(p,.35));
+  float a=dot(ray.yz,ray.yz);
+  float b=.89*ray.y;
+  float d=(b+sqrt(b*b+.2079*a))/a;
+  vec3 hit=vec3(0.,-.89,0.)+ray*d;
+  float angle=atan(hit.z,-hit.y);
+  vec2 q=vec2(hit.x,angle+t*.47);
+  float river=q.x+.093*sin(q.y*7.)+.043*sin(q.y*16.+1.);
+  float bank=smoothstep(.013,.048,abs(river));
+  float ridges=terrain(q*4.);
+  float mountain=bank*(.23+.77*smoothstep(.02,.64,abs(river)))*ridges;
+  vec2 slope=vec2(terrain(q*4.+vec2(.033,0)),terrain(q*4.+vec2(0,.033)))-ridges;
+  vec3 n=normalize(vec3(-slope,.036));
+  float light=.51+.49*dot(n,normalize(vec3(-.69,.52,.41)));
+  float meadow=mix(terrain(q*13.),terrain(q*73.),.46*(1.-smoothstep(.1,.72,d)));
+  vec3 rock=mix(vec3(.067,.17,.124),vec3(.68,.67,.32),meadow);
+  rock=mix(rock,vec3(.51,.32,.23),smoothstep(.18,.5,mountain));
+  rock=mix(rock,vec3(.94,.91,.82),smoothstep(.48,.68,mountain));
+  vec3 land=rock*(.31+1.26*light);
+  vec3 water=mix(vec3(.04,.34,.39),vec3(.82,.94,1.),meadow);
+  vec3 c=mix(water,land,bank);
+  float cloud=terrain(q*vec2(3.,7.)+vec2(t*.49,1.));
+  float fog=smoothstep(.21,1.88,d)*(.34+.64*smoothstep(.24,.78,cloud));
+  c=mix(c,vec3(.64,.83,.94),fog);
+  c+=vec3(1.,.78,.39)*contact()*(.22+.65*(1.-bank)+.33*light);
+  float border=abs(hit.x)-.59-.34*ridges;
+  vec3 sky=mix(vec3(.98,.77,.56),vec3(.08,.28,.51),smoothstep(-.18,.63,p.y));
+  sky+=vec3(.42,.26,.13)*contact()+.23*(terrain(p*vec2(3.,8.)+t*.26)-.5);
+  c=mix(c,sky,smoothstep(-.012,.013,border));
+  color=vec4(c,1.);
+}
+</script>
+<script src="landscape.js"></script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

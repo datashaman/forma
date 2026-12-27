@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inversion · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="6" aria-label="Inversion. Touch to lift fragments. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  vec2 p=frame();
+  float t=time*.115;
+  vec3 air=vec3(1.,.78,.52);
+  vec3 c=air+.18*(terrain(p*vec2(3.,11.)+t*.12)-.5);
+  c+=vec3(1.,.87,.68)*exp(-9.*length(p-vec2(-.22,.01)));
+  for(int j=0;j<2;j++){
+    float signY=float(j)*2.-1.;
+    vec3 rock=j==0?vec3(.065,.043,.103):vec3(.023,.112,.164);
+    for(int i=0;i<6;i++){
+      float k=float(i)/5.;
+      float x=p.x*(4.-k*2.)+t*(.13+.59*k)+float(i)*12.+signY*7.;
+      float cliffs=terrain(vec2(x,signY*11.));
+      float level=.13+.34*k*k-.35*(cliffs-.46)-.039*noise(vec2(x*17.,k));
+      float d=p.y*signY-level;
+      if(d<-.003)continue;
+      float grain=noise(vec2(x*12.,p.y*5.));
+      float shelf=noise(vec2(x*9.,p.y*85.+cliffs*3.));
+      vec3 face=rock*(.51+grain+.38*shelf)+vec3(.32,.19,.079)*exp(-22.*max(0.,d))*grain;
+      c=mix(c,mix(air,face,.22+.78*k),smoothstep(-.002,.002,d));
+    }
+  }
+  for(int i=0;i<4;i++){
+    float k=float(i);
+    float x=p.x*(8.-k)+t*(.52+.26*k)+k*14.;
+    float h=hash(vec2(floor(x),k));
+    float y=.36*sin(t*(.56+h)+h*31.);
+    vec2 centre=vec2(p.x-(fract(x)-.5)/(8.-k),y);
+    for(int n=0;n<3;n++){
+      vec4 tap=contacts[n];
+      vec2 delta=(tap.xy-.5*resolution)*touchScale;
+      y+=tap.z*.26*exp(-8.*pow(length(centre-delta-vec2(.31,.16)*tanh(view)),2.));
+    }
+    vec2 q=rotate(t+h*16.)*vec2((fract(x)-.5)/(8.-k),p.y-y);
+    float size=.003+.005*k*h;
+    float d=max(abs(q.x)+.46*abs(q.y),.69*abs(q.y));
+    vec3 block=mix(vec3(.13,.089,.11),vec3(.71,.38,.19),smoothstep(-.001,.001,q.x-.36*q.y));
+    c=mix(c,block,disc(d,size)*(.43+.17*k));
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="landscape.js"></script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

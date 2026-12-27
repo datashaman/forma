@@ -132,7 +132,8 @@ const collections=[
   {label:'Elemental',type:'Element',names:['Magma','Mercury','Glacier','Ember','Vortex','Plasma']},
   {label:'Worlds within worlds',type:'Journey',names:['Aperture','Reef','Synapse','Geode','Bloom','Continuum']},
   {label:'Alien intelligence',type:'Intelligence',names:['Iris','Murmuration','Colony','Mimic','Oracle','Hive']},
-  {label:'Liquid light',type:'Optics',names:['Opal','Prism','Bismuth','Film','Lenticular','Afterglow']}
+  {label:'Liquid light',type:'Optics',names:['Opal','Prism','Bismuth','Film','Lenticular','Afterglow']},
+  {label:'Impossible landscapes',type:'Landscape',names:['Monolith','Archipelago','Tidal','Inversion','Garden','Horizon']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o').replace('é','e')
@@ -186,7 +187,13 @@ const features=[
  ['Bismuth','Iridescent crystals grow in nested terraces.'],
  ['Film','Soap membranes stretch, merge and burst at your touch.'],
  ['Lenticular','Floating lenses magnify a garden of fine golden lines.'],
- ['Afterglow','Draw glowing trails that drift and fade in luminous liquid.']
+ ['Afterglow','Draw glowing trails that drift and fade in luminous liquid.'],
+ ['Monolith','Pillars of stone rise through layers of sunlit mist.'],
+ ['Archipelago','Waterfalls spill from floating islands into a sea of clouds.'],
+ ['Tidal','A silver ocean reaches up towards a low moon.'],
+ ['Inversion','Fragments of rock drift between two opposing mountain ranges.'],
+ ['Garden','A forest of luminous flowers opens in slow waves.'],
+ ['Horizon','Follow a winding river as the valley curls overhead.']
 ]
 let current=0
 function feature(index){

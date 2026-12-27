@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monolith · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="6" aria-label="Monolith. Touch to part the mist. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  vec2 p=frame();
+  float t=time*.11,wind=contact();
+  p.y+=.025*sin(t*.71);
+  float sun=length(p-vec2(.17,.202));
+  vec3 mist=vec3(.86,.75,.62);
+  vec3 c=mix(mist,vec3(.105,.172,.27),smoothstep(.03,.69,p.y));
+  c+=vec3(1.,.66,.29)*(.73*disc(sun,.088)+.56*exp(-6.*sun));
+  float cloud=terrain(p*vec2(3.,12.)+vec2(t*.27,0.));
+  c+=.22*(cloud-.5)+vec3(.37,.26,.17)*wind*(1.-cloud);
+  for(int i=0;i<7;i++){
+    float k=float(i)/6.,scale=.13+.46*k*k;
+    float x=p.x/scale+t*.29+k*13.;
+    float id=floor(x);
+    float h=hash(vec2(id,i));
+    float u=fract(x)-.5+.24*(h-.5);
+    float width=.074+.12*hash(vec2(i,id+51.));
+    float base=-.014-.53*k*k;
+    float height=.49+.77*h+.32*sin(t+h*17.+k*5.);
+    float y=(p.y-base)/scale;
+    float ridge=u+.32*width;
+    float top=height-.27*abs(ridge);
+    float rough=noise(vec2(69.*u,58.*y));
+    float d=max(abs(u)-width,y-top)+.009*(rough-.5);
+    if(d<.025){
+      float grain=terrain(vec2(u*68.,y*4.));
+      float light=smoothstep(-.006,.006,ridge);
+      vec3 rock=mix(vec3(.036,.043,.067),vec3(.31,.243,.199),light);
+      rock*=.55+.85*grain+.18*rough;
+      rock+=vec3(.78,.53,.25)*exp(-220.*abs(u-width))*smoothstep(.1,.7,y);
+      rock+=vec3(.97,.58,.21)*exp(-210.*abs(u+.018))*smoothstep(.66,.68,y/height);
+      c=mix(c,mix(mist,rock,.24+.75*k),disc(d*scale,0.));
+    }
+    float fog=noise(vec2(x*1.4+t*.53,p.y*14.+k*7.))+.59*cloud;
+    float veil=1.-smoothstep(base-.04,base+.18*scale+.09,p.y-.095*(fog-.7)+.16*wind);
+    c=mix(c,mist*(1.-.52*k)+.14*(fog-.77),veil*.94);
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="landscape.js"></script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

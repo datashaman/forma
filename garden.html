@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Garden · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="6" aria-label="Garden. Touch to awaken the flowers. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  vec2 p=frame();
+  float t=time*.19,awaken=contact();
+  vec3 fog=vec3(.047,.26,.29);
+  float light=terrain(vec2(p.x*7.+p.y*2.+.32*t,p.y*.94));
+  vec3 c=mix(vec3(.004,.012,.046),fog,smoothstep(-.65,.61,p.y)*light*1.8);
+  for(int i=0;i<8;i++){
+    float k=float(i)/7.,scale=.125+.52*k*k;
+    float x=p.x/scale+t*.17+float(i)*3.41;
+    float id=floor(x),h=hash(vec2(id,i));
+    float y=(p.y-.49*(h-.41)+.31*k*k)/scale;
+    float u=fract(x)-.5-.071*sin(1.7*y+t+13.*h);
+    float open=clamp(.49+.47*sin(t*1.7+17.*h+3.*k)+awaken,0.,1.);
+    float stem=abs(u)-.014+.008*y;
+    float depth=.19+.81*k;
+    vec3 dye=mix(vec3(.053,.97,.84),vec3(.98,.27,.65),h);
+    vec3 stalk=vec3(.008,.046,.079)+dye*.21*exp(-96.*abs(u+.013));
+    if(y<0.)c=mix(c,mix(fog,stalk,depth),disc(stem*scale,0.));
+    vec2 q=vec2(u/(.15+.21*open),(y-.06)/(.26-.085*open));
+    float a=atan(q.y,q.x+.000001),r=length(q);
+    float lobe=.5+.5*cos(9.*a+t+.9*sin(3.*a+11.*h));
+    float d=r-.53-.46*lobe;
+    float vein=pow(.5+.5*cos(43.*a+2.*r),4.);
+    vec3 petal=dye*(.23+.52*lobe+.23*vein)*(.49+.57*open);
+    petal+=vec3(1.,.88,.53)*exp(-5.*r);
+    c=mix(c,mix(fog,petal,depth),1.-smoothstep(-.043,.036,d));
+    c+=smoothstep(.0,.08,.5-abs(fract(x)-.5))*dye*depth*(.31*exp(-12.*abs(d))+.24*exp(-2.*r))*(.71+open);
+    c+=vec3(1.,.87,.47)*exp(-8.*r)*(.55+open);
+  }
+  vec2 mote=p*17.+vec2(sin(t+p.y*4.),-t);
+  float seed=hash(floor(mote));
+  c+=vec3(.95,.91,.46)*exp(-21.*length(fract(mote)-.21-.58*vec2(seed,hash(floor(mote)+17.))))*mix(pow(seed,4.),1.,min(1.,awaken))*(.68+.32*sin(t*4.+seed*33.));
+  color=vec4(c,1.);
+}
+</script>
+<script src="landscape.js"></script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>
