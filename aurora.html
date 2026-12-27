@@ -85,14 +85,15 @@ void main(){
   vec3 tint=mix(mint,vec3(.65,.19,.94),smoothstep(.04,.93,v));
   float power=(.69+.24*cos(angle)+.1*sin(4.7*s-t))*(1.-.18*layer);
   float weight=exp(-ribbon.w*ribbon.w*.14)*.35;
-  vec3 light=tint*(body*threads+.45*edge+.19*glow);
+  float curtain=body*threads+.45*edge+.19*glow;
+  vec3 light=tint*curtain;
   for(int j=0;j<3;j++){
     vec4 tap=contacts[j];
     if(tap.z<=0.)continue;
     vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
     float distToTap=length(delta);
     float force=tap.z*exp(-18.*distToTap*distToTap);
-    light+=force*vec3(.35,.97,.76)*(.45+threads);
+    light+=force*vec3(.35,.97,.76)*curtain;
   }
   color=vec4(light*power*weight*smoothstep(-.72,-.24,h)*(1.-smoothstep(3.,4.88,h)),1.);
 }`

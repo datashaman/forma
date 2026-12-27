@@ -51,7 +51,9 @@ float strand(float x,float seed,float t){
   return y+.89*(fbm(vec2(x*3.,seed+t))-.5);
 }
 vec3 arc(float d,float w){
-  d=abs(d)/clamp(length(vec2(dFdx(d),dFdy(d)))*min(resolution.x,resolution.y)/4.9,1.,2.);
+  // Only the thin core needs slope correction. Widening the halo projects streaks.
+  w*=clamp(length(vec2(dFdx(d),dFdy(d)))*min(resolution.x,resolution.y)/4.9,1.,2.);
+  d=abs(d);
   return vec3(.29,.04,.84)*exp(-d*5.)+vec3(.4,.23,1.)*exp(-d*37.)
         +vec3(.96,.92,1.)*exp(-d/w);
 }
