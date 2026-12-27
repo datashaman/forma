@@ -48,7 +48,7 @@ void main(){
   eye.xz=rotate(.58+.3*sin(.09*time)+view.x)*eye.xz;
   eye.yz=rotate(-.36+.39*sin(.11*time)+view.y)*eye.yz;
   eye.xy=rotate(.10*time+.18*sin(.22*time))*eye.xy;
-  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.12/resolution,eye.z-.07,eye.z);
+  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.12/resolution,eye.z-.32,eye.z);
 }`
 const fragment=`#version 300 es
 precision highp float;
@@ -103,10 +103,14 @@ for(let i=-3;i<=4;i++)for(let j=-3;j<=4;j++)for(let k=-3;k<=6;k++){
       if(axis===1)box(x+c,y+a,z+b,w,h,d,m,r+right,0,-right)
       if(axis===2)box(x+b,y+c,z+a,w,h,d,m,r-right,-right,0)
     }
-    if(axis)block(0,0,0,2.25,.55,2.25)
+    // Fit the upright landings around the horizontal one without shared faces.
+    if(axis)for(const side of [-1,1]){
+      if(axis===1)block(side*.7,0,0,.85,.55,2.25)
+      else for(const end of [-1,1])block(end*.7,0,side*.7,.85,.55,.85)
+    }
     for(let t=0;t<16;t++){
       const a=1+(t+.5)/4
-      block(a,.375*(t+1)-.1,0,.255,.67,1.46)
+      block(a,.375*(t+1)-.1,0,.25,.67,1.46)
     }
     block(3,2.64,0,7.35,.24,1.55,1,Math.atan(1.5))
     block(3,2.62,.78,7.28,.045,.045,2,Math.atan(1.5))
@@ -115,9 +119,10 @@ for(let i=-3;i<=4;i++)for(let j=-3;j<=4;j++)for(let k=-3;k<=6;k++){
     for(let t=0;t<12;t++){
       const a=(t+.5)*Math.PI/12
       const h=2.35+.91*Math.sin(a),v=.91*Math.cos(a)
-      if(axis===0)box(x,y+h,z+v,.31,.25,.34,0,0,-a)
-      if(axis===1)box(x+v,y,z+h,.34,.31,.25,0,0,0,a)
-      if(axis===2)box(x+h,y+v,z,.25,.34,.31,0,-a)
+      const thickness=t%2 ? .31 : .34
+      if(axis===0)box(x,y+h,z+v,thickness,.25,.34,0,0,-a)
+      if(axis===1)box(x+v,y,z+h,.34,thickness,.25,0,0,0,a)
+      if(axis===2)box(x+h,y+v,z,.25,.34,thickness,0,-a)
     }
   }
 }

@@ -83,7 +83,7 @@ void main(){
   eye.xz=rotate(view.x-.048*sin(time*.18))*eye.xz;
   eye.yz=rotate(view.y-.035*cos(time*.23))*eye.yz;
   eye.xy=rotate(.08*sin(.15*time))*eye.xy;
-  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.27/resolution,eye.z-.06,eye.z);
+  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.27/resolution,eye.z-.5,eye.z);
 }`
 const fragment=`#version 300 es
 precision highp float;
