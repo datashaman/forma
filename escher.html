@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Escher. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
+<canvas aria-label="Escher. Touch to trace the stair edges. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -55,6 +55,8 @@ precision highp float;
 in vec3 position,normal,local,extent;
 flat in float kind;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec3 d=extent-abs(local);
   float edge=min(max(d.x,d.y),min(max(d.y,d.z),max(d.z,d.x)));
@@ -65,6 +67,14 @@ void main(){
   stone+=.12*exp(-36.*edge);
   float depth=length(position);
   stone*=.86+.14*sin(.93*(position.y+position.x)+.41*position.z);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    stone+=force*vec3(1.,.59,.23)*(.17+.84*exp(-15.*edge));
+  }
   color=vec4(mix(stone,vec3(.06,.095,.17),smoothstep(2.,23.,depth)),1.);
 }`
 function compile(vertex,fragment){
@@ -137,6 +147,7 @@ gl.enable(gl.DEPTH_TEST)
 gl.clearColor(.06,.095,.17,1)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -144,7 +155,6 @@ function draw(){
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
 
   gl.drawArraysInstanced(gl.TRIANGLES,0,36,boxes.length/10)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -179,5 +189,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

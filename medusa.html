@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Medusa. Tap to ripple. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<canvas aria-label="Medusa. Touch to pulse the bell and tentacles. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -99,6 +99,8 @@ uniform highp int part;
 in vec3 normal,position;
 in float progress,vein,pulse;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec3 n=normalize(normal);
   vec3 eye=normalize(vec3(0,0,7.69)-position);
@@ -118,6 +120,14 @@ void main(){
   }else{
     c=(part==1?mix(pearl,vec3(.62,.47,.79),.58):tint)*(.46+.19*vein+.29*edge)+.48*shine+.22*pulse;
     c*=.36+.85*depth;
+  }
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=vec3(.18,.74,1.)*force*(.53+.45*sin(21.*progress-7.*tap.w));
   }
   color=vec4(c,1.);
 }`
@@ -194,6 +204,7 @@ function mesh(part,sides,rings,instances){
 const bell=mesh(0,384,144,1), ribbons=mesh(1,18,320,8), threads=mesh(2,8,140,60)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w*.78,h*.61)
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -216,7 +227,6 @@ function draw(){
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)
   bell()
   gl.disable(gl.BLEND)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -252,5 +262,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Ferro. Tap to ripple. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<canvas aria-label="Ferro. Touch to pull the metal. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -74,8 +74,18 @@ vec3 studio(vec3 r){
   c+=vec3(.54,.61,.74)*exp(-135.*(r.y+.73)*(r.y+.73));
   return c;
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    uv+=force*delta*.88;
+  }
   vec3 c=vec3(0);
   if(background){
     c=vec3(.008,.012,.026)+vec3(.055,.095,.16)*exp(-7.*dot(uv+.16,uv+.16));
@@ -129,6 +139,7 @@ const drops=new Float32Array(7*4), lobes=new Float32Array(7*4)
 let background=true
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   for(let i=0;i<7;i++){
     const phase=i*Math.PI*2/7
     const a=phase+.22*Math.sin(time*.31+phase)
@@ -155,7 +166,6 @@ function draw(){
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -191,5 +201,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Möbius. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
+<canvas aria-label="Möbius. Touch to charge the stripes. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -82,6 +82,8 @@ uniform highp int part;
 in vec3 normal,position;
 in float stripe,signalGlow;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec3 n=normalize(normal);
   vec3 eye=normalize(vec3(0,0,8.7)-position);
@@ -98,6 +100,14 @@ void main(){
   c+=.56*pow(max(0.,dot(ref,normalize(vec3(-.55,.6,.7)))),18.);
   c*=.33+.72*smoothstep(-.89,.69,position.z);
   c=mix(c,vec3(.12,.88,1.)*(.46+.53*softbox+.39*key)+.29*rim,signalGlow);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=vec3(.09,.72,1.)*force*(.22+.78*stripe);
+  }
   color=vec4(c,1.);
 }`
 function compile(vertex,fragment){
@@ -136,6 +146,7 @@ function mesh(part,sides,rings,instances){
 const ribs=mesh(0,24,80,88), spine=mesh(1,32,1408,1), rim=mesh(2,16,1408,1)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.61
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -146,7 +157,6 @@ function draw(){
   ribs()
   spine()
   rim()
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -181,5 +191,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

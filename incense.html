@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Incense. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Incense. Touch to curl the smoke. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -65,9 +65,19 @@ vec3 plume(vec2 p,float t,float seed,vec3 tint,float z){
   tint=mix(tint,vec3(.61,.27,1.),.54*hue);
   return mix(tint,vec3(.85,.86,1.),.58*thread)*density;
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec2 uv=gl_FragCoord.xy/resolution;
   vec2 p=vec2((uv.x-.5)*resolution.x/resolution.y,uv.y);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    p+=force*vec2(-delta.y,delta.x)*1.5;
+  }
   float aspect=resolution.x/resolution.y;
   p.x/=clamp(aspect*.83,.66,1.4);
   p+=view;
@@ -99,12 +109,12 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -139,5 +149,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

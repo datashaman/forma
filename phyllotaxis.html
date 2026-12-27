@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Phyllotaxis. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
+<canvas aria-label="Phyllotaxis. Touch to open petals. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -25,6 +25,8 @@ vec3 orient(vec3 p){
   p.yz=rotate(view.y+.18*cos(time*.17))*p.yz;
   return p;
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float lon=float(gl_VertexID%25)*6.2831853/24.;
   float lat=(float(gl_VertexID/25)/12.-.5)*3.14159265;
@@ -36,6 +38,15 @@ void main(){
   float a=mod(i*2.39996323,6.2831853)-floor(turn)*mod(610.*2.39996323,6.2831853)+time*.053+.17*sin(6.*r-time*.37);
   float bloom=.5+.5*sin(8.*r-.55*time);
   float size=.043*smoothstep(0.,.004,u)*(1.-smoothstep(.84,1.,u));
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(resolution*.5+orient(vec3(.93*r*vec2(cos(a),sin(a)),.36*u)).xy*min(resolution.x,resolution.y)*.5-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    bloom=mix(bloom,1.,force);
+    size*=1.+.52*force;
+  }
   vec3 axes=max(vec3(.00001),size*vec3(1.45+.76*bloom,.61,.39));
   vec3 p=unit*axes;
   vec3 n=unit/axes;
@@ -92,6 +103,7 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -100,7 +112,6 @@ function draw(){
 
 
   gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,610)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -135,5 +146,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

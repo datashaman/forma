@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Vortex. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Vortex. Touch to stir an eddy. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -53,12 +53,23 @@ vec3 normalAt(float h,float pixel){
 }
 const float speed=.078;
 float spiral(float radius){return 3.1*log(.27+radius);}
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float pixel=4.9/min(resolution.x,resolution.y);
   vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
   float t=time*.135;
   p-=vec2(.22*sin(.6*t),.17*cos(.84*t));
   p.y*=1.19;
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    vec2 local=delta*vec2(4.9,5.831);
+    p+=rotate(-force*(1.45+.42*sin(3.*tap.w)))*local-local;
+  }
   float r=length(p);
   // Follow the same inward spiral for the water, foam and drifting flecks.
   float angle=atan(p.y,p.x+.000001)+spiral(r);
@@ -107,12 +118,12 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -147,5 +158,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

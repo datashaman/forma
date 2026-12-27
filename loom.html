@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Loom. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Loom. Touch to part the threads. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -40,6 +40,8 @@ vec2 bundle(float x,float phase,float id,float seed,float s){
   float y=spread*cos(angle)+.084*loose*sin(ripple);
   return vec2(y,spread*sin(angle));
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   bool warpThread=gl_InstanceID%2==0;
   float id=float((gl_InstanceID/2)%56);
@@ -65,6 +67,14 @@ void main(){
   float radius=glow?.046:max(.006,pixel*.74);
   q+=edge*radius*normalize(vec2(-direction.y,direction.x));
   gl_Position=vec4((q-view)*2./(resolution*pixel),-z,1.);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=((.5+.5*gl_Position.xy)*resolution-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    gl_Position.xy+=force*delta*(warpThread ? vec2(.2,1.7) : vec2(1.7,.2))*min(resolution.x,resolution.y)/resolution;
+  }
   float sheen=.5+.5*cos(ripple+.9*s+twist);
   float pulse=pow(.5+.5*cos(3.7*x+phase-time*(warpThread?1.43:-1.28)+.71*s),14.);
   vec3 silk=warpThread?mix(vec3(.036,.28,.65),vec3(.16,1.,.86),sheen):
@@ -100,6 +110,7 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
@@ -122,7 +133,6 @@ function draw(){
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*(steps+1),112*groups)
   gl.disable(gl.BLEND)
   gl.depthMask(true)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -157,5 +167,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

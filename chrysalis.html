@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Chrysalis. Tap to ripple. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<canvas aria-label="Chrysalis. Touch to warm the cocoon. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -93,6 +93,8 @@ uniform highp int part;
 in vec3 normal,position;
 in float pulse,phase,progress,grain;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec3 n=normalize(normal);
   vec3 eye=normalize(vec3(0,0,9.52)-position);
@@ -115,6 +117,14 @@ void main(){
     c=mix(amber,vec3(1.,.19,.055),progress)*(.34+.36*pulse+.38*edge+.1*grain);
     c+=.19*shine+vec3(.42,.24,.11)*max(0.,n.y);
     c*=part==2?.51:.27;
+  }
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=vec3(1.,.37,.09)*force*(.55+.4*cos(phase+tap.w*4.+progress*9.));
   }
   color=vec4(c,1.);
 }`
@@ -185,6 +195,7 @@ const shell=mesh(0,192,128,1), silk=mesh(1,10,192,110)
 const seed=mesh(2,36,320,1), plumes=mesh(3,12,192,27)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.69
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -209,7 +220,6 @@ function draw(){
   shell()
   gl.depthMask(true)
   gl.disable(gl.BLEND)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -245,5 +255,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Cytoplasm. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Cytoplasm. Touch to push cells apart. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -38,8 +38,18 @@ float granules(vec2 p){
 float band(float d,float w){
   return exp(-d*d/(w*w));
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec2 p=4.9*(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+view;
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    p-=3.9*force*delta;
+  }
   p+=.24*sin(p.yx*1.84+vec2(.28,-.32)*time);
   p+=.055*sin(5.3*p.yx+vec2(-.51,.46)*time);
   p+=.012*sin(16.*p.yx+.54*time);
@@ -124,12 +134,12 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -164,5 +174,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

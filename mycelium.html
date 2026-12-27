@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Mycelium. Tap to ripple. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<canvas aria-label="Mycelium. Touch to send light through fibres. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -78,6 +78,8 @@ uniform float time;
 in vec2 uv;
 in float pulse,light,weight;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   if(mode==0){
     float mist=sin(4.*uv.x+.19*time+sin(uv.y*6.))*.5+.5;
@@ -95,6 +97,14 @@ void main(){
   }else{
     c=amber*(.46*exp(-6.*r*r)+1.6*exp(-72.*r*r))+vec3(.95,.89,.68)*exp(-260.*r*r);
     c*=.74+1.95*pulse;
+  }
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=vec3(.58,1.,.73)*force*(.42+1.4*pulse);
   }
   color=vec4(c*light,1.);
 }`
@@ -159,6 +169,7 @@ const strands=batch(fibres,1,50), junctions=batch(nodes,2,4)
 let background=true
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.51
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -175,7 +186,6 @@ function draw(){
   strands()
   junctions()
   gl.disable(gl.BLEND)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -211,5 +221,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

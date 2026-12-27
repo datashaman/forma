@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Vault. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
+<canvas aria-label="Vault. Touch to unlock the iris. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -24,6 +24,8 @@ out vec2 uv;
 out float light,tint;
 const float tau=6.2831853;
 mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float travel=.61*time+1.6;
   float bay=floor(travel/6.)+float(gl_InstanceID/count)-4.;
@@ -32,6 +34,15 @@ void main(){
   tint=.5+.5*sin(bay*2.31);
   float turn=1.-smoothstep(3.,10.,abs(distance));
   float open=1.-smoothstep(1.9,8.,abs(distance));
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(resolution*.5-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-3.*distToTap*distToTap);
+    open=mix(open,1.,force);
+    turn=mix(turn,1.,force);
+  }
   float sector=tau/float(count);
   float spin=hand*(.043*time+.72*turn);
   float inner=3.2,outer=4.9,z=0.,halfDepth=.23,gap=.024,twist=0.;
@@ -164,6 +175,7 @@ gl.clearColor(.07,.32,.42,1)
 const counts=[12,24,36,16,32,12,48]
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -174,7 +186,6 @@ function draw(){
     gl.uniform1i(uniform('layer'),layer)
     gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0,10*count)
   })
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -209,5 +220,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Orrery. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate the orrery."></canvas>
+<canvas aria-label="Orrery. Touch to set the rings aglow. Space to pause or resume, F for fullscreen. Drag to rotate the orrery."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -84,6 +84,8 @@ flat in float body;
 in vec2 uv;
 in float tint;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec3 gold=vec3(1.,.59,.23),ice=vec3(.25,.81,1.);
   vec3 hue=mix(ice,gold,smoothstep(.32,.62,tint));
@@ -112,6 +114,14 @@ void main(){
     vec3 pigment=mix(hue*.52,sqrt(hue),.48+.29*cloud+.23*bands);
     if(body==7.)c=pigment*1.22+.36*rim;
     else c=pigment*(.39+1.04*diffuse)+.32*rim*hue+.76*glint;
+  }
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=force*hue*(layer==0 ? 1. : .43+rim);
   }
   color=vec4(c,1.);
 }`
@@ -146,6 +156,7 @@ gl.clearColor(.009,.014,.044,1)
 gl.blendFunc(gl.ONE,gl.ONE)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -164,7 +175,6 @@ function draw(){
   }
   gl.depthMask(true)
   gl.disable(gl.BLEND)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -199,5 +209,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

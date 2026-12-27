@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Mercury. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Mercury. Touch to draw metal together. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -29,6 +29,8 @@ float hash(vec2 p){
   q+=dot(q,q.yzx+33.33);
   return fract((q.x+q.y)*q.z);
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float pixel=4.9/min(resolution.x,resolution.y);
   vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
@@ -44,6 +46,16 @@ void main(){
     float h=max(.19-abs(d-r),0.);
     gradient=mix(gradient,-delta/max(.0001,length(delta)),clamp(.5+.5*(d-r)/.19,0.,1.));
     d=min(d,r)-h*h/.76;
+  }
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float drop=distToTap*4.9-.65*tap.z+1.2*(1.-tap.z);
+    float blend=clamp(.5+.5*(d-drop)/.28,0.,1.);
+    gradient=mix(gradient,delta/max(.001,distToTap),blend);
+    d=mix(d,drop,blend)-.28*blend*(1.-blend);
   }
   float a=cos(3.*p.x+t+sin(3.*p.y)),b=-sin(3.5*p.y-.8*t+sin(p.x*2.));
   gradient+=.42*cos(p*1.5+vec2(-t,t))*gradient.yx;
@@ -78,12 +90,12 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -118,5 +130,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

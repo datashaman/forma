@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Chladni. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
+<canvas aria-label="Chladni. Touch to scatter grains. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -31,6 +31,8 @@ vec3 mode(vec2 p,vec2 k){
   return vec3(cos(a.x)*cos(a.y)-cos(b.x)*cos(b.y),
     k.yx*sin(b)*cos(b.yx)-k*sin(a)*cos(a.yx));
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   uint id=uint(gl_VertexID)*3u;
   float seed=hash(id+2u);
@@ -47,6 +49,14 @@ void main(){
   vec2 tilt=rotate(.95*sin(view.y)+.21*cos(.19*time))*vec2(q.y,z);
   float scale=min(resolution.x,resolution.y);
   gl_Position=vec4(vec2(q.x,tilt.x)*scale/resolution,0.,1.);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=((.5+.5*gl_Position.xy)*resolution-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    gl_Position.xy+=force*(1.5*delta+.14*vec2(cos(seed*64.),sin(seed*64.)))*scale/resolution;
+  }
   gl_PointSize=1.3+seed*scale*.003;
   ink=mix(vec3(.43,.15,.03),vec3(1.,.84,.46),seed)*(.13+.26*seed);
 }`
@@ -81,6 +91,7 @@ gl.blendFunc(gl.ONE,gl.ONE)
 gl.clearColor(.027,.013,.019,1)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -89,7 +100,6 @@ function draw(){
 
 
   gl.drawArrays(gl.POINTS,0,95000)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -124,5 +134,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

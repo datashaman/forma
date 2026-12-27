@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Nautilus. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
+<canvas aria-label="Nautilus. Touch to light the shell ridges. Space to pause or resume, F for fullscreen. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -106,6 +106,8 @@ uniform highp int pass;
 in vec3 position,normal,shadowPos;
 in float groove,progress;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   if(pass==0){color=vec4(1);return;}
   vec3 n=normalize(normal);
@@ -124,6 +126,14 @@ void main(){
   c+=vec3(1.,.92,.8)*light*(1.05*pow(max(0.,dot(ref,normalize(vec3(-.45,.7,.55)))),14.)+.35*exp(-70.*pow(abs(ref.y-.62),2.)));
   c+=pearl*.4*pow(edge,2.);
   c*= (.82+.18*groove)*smoothstep(-.85,.32,position.z+.3);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=pearl*force*(.48+.42*cos(29.*progress-6.*tap.w))*(.72+.28*groove);
+  }
   color=vec4(pow(c,vec3(.86)),1);
 }`
 function compile(vertex,fragment){
@@ -172,6 +182,7 @@ function tubes(sides,rings,instances){
 const horns=tubes(64,600,5), branches=tubes(12,72,240)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.59
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -185,7 +196,6 @@ function draw(){
     horns()
     branches()
   }
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -220,5 +230,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

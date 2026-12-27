@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Nebula. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Nebula. Touch to ignite a star. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -50,6 +50,8 @@ vec3 stars(vec2 uv){
   vec3 tint=mix(vec3(.56,.77,1.),vec3(1.,.82,.63),h.y);
   return tint*pow(h.z,11.)*(1.7*exp(-480.*r)+.22*exp(-43.*r));
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
   vec2 pan=view*.23+vec2(.086*sin(time*.072),.052*cos(time*.093));
@@ -84,6 +86,14 @@ void main(){
   c+=sqrt(transmission)*star*vec3(1.,.77,.52);
   c+=transmission*(vec3(.004,.008,.028)+stars(sky*42.)+.63*stars(sky*86.)+.75*stars(sky*18.));
   c+=stars((uv+pan)*26.)*.32;
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float star=.003/(.001+distToTap*distToTap*42.);
+    c+=tap.z*vec3(1.,.68,.37)*(star+.21*exp(-15.*distToTap));
+  }
   color=vec4(1.-exp(-2.4*c),1.);
 }`
 function compile(vertex,fragment){
@@ -114,12 +124,12 @@ gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
 gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,noise)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1152/Math.max(innerWidth,innerHeight))
@@ -154,5 +164,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

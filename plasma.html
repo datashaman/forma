@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Plasma. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Plasma. Touch to attract arcs. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -54,6 +54,8 @@ vec3 arc(float d,float w){
   return vec3(.29,.04,.84)*exp(-d*5.)+vec3(.4,.23,1.)*exp(-d*37.)
         +vec3(.96,.92,1.)*exp(-d/w);
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float pixel=4.9/min(resolution.x,resolution.y);
   vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
@@ -64,6 +66,18 @@ void main(){
     vec2 q=rotate(.52*k+.18*sin(t*.41))*p;
     float seed=7.3*k;
     float d=q.y-strand(q.x,seed,t);
+    float bend=0.;
+    for(int j=0;j<3;j++){
+      vec4 tap=contacts[j];
+      if(tap.z<=0.)continue;
+      vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+      vec2 target=rotate(.52*k+.18*sin(t*.41))*(p-4.9*delta);
+      float distanceAlong=q.x-target.x;
+      float pull=tap.z*exp(-.31*distanceAlong*distanceAlong);
+      bend=mix(bend,target.y-strand(target.x,seed,t),pull);
+      c+=vec3(.13,.26,.59)*tap.z*exp(-26.*length(delta));
+    }
+    d-=bend;
     float surge=.5+.5*cos(q.x*2.7-3.*t+seed);
     vec3 bolt=arc(d,.006+pixel*.42)*(.39+.61*surge);
     // The branch shares both endpoints with its parent.
@@ -92,12 +106,12 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -132,5 +146,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

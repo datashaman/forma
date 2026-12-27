@@ -6,13 +6,13 @@ Forma is a collection of 37 real-time WebGL 2 animations. Nine specimens let you
 
 ## Explore the collection
 
-Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep `touch.js` beside the scene files for touch ripples.
+Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep `touch.js` beside the scene files for touch interactions.
 
 ## Controls
 
 | Input | Action |
 | --- | --- |
-| Touchscreen tap | Send a ripple through a playing scene unless reduced motion is enabled |
+| Tap or hold on a touchscreen | Each scene reacts differently. Draw arcs to your finger in Plasma, melt crust in Magma or scatter grains in Chladni. Release to let the effect fade. Disabled while paused or with reduced motion. |
 | Space | Pause or resume |
 | F | Toggle fullscreen |
 | B | Toggle the background in supported scenes |

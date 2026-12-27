@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Harmonograph. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate the curve."></canvas>
+<canvas aria-label="Harmonograph. Touch to bend the curves. Space to pause or resume, F for fullscreen. Drag to rotate the curve."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -35,6 +35,8 @@ vec3 trace(float u){
   vec2 xz=rotate(view.x+.29*sin(.13*time))*vec2(p.x,z);
   return vec3(xz.x,p.y,xz.y);
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float u=float(gl_VertexID/2)/65536.;
   side=gl_VertexID%2==0?-1.:1.;
@@ -44,6 +46,14 @@ void main(){
   float scale=min(resolution.x,resolution.y);
   vec2 offset=side*normalize(vec2(-v.y,v.x))*5.;
   gl_Position=vec4((p.xy*scale*.855+offset)/resolution,0.,1.);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=((.5+.5*gl_Position.xy)*resolution-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    gl_Position.xy-=force*delta*1.38*scale/resolution;
+  }
   vec3 teal=vec3(.045,.81,.84),rose=vec3(1.,.18,.36);
   ink=mix(teal,rose,smoothstep(.12,.89,u));
   ink+=vec3(.28,.16,.38)*sin(3.14159*u);
@@ -80,6 +90,7 @@ gl.clearColor(.009,.014,.044,1)
 gl.blendFunc(gl.ONE,gl.ONE)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -87,7 +98,6 @@ function draw(){
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
 
   gl.drawArrays(gl.TRIANGLE_STRIP,0,2*65537)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -122,5 +132,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

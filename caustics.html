@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Caustics. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Caustics. Touch to ripple the light. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -71,12 +71,22 @@ float dust(vec2 p){
   vec2 d=fract(p)-.19-.62*seed.xy;
   return pow(seed.z,3.)*exp(-dot(d,d)*330.);
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec2 uv=gl_FragCoord.xy/resolution;
   vec2 p=(uv-.5)*span+view;
   float dune=p.y-.29*p.x+.13*sin(p.x*3.+p.y)+.054*sin(p.x*5.6-p.y*2.);
   float ripple=sin(15.*dune+1.26*sin(3.2*p.y+p.x))+ .23*sin(31.*dune);
   vec2 sampleAt=uv+vec2(.008,.016)*ripple/span;
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float wave=distToTap-.32*tap.w;
+    sampleAt+=tap.z*.019*sin(79.*wave)*exp(-133.*wave*wave)*delta/max(.01,distToTap);
+  }
   float focused=textureLod(light,sampleAt,1.48).r;
   float glow=textureLod(light,sampleAt,3.2).r;
   float grain=hash(floor(p*185.)).x-.5;
@@ -133,9 +143,9 @@ function draw(){
   gl.generateMipmap(gl.TEXTURE_2D)
   gl.useProgram(program)
   gl.uniform1f(gl.getUniformLocation(program,'time'),time)
+  canvas.react?.()
   gl.uniform2f(gl.getUniformLocation(program,'view'),panX,panY)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -188,5 +198,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

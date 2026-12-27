@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Pelagos. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Pelagos. Touch to send a swell. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -73,8 +73,18 @@ vec3 normalAt(vec3 p){
                         field(p+e.yxy)-field(p-e.yxy),
                         field(p+e.yyx)-field(p-e.yyx)));
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float wave=distToTap-.31*tap.w;
+    uv+=.024*tap.z*exp(-95.*wave*wave)*sin(64.*wave)*delta/max(.01,distToTap);
+  }
   vec2 q=uv*4.9+view+vec2(.33*sin(.14*time),.21*cos(.17*time));
   vec3 ray=normalize(vec3(.13,.46,-1.));
   vec3 p=vec3(q,0.)-ray*1.86;
@@ -121,12 +131,12 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.drawArrays(gl.TRIANGLES,0,3)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -161,5 +171,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

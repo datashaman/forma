@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Pendulum. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
+<canvas aria-label="Pendulum. Touch to nudge the pendulums. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -25,6 +25,8 @@ vec3 orient(vec3 p){
   p.yz=rotate(view.y+-.79+.2*cos(time*.12))*p.yz;
   return p;
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float lon=float(gl_VertexID%25)*6.2831853/24.;
   float lat=(float(gl_VertexID/25)/12.-.5)*3.14159265;
@@ -33,14 +35,22 @@ void main(){
   bool cord=gl_InstanceID%2==1;
   // Consecutive cycle counts bring the pendulums back into phase every 210 seconds.
   float cycles=68.+i;
-  float length=1.31*pow(68./cycles,2.);
+  float cordLength=1.31*pow(68./cycles,2.);
   float swing=.78*sin(6.2831853*(time+10.)*cycles/210.);
   vec3 pivot=vec3((i-14.)*.094,.68,0.);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(resolution*.5+orient(pivot+vec3(0.,-cordLength*cos(swing),cordLength*sin(swing))).xy*min(resolution.x*4.03,resolution.y*4.04)/14.-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    swing+=.51*force*cos(tap.w*2.7+i*.14);
+  }
   vec3 axis=vec3(0.,-cos(swing),sin(swing));
-  vec3 p=pivot+axis*length;
+  vec3 p=pivot+axis*cordLength;
   vec3 n=unit;
   if(cord){
-    p=pivot+vec3(cos(lon)*.003,0.,sin(lon)*.003)+axis*length*(unit.y*.5+.5);
+    p=pivot+vec3(cos(lon)*.003,0.,sin(lon)*.003)+axis*cordLength*(unit.y*.5+.5);
   }else p+=unit*.046;
   if(gl_InstanceID==58){
     p=vec3(1.4*unit.y,.68+.013*cos(lon),.013*sin(lon));
@@ -93,6 +103,7 @@ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
 gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -101,7 +112,6 @@ function draw(){
 
 
   gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,59)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -136,5 +146,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

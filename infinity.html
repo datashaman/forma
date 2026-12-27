@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Infinity. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
+<canvas aria-label="Infinity. Touch to twist the rooms. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -32,6 +32,8 @@ vec3 orient(vec3 p){
   p.xz=rotate(angles.z)*p.xz;
   return p;
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   int face=gl_VertexID/6,k=gl_VertexID%6;
   float signZ=face%2==0?1.:-1.;
@@ -58,6 +60,14 @@ void main(){
   float level=float(gl_InstanceID%levels)-5.-fract(time*.126);
   float scale=pow(.66,level);
   float twist=.34*level+.24*sin(level*.78+time*.16);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(resolution*.5-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-3.*distToTap*distToTap);
+    twist+=force*.66*sin(level*.94-tap.w*2.);
+  }
   // Keep the back of each room in front of the next room’s trim.
   p.z=-1.+.48*(p.z+1.);
   p.xy=rotate(twist)*p.xy;
@@ -151,6 +161,7 @@ gl.enable(gl.DEPTH_TEST)
 gl.clearColor(.036,.014,.088,1)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.uniform1f(uniform('time'),time)
@@ -158,7 +169,6 @@ function draw(){
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
 
   gl.drawArraysInstanced(gl.TRIANGLES,0,36,boxes.length/10*levels)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -193,5 +203,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Volvox. Tap to ripple. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
+<canvas aria-label="Volvox. Touch to illuminate cells. Space to pause or resume, F for fullscreen, B to toggle background. Drag to rotate."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -83,6 +83,8 @@ float honeycomb(vec2 p){
   vec2 q=abs(dot(a,a)<dot(b,b)?a:b);
   return max(q.x,dot(q,vec2(.5,.866025)));
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   vec3 n=normalize(normal);
   vec3 eye=normalize(vec3(0,0,8.33)-position);
@@ -105,6 +107,14 @@ void main(){
     c=vec3(1.,.47,.12)*(.6+.48*pulse+.49*edge)+shine+.28*max(0.,n.y);
   }else{
     c=opal*(.33+.57*max(0.,n.y))+.58*shine+.28*edge;
+  }
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    c+=force*vec3(.26,1.,.51)*(.63+.37*cos(phase+tap.w*5.));
   }
   color=vec4(c*depth,1.);
 }`
@@ -177,6 +187,7 @@ const shells=mesh(0,128,80,12), nuclei=mesh(1,32,24,12)
 const cables=mesh(2,16,112,12), heart=mesh(3,96,64,1)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.61
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -201,7 +212,6 @@ function draw(){
   shells()
   gl.depthMask(true)
   gl.disable(gl.BLEND)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,2160/Math.max(innerWidth,innerHeight))
@@ -237,5 +247,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

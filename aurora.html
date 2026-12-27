@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Aurora. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<canvas aria-label="Aurora. Touch to brighten the curtains. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -60,6 +60,8 @@ float stars(vec2 p){
   vec2 d=fract(p)-.15-.7*seed.xy;
   return pow(seed.z,7.)*exp(-dot(d,d)*298.);
 }
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float t=time*.085;
   if(sky){
@@ -83,6 +85,14 @@ void main(){
   float power=(.69+.24*cos(angle)+.1*sin(4.7*s-t))*(1.-.18*layer);
   float weight=exp(-ribbon.w*ribbon.w*.14)*.35;
   vec3 light=tint*(body*threads+.45*edge+.19*glow);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    light+=force*vec3(.35,.97,.76)*(.45+threads);
+  }
   color=vec4(light*power*weight*smoothstep(-.72,-.24,h)*(1.-smoothstep(3.,4.88,h)),1.);
 }`
 function compile(vertex,fragment){
@@ -103,6 +113,7 @@ gl.useProgram(program)
 const uniform=name=>gl.getUniformLocation(program,name)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.react?.()
   gl.uniform1f(uniform('time'),time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
@@ -114,7 +125,6 @@ function draw(){
   gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)
   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2050,27)
   gl.disable(gl.BLEND)
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -149,5 +159,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>

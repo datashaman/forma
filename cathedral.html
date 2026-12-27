@@ -7,7 +7,7 @@
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas aria-label="Cathedral. Tap to ripple. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
+<canvas aria-label="Cathedral. Touch to illuminate the ribs. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
 <script>
 const canvas = document.querySelector('canvas')
 const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
@@ -77,6 +77,8 @@ uniform bool mirror;
 in vec3 position,normal;
 in float flute;
 out vec4 color;
+uniform vec4 contacts[3];
+uniform float touchScale;
 void main(){
   float depth=length(position);
   vec3 ray=position/depth,n=normalize(normal);
@@ -92,6 +94,14 @@ void main(){
   ivory*= (.41+.69*light)*smoothstep(-1.,6.,y)+.16;
   vec3 haze=vec3(.29,.39,.45)+vec3(.92,.63,.33)*pow(max(0.,ray.y),2.);
   float fog=1.-exp(-.0021*depth*depth);
+  for(int j=0;j<3;j++){
+    vec4 tap=contacts[j];
+    if(tap.z<=0.)continue;
+    vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float distToTap=length(delta);
+    float force=tap.z*exp(-18.*distToTap*distToTap);
+    ivory+=force*vec3(1.,.67,.27)*(.88+.65*flute);
+  }
   vec3 c=mix(ivory,haze,fog);
   if(mirror)c=mix(c*vec3(.4,.5,.59),haze,smoothstep(6.,33.,(-position.y-y)/max(.001,-ray.y)));
   color=vec4(c,1.);
@@ -178,12 +188,12 @@ function draw(){
   gl.drawArrays(gl.TRIANGLES,0,3)
   gl.enable(gl.DEPTH_TEST)
   use(program)
+  canvas.react?.()
   // Each bay has five ribs on each side of the aisle.
   for(const mirror of [0,1]){
     gl.uniform1i(uniform('mirror'),mirror)
     gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0,28*10)
   }
-  canvas.ripple?.()
 }
 onresize=()=>{
   const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
@@ -218,5 +228,5 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js"></script>
+<script src="touch.js?v=2"></script>
 </html>
