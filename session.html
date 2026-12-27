@@ -60,13 +60,55 @@ body:not(.idle) #sound.idle{opacity:1!important}
 #offline{margin-top:24px;color:#bdb9cc;font-size:14px}
 #offline button:not([hidden]){display:inline-block;color:#ded1ff;padding:12px;text-decoration:underline}
 #offline [hidden]{display:none}
+#personal,#actions,.step,#repeat{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#personal{margin:22px 0}
+#personal button,#actions button,#repeat button{padding:11px 16px;background:#22222c;border-radius:30px}
+#personal button[aria-pressed=true],#repeat button[aria-pressed=true]{background:#413854;color:#eee7ff}
+#personal select{max-width:100%;min-width:0}
+#personal select.chosen{border-color:#ded1ff;background:#30293f}
+#editor{background:#16161e;color:white;border:1px solid #ffffff30;border-radius:20px;width:min(560px,96vw);max-width:96vw;padding:clamp(12px,3vw,26px)}
+#editor::backdrop{background:#040409cb}
+#editor h2{font:normal 32px Georgia,serif;margin:0 0 18px}
+#editor label{display:block;color:#c9c0dd;margin:14px 0}
+select,#editor input{color:white;font:inherit;border:1px solid #ffffff32;border-radius:10px;background:#202029;padding:10px}
+#editor input,#add{width:100%;margin-top:6px}
+#steps{padding:0;list-style:none;margin:10px 0}
+.step{border-bottom:1px solid #ffffff15;padding:7px 0;gap:2px}
+.step span{flex:1;min-width:78px}
+.step button,.grip{display:grid;place-items:center;height:44px;width:40px;font-size:20px;padding:0}
+.step img{width:52px;height:40px;object-fit:cover;border-radius:6px;margin-right:8px}
+.grip{cursor:grab;touch-action:none;color:#c6b8e8}
+.step.moving{background:#423852}
+.step select{font-size:14px;padding:9px 4px}
+#actions{justify-content:end;margin-top:18px}
+#actions #delete{margin-right:auto;color:#ffb8ba}
+#actions #save{background:#f7f5f1;color:#111}
+button:disabled{opacity:.4;cursor:default}
+@media(max-width:505px){.step img{display:none}.step button,.grip{width:32px}.step span{font-size:14px}#actions button{padding:11px}}
 </style>
 <main>
 <a href="index.html">← Scene library</a>
 <h1>Sessions</h1>
-<p>Choose a journey through six scenes. Timed sessions fade to black and silence.</p>
+<p>Choose a journey or create your own. Timed sessions fade to black and silence.</p>
 <div id="journeys" role="group" aria-label="Journey"></div>
+<div id="personal">
+<button id="new">＋ New journey</button>
+<select id="saved" aria-label="My journeys" hidden></select>
+<button id="edit" hidden>Edit</button>
+<button id="shuffle" hidden>Shuffle favourites</button>
+</div>
+<dialog id="editor" aria-labelledby="heading">
+<form id="builder">
+<h2 id="heading">New journey</h2>
+<label>Name<input id="name" required maxlength="48" pattern=".*\S.*" autocomplete="off"></label>
+<label>Add a scene<select id="add"><option value="">Choose a scene…</option></select></label>
+<ol id="steps"></ol>
+<label>Crossfade <select id="fade"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option></select></label>
+<div id="actions"><button type="button" id="delete">Delete</button><button type="button" id="cancel">Cancel</button><button id="save">Save journey</button></div>
+</form>
+</dialog>
 <footer>
+<div id="repeat" role="group" aria-label="Custom duration" hidden></div>
 <div id="duration" role="group" aria-label="Duration"></div>
 <button id="start">Begin session</button>
 </footer>
@@ -83,6 +125,7 @@ body:not(.idle) #sound.idle{opacity:1!important}
 </nav>
 </section>
 <dialog id="message"><p>Unable to load this scene. Check WebGL 2 support and the scene files.</p><form method="dialog"><button>Close</button></form></dialog>
+<script src="library.js"></script>
 <script>
 const find=s=>document.querySelector(s)
 const journeys=[
@@ -109,11 +152,14 @@ function choices(group,items,select){
 choices(find('#journeys'),journeys.map(([title,detail,list])=>{
   const scenes=list.split(' ')
   return ['<img alt="" src="previews/'+scenes[0]+'.webp"><strong>'+title+'</strong><small>'+detail+'</small>',scenes]
-}),value=>sequence=value)
+}),value=>{
+  sequence=value
+  selectPreset()
+})
 choices(find('#duration'),[5,15,30,60,Infinity].map(n=>[n===Infinity?'Endless':n+' min',n]),n=>minutes=n)
-find('#journeys').firstChild.click()
 find('#duration').children[1].click()
 </script>
 <script src="audio.js?v=7"></script>
-<script src="session.js?v=2"></script>
+<script src="custom.js"></script>
+<script src="session.js?v=3"></script>
 </html>

@@ -47,11 +47,18 @@ h2{font-size:25px;font-weight:500;letter-spacing:-.85px}
 .filters button:hover{color:white}
 small{font-size:12px;color:#a39fac}
 #grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 20px}
-.card{min-width:0;border-radius:12px}
+#grid>div{position:relative;min-width:0}
+.heart{position:absolute;top:4px;right:4px;width:44px;height:44px;justify-content:center;background:#0809139c;border-radius:50%;color:white}
+.heart[aria-pressed=true] svg{fill:#edb0d0;color:#edb0d0}
+#saved{display:flex;align-items:center;gap:15px;font-size:14px;color:#ded1ff}
+#saved button{padding:10px 14px;border:1px solid #ffffff30;border-radius:26px;gap:6px}
+#saved button[aria-pressed=true]{background:#413854}
+#empty{color:#c4c0ce}
+.card{display:block;min-width:0;border-radius:12px}
 .thumb{position:relative;overflow:hidden;background:black;border-radius:12px;aspect-ratio:1.55}
 .thumb:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid #ffffff19}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .55s}
-.card:first-child img{object-fit:contain}
+#grid>div:first-child img{object-fit:contain}
 .caption{gap:10px;margin-top:11px;font-size:17px;letter-spacing:-.35px}
 .caption small{margin-left:auto;letter-spacing:0}
 .card:hover img,.card:focus-visible img{transform:scale(1.07)}
@@ -115,9 +122,11 @@ dialog p{color:#c2beca;font-size:14px}
 <div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
  <section aria-labelledby="library">
   <div class="toolbar"><h2 id="library">Scene library</h2>
+   <div id="saved"><button id="favourites">♡ Favourites <small></small></button><a hidden href="session.html?shuffle">Shuffle favourites</a></div>
    <div class="filters" role="group" aria-label="Filter scenes">
    </div>
   </div>
+  <p id="empty" hidden>Tap a heart to save a scene here.</p>
   <div id="grid"></div>
  </section>
 </main>
@@ -127,34 +136,34 @@ dialog p{color:#c2beca;font-size:14px}
  <dl><dt>Sound</dt><dd>Every scene has optional sound. Tap the speaker or press M to toggle it. Adjust the slider for volume. Click, tap or hold to play a tone.</dd><dt>Effects</dt><dd>Click, tap or hold to interact with a playing scene. Try drawing arcs together in Plasma or scattering grains in Chladni. Off with reduced motion.</dd><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw in Mimic and Afterglow, brush Velvet, or pan across other scenes</dd></dl>
  <p>Tap a scene to reveal controls. Use the back arrow to return to the library. To install Forma, choose Install or Add to Home Screen in your browser’s menu. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
+<script src="library.js"></script>
 <script>
 const find=selector=>document.querySelector(selector)
 for(let i=0;i<12;i++){
   find('#mark').insertAdjacentHTML('beforeend','<ellipse rx="8" ry="13" cy="-7" transform="rotate('+i*30+')"/>')
 }
 find('#help').onclick=()=>find('dialog').showModal()
-const collections=[
-  {label:'Specimens',type:'Specimen',names:['Nautilus','Medusa','Crinoid','Gorgonia','Volvox','Möbius','Mycelium','Chrysalis','Ferro']},
-  {label:'Living fields',type:'Living field',names:['Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']},
-  {label:'Atmospheres',type:'Atmosphere',names:['Aurora','Nebula','Caustics','Incense','Eclipse']},
-  {label:'Impossible architecture',type:'Architecture',names:['Cathedral','Vault','Escher','Orrery','Infinity']},
-  {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph','Moiré','Chladni','Phyllotaxis','Pendulum']},
-  {label:'Elemental',type:'Element',names:['Magma','Mercury','Glacier','Ember','Vortex','Plasma']},
-  {label:'Worlds within worlds',type:'Journey',names:['Aperture','Reef','Synapse','Geode','Bloom','Continuum']},
-  {label:'Alien intelligence',type:'Intelligence',names:['Iris','Murmuration','Colony','Mimic','Oracle','Hive']},
-  {label:'Liquid light',type:'Optics',names:['Opal','Prism','Bismuth','Film','Lenticular','Afterglow']},
-  {label:'Impossible landscapes',type:'Landscape',names:['Monolith','Archipelago','Tidal','Inversion','Garden','Horizon']},
-  {label:'Living textiles',type:'Textile',names:['Silk','Velvet','Lace','Suture','Plume','Shroud']}
-]
-const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
-  const file=name.toLowerCase().replace('ö','o').replace('é','e')
+let favourites=hearts()
+const scenes=catalogue.map(scene=>{
+  const {name,file,type}=scene
   const link=document.createElement('a')
   link.className='card'
   link.href=file+'.html'
   link.innerHTML='<div class="thumb"><img alt="" src="previews/'+file+'.webp"></div><div class="caption">'+name+'<small>'+type+'</small></div>'
-  find('#grid').append(link)
-  return {name,file,type,link,number:i+1}
-}))
+  const tile=document.createElement('div'),heart=document.createElement('button')
+  heart.className='heart'
+  heart.setAttribute('aria-label','Favourite '+name)
+  heart.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z"/></svg>'
+  heart.onclick=()=>{
+    const updated=hearts()
+    if(updated.has(file))updated.delete(file)
+    else updated.add(file)
+    if(storeList('favourites',[...updated]))refresh()
+  }
+  tile.append(link,heart)
+  find('#grid').append(tile)
+  return {...scene,link,tile,heart}
+})
 const features=[
  ['Nautilus','Five pearlescent arms curl and unfold in slow waves.'],
  ['Loom','Threads of light weave together and drift apart.'],
@@ -239,9 +248,24 @@ const filters=[{label:'All',names:scenes},...collections].map(({label,names})=>{
 })
 function filter(i){
   filters.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===i)))
-  scenes.forEach(({link,type})=>link.hidden=i!==0 && type!==collections[i-1].type)
+  find('#favourites').setAttribute('aria-pressed',String(i===-1))
+  find('#empty').hidden=i!==-1||favourites.size>0
+  scenes.forEach(({tile,file,type})=>tile.hidden=i===-1?!favourites.has(file):i!==0&&type!==collections[i-1].type)
 }
-filter(history.state?.filter??0)
+function refresh(){
+  favourites=hearts()
+  for(const {heart,file} of scenes)heart.setAttribute('aria-pressed',String(favourites.has(file)))
+  find('#saved small').textContent=favourites.size
+  find('#saved a').hidden=favourites.size<2
+  filter(history.state?.filter??0)
+}
+find('#favourites').onclick=()=>{
+  history.replaceState({...history.state,filter:history.state?.filter===-1?0:-1},'')
+  refresh()
+}
+addEventListener('pageshow',refresh)
+addEventListener('storage',refresh)
+refresh()
 filters.forEach((button,i)=>{
   button.onclick=()=>{
     filter(i)

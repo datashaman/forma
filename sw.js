@@ -1,8 +1,8 @@
 // Change the cache version when publishing updated scenes or assets.
 const prefix='forma:'+self.registration.scope+':'
-const version=prefix+'1'
+const version=prefix+'2'
 const files=[
-  'index.html','session.html','session.js?v=2','offline.js','manifest.webmanifest',
+  'index.html','session.html','library.js','custom.js','session.js?v=3','offline.js','manifest.webmanifest',
   'forma-180.png','forma-192.png','forma-512.png','audio.js?v=7','touch.js?v=8',
   'journey.js','journey.js?v=3','branches.js','landscape.js'
 ]

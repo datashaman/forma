@@ -1,4 +1,4 @@
-const fade=10
+let fade,total
 find('#start').before(find('#sound'))
 function reveal(){
   document.body.classList.remove('idle')
@@ -28,7 +28,7 @@ function playback(){
 function load(index){
   const frame=document.createElement('iframe')
   const name=sequence[index]
-  frame.title=name==='moire'?'Moiré':name[0].toUpperCase()+name.slice(1)
+  frame.title=byFile.get(name).name
   frame.src=name+'.html?session'
   frame.tabIndex=-1
   const track={frame,index,name,level:0,time:0,ready:false}
@@ -77,13 +77,18 @@ function render(now){
   const [out,incoming]=tracks
   if(!playing||document.hidden||!out.ready)return
   elapsed+=dt
-  const remaining=minutes*60-elapsed
+  const remaining=total-elapsed
   if(remaining<=0){end(true);return}
   // Keep the lower layer opaque so the middle of the dissolve never dips to black.
   const dim=Math.min(1,remaining/15)
   canvas.style.opacity=dim
   out.frame.style.opacity=1
-  if(!incoming&&elapsed>=change-fade-3&&remaining>fade+3)load((out.index+1)%sequence.length)
+  const nextIndex=(out.index+1)%sequence.length
+  const final=custom&&!loop&&!nextIndex
+  if(!incoming&&!final&&sequence.length>1&&elapsed>=change-fade-3&&remaining>fade+3){
+    if(shuffle&&!nextIndex)randomOrder(out.name)
+    load(nextIndex)
+  }
   let u=0
   if(incoming?.ready){
     u=Math.min(1,Math.max(0,(elapsed-change+fade)/fade))
@@ -99,11 +104,12 @@ function render(now){
       track.frame.style.pointerEvents=track.active?'auto':'none'
     }
     find('#title').textContent=current.frame.title
+    find('#next').disabled=sequence.length===1||!!(custom&&!loop&&current.index===sequence.length-1)
     canvas.soundContact([],null)
   }
   if(u===1){
     discard()
-    change+=interval
+    change+=custom?custom.items[incoming.index].seconds:interval
   }
 }
 find('#start').onclick=()=>{
@@ -114,7 +120,16 @@ find('#start').onclick=()=>{
   canvas.style.opacity=1
   elapsed=0
   interval=minutes===Infinity?120:Math.min(minutes*60/sequence.length,150)
-  change=interval
+  fade=custom?.fade??10
+  total=minutes*60
+  if(custom)total=loop?Infinity:journeySeconds()
+  if(shuffle){
+    total=Infinity
+    randomOrder()
+    interval=120
+  }
+  change=custom?custom.items[0].seconds:interval
+  find('#next').disabled=sequence.length===1
   playing=true
   load(0)
   playback()
@@ -126,6 +141,10 @@ find('#pause').onclick=()=>{
 }
 find('#next').onclick=()=>{
   if(!playing){playing=true;playback()}
+  if(custom&&!loop){
+    if(tracks[0].index===sequence.length-1)return
+    total-=Math.max(0,change-elapsed-fade)
+  }
   change=Math.min(change,elapsed+fade)
 }
 find('#exit').onclick=()=>end()

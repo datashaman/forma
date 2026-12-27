@@ -32,6 +32,14 @@ Open [Sessions](session.html) from the library. Choose Deep Water, Reverie, Stil
 
 Tap the scene or move the mouse to reveal the controls. Space pauses both layers, Right Arrow starts the next transition, M toggles sound, F toggles fullscreen where available and Escape ends the session. Switching tabs pauses the timer. With reduced motion enabled, choosing Begin session starts playback explicitly and touch effects stay off.
 
+## Favourites and custom journeys
+
+Tap a heart in the library to save a scene. Choose Favourites to filter the library, or Shuffle favourites to mix two or more saved scenes in an endless session. Each scene plays for two minutes and every favourite appears before the order is shuffled again.
+
+In Sessions, choose New journey and name your sequence. Add scenes from any collection, including repeats. Drag the handles or use the arrows to reorder them. Each scene lasts 30 to 300 seconds, including the transition to the next scene. Choose a 3, 5, 10 or 20 second crossfade for the journey. Save it, then play once or loop endlessly. Use My journeys to reopen saved sequences.
+
+Favourites and journeys stay in this browser’s local storage. Clearing site data removes them. An installed app may have separate storage from the browser.
+
 ## Sound
 
 All 67 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
