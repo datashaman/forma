@@ -18,6 +18,10 @@ Forma is a collection of 67 real-time WebGL 2 animations. Nine specimens let you
 
 Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light, Impossible landscapes and Living textiles scenes share `journey.js`. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
 
+## Sound
+
+Nautilus, Monolith, Plasma and Silk have optional soundscapes generated locally with the Web Audio API in `audio.js`. Each responds to the animation and to taps and holds. Sound starts off. Tap the speaker or press M to toggle it and use the slider to adjust the volume. The browser remembers these settings where local storage is available. Some browsers require a gesture to resume sound when entering another scene. Pausing or hiding the scene silences it.
+
 ## Controls
 
 | Input | Action |

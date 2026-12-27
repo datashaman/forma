@@ -101,5 +101,5 @@ onkeydown=e=>{
     if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
     else cancelAnimationFrame(animation)
   }
-  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():(canvas.dataset.score?document.documentElement:canvas).requestFullscreen?.()
 }
