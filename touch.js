@@ -2,11 +2,13 @@
 {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const decay=Number(canvas.dataset.decay)||1.6
+  const attack=Number(canvas.dataset.attack)||.23
+  const handoff=.22
   const points=[]
   const data=new Float32Array(12)
   const contacts=gl.getUniformLocation(program,'contacts[0]')
   const scale=gl.getUniformLocation(program,'touchScale')
-  let finger
+  let finger,pending
 
   canvas.addEventListener('selectstart',e=>e.preventDefault())
   canvas.addEventListener('contextmenu',e=>{
@@ -28,8 +30,11 @@
   }
   function activate(){
     finger.active=true
-    points.push(finger)
-    if(points.length>3)points.shift()
+    // The shaders have three slots. Fade the oldest before handing its slot to the latest press.
+    if(points.length===3){
+      points[0].retire??=time
+      pending=finger
+    }else points.push(finger)
   }
   canvas.addEventListener('pointermove',check)
   canvas.addEventListener('pointercancel',cancel)
@@ -43,21 +48,32 @@
   let dirty=false
   canvas.react=()=>{
     if(reduced.matches){
-      finger=null
+      finger=pending=null
       points.length=0
     }
     if(finger && !finger.active && time-finger.start>.14)activate()
     if(!points.length && !dirty)return
+    if(pending&&time-points[0].retire>=handoff){
+      pending.start=Math.max(pending.start,points.shift().retire+handoff)
+      points.push(pending)
+      pending=null
+    }
     data.fill(0)
     for(let i=points.length-1;i>=0;i--){
       const p=points[i],age=time-p.start
-      const fade=Math.max(0,time-Math.max(p.release??time,p.start+.28))
-      if(fade>=decay){points.splice(i,1);continue}
-      const strength=Math.min(1,age/.23)*(1-fade/decay)**2
+      const fade=Math.max(0,time-Math.max(p.release??time,p.start+Math.max(.28,attack)))
+      if(fade>=decay){
+        if(!pending)points.splice(i,1)
+        continue
+      }
+      let rise=Math.min(1,age/attack)
+      if(canvas.dataset.attack)rise=rise*rise*(3-2*rise)
+      const exit=p.retire==null?1:Math.max(0,1-(time-p.retire)/handoff)
+      const strength=rise*(1-fade/decay)**2*exit
       data.set([p.x/innerWidth*canvas.width,(1-p.y/innerHeight)*canvas.height,strength,age],i*4)
     }
     dirty=points.length>0
-    canvas.contact=points.at(-1)
+    canvas.contact=pending??points.at(-1)
     canvas.soundContact?.(data,canvas.contact)
     gl.uniform1f(scale,1/Math.min(canvas.width,canvas.height))
     gl.uniform4fv(contacts,data)

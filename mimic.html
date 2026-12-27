@@ -16,7 +16,7 @@ vec2 point(int i){
   float k=float(i)/23.;
   for(int j=0;j<3;j++){
     vec4 tap=contacts[j];
-    float attraction=tap.z*smoothstep(0.,.58,tap.w-k*.92);
+    float attraction=tap.z*smoothstep(0.,1.35,tap.w-k*.92);
     p=mix(p,(tap.xy-.5*resolution)*touchScale,.86*attraction);
   }
   return p+.03*k*vec2(cos(13.*k-2.*time),sin(17.*k-time*2.));
@@ -65,7 +65,7 @@ window.buildScene=function(){
   const location=uniform('trail')
   // Live stroke, faithful echo, then three variations at different tempos.
   const tempos=[1,1,.86,1.16,.78]
-  let pointer,end
+  let pointer,end,previous,interrupted
   function sample(e){
     const point={x:e.clientX/innerWidth-.5,y:.5-e.clientY/innerHeight,t:time}
     if(path.length&&time===path.at(-1).t)path.pop()
@@ -74,6 +74,10 @@ window.buildScene=function(){
   }
   canvas.addEventListener('pointerdown',e=>{
     if(!e.isPrimary||!playing||reduced.matches)return
+    if(path.length>1||previous){
+      previous=trail.slice()
+      interrupted=time
+    }
     path.length=0
     end=null
     pointer=e.pointerId
@@ -121,14 +125,19 @@ window.buildScene=function(){
     trail[i*2+1]+=weight*(scale*(px*Math.sin(angle)+py*Math.cos(angle))+.025*drift*Math.sin(phase*6.28)-y)
   }
   return ()=>{
-    if(reduced.matches){path.length=0;pointer=null}
+    if(reduced.matches){path.length=0;pointer=previous=null}
     for(let i=0;i<24;i++)follow(time-i*.103,i)
+    if(previous){
+      const u=Math.min(1,(time-interrupted)/.58)
+      for(let i=0;i<trail.length;i++)trail[i]=previous[i]+(trail[i]-previous[i])*u*u*(3-2*u)
+      if(u===1)previous=null
+    }
     gl.uniform2fv(location,trail)
     gl.drawArrays(gl.TRIANGLES,0,3)
   }
 }
 </script>
 <script src="journey.js?v=3"></script>
-<script src="touch.js?v=6"></script>
+<script src="touch.js?v=8"></script>
 <script src="audio.js?v=5"></script>
 </html>
