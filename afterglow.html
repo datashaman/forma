@@ -45,6 +45,7 @@ window.buildScene=function(){
   function paint(e){
     if(!e.isPrimary||!playing||reduced.matches)return
     const x=e.clientX*surface.width/innerWidth,y=e.clientY*surface.height/innerHeight
+    ctx.globalAlpha=Math.min(1,canvas.intensity??1)
     const radius=Math.min(surface.width,surface.height)*.085
     const a=previous||{x,y}
     const count=Math.max(1,Math.ceil(Math.hypot(x-a.x,y-a.y)/(.28*radius)))
@@ -84,6 +85,7 @@ window.buildScene=function(){
     }
     if(lastPaint>=0&&time-lastTime>.04){
       dirty=true
+      ctx.globalAlpha=1
       ctx.fillStyle='rgba(0,0,0,'+(1-Math.exp(-.84*(time-lastTime)))+')'
       ctx.fillRect(0,0,width,height)
       lastTime=time
@@ -96,7 +98,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=3"></script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

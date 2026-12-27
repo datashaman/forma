@@ -20,7 +20,7 @@ if(parent!==window&&location.search==='?session'){
   }
   canvas.addEventListener('pointerdown',()=>send({reveal:true}))
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)send({reveal:true})})
-  setInterval(()=>{if(playing)send({time})},100)
+  setInterval(()=>{if(playing)send({time:canvas.motionTime??time})},100)
   send({ready:true})
 }else{
   // Attack and decay in seconds. Each partial has a frequency ratio and relative level.
@@ -157,6 +157,7 @@ if(parent!==window&&location.search==='?session'){
   <input type="range" aria-label="Volume" min="0" max="100" value="40">`
   const button=panel.querySelector('button'),slider=panel.querySelector('input')
   panel.insertBefore(slider,button)
+  panel.append(canvas.adjust)
   document.body.append(panel)
   if(!canvas.tracks){
     panel.classList.add('scene')
@@ -191,7 +192,7 @@ if(parent!==window&&location.search==='?session'){
     output=master.gain
     if(!canvas.tracks){
       const tick=instrumentFor(name,ac,master)
-      return ()=>tick(time,true)
+      return ()=>tick(canvas.motionTime??time,true)
     }
     const voices=new Map()
     return ()=>{
@@ -233,11 +234,14 @@ if(parent!==window&&location.search==='?session'){
     const wet=ac.createGain()
     wet.gain.value=stone||instrument ? .16:.29
     bus.connect(room).connect(wet).connect(master)
-    function voice(source,level,position){
+    const notesBus=ac.createGain(),touchBus=ac.createGain()
+    notesBus.connect(bus)
+    touchBus.connect(bus)
+    function voice(source,level,position,destination=bus){
       const gain=ac.createGain(),stereo=ac.createStereoPanner()
       gain.gain.value=level
       stereo.pan.value=position
-      source.connect(gain).connect(stereo).connect(bus)
+      source.connect(gain).connect(stereo).connect(destination)
       return {gain:gain.gain,pan:stereo.pan}
     }
     // Plasma's upper partials share a modulator so the arcs tighten together.
@@ -278,7 +282,7 @@ if(parent!==window&&location.search==='?session'){
     const tones=instrument?.tones??[[1,1],[stone?2.71:2.004,.24],[electric?5.02:3.01,.09]]
     // Keep the stone drone low, but place its strikes above tablet bass roll-off.
     const notes=score.notes??score.partials.map(ratio=>ratio*2)
-    function chime(now,ratio,position,touch,level=1){
+    function chime(now,ratio,position,touch,level=1,interactive=touch){
       const duration=score.decay*(.76+.45*Math.random())
       const peak=touch ? (instrument ? .068:.094):(stone ? .078:instrument ? .047:.045)
       for(const [multiple,gain] of tones){
@@ -289,7 +293,7 @@ if(parent!==window&&location.search==='?session'){
           osc.frequency.setValueAtTime(start*(instrument?.bend??(electric?1.46:.84)),now)
           osc.frequency.exponentialRampToValueAtTime(start,now+attack*1.65)
         }
-        const v=voice(osc,0,position)
+        const v=voice(osc,0,position,interactive?touchBus:notesBus)
         v.gain.setValueAtTime(0,now)
         v.gain.linearRampToValueAtTime(level*gain*peak,now+attack)
         v.gain.exponentialRampToValueAtTime(.00001,now+duration)
@@ -300,27 +304,33 @@ if(parent!==window&&location.search==='?session'){
     function phrase(now,ratio,position,touch){
       chime(now,ratio,position,touch)
       if(instrument&&(touch||Math.random()<.58)){
-        chime(now+score.delay,ratio*score.answer,-position,false,.49)
+        chime(now+score.delay,ratio*score.answer,-position,false,.49,touch)
       }
     }
-    let next=ac.currentTime+(stone||instrument ? .48:0),lastTouch=-1
+    let untilNote=stone||instrument ? .48:0,lastNoteTick=ac.currentTime,lastTouch=-1
+    let density=canvas.mix.density
     return (time,active)=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
-      if(electric)smooth(current.gain,16+76*motion+139*force)
+      const mix=canvas.mix
+      const sustained=Math.min(1,2*mix.atmosphere)
+      const response=active?force*mix.touch:0
+      smooth(notesBus.gain,Math.min(1,2*(1-mix.atmosphere)))
+      smooth(touchBus.gain,mix.touch)
+      if(electric)smooth(current.gain,16+76*motion+139*response)
       // Leave space between strikes in the more percussive scores.
       const swell=instrument===pulse||instrument===wood ? .24+.76*motion**3:1
       bed.forEach((v,i)=>{
         const drift=Math.sin(time*(.077+.047*i)+i*2.38)
-        const overtone=i===0 ? .68+.32*motion:(.27+.68*motion+.43*force)*(.57+.36*drift)
-        smooth(v.gain,bedLevel*swell*overtone/(1+i*.43))
-        smooth(v.pan,.39*drift+.38*force*pan)
-        smooth(v.detune,(electric?6:2)*drift+force*(electric?24:4))
+        const overtone=i===0 ? .68+.32*motion:(.27+.68*motion+.43*response)*(.57+.36*drift)
+        smooth(v.gain,sustained*bedLevel*swell*overtone/(1+i*.43))
+        smooth(v.pan,.39*drift+.38*response*pan)
+        smooth(v.detune,(electric?6:2)*drift+response*(electric?24:4))
       })
       if(air){
-        smooth(filter.frequency,score.air*(.57+.74*motion+force*(.4+pitch)))
-        smooth(air.gain,(stone ? .012:electric ? .064:.095)*(.38+motion+.89*force))
-        smooth(air.pan,.48*Math.sin(time*.17)+.47*force*pan)
+        smooth(filter.frequency,score.air*(.57+.74*motion+response*(.4+pitch)))
+        smooth(air.gain,sustained*(stone ? .012:electric ? .064:.095)*(.38+motion+.89*response))
+        smooth(air.pan,.48*Math.sin(time*.17)+.47*response*pan)
       }
       if(active&&accent&&now-lastTouch>.24){
         const ratio=notes[Math.max(0,Math.min(4,Math.round((1-accent.y/innerHeight)*4)))]
@@ -328,12 +338,16 @@ if(parent!==window&&location.search==='?session'){
         lastTouch=now
       }
       if(active)accent=null
-      if(now>=next){
+      const dt=now-lastNoteTick
+      lastNoteTick=now
+      density+=(mix.density-density)*(1-Math.exp(-dt*2))
+      untilNote-=dt*density
+      if(untilNote<=0&&mix.density>0){
         const index=instrument ? Math.floor(2*motion+Math.random()*3):Math.floor(Math.random()*5)
         const ratio=notes[index]
         phrase(now,ratio,Math.random()*1.4-.7,false)
         if(silk&&Math.random()<.63)chime(now+.74+Math.random(),ratio*1.5,.6*Math.sin(time),false)
-        next=now+score.interval*(.53+Math.random()*1.35)
+        untilNote=score.interval*(.53+Math.random()*1.35)
       }
     }
   }

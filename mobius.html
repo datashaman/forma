@@ -148,11 +148,12 @@ function mesh(part,sides,rings,instances){
 const ribs=mesh(0,24,80,88), spine=mesh(1,32,1408,1), rim=mesh(2,16,1408,1)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.tune?.()
   canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.61
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
-  gl.uniform1f(uniform('time'),time)
+  gl.uniform1f(uniform('time'),canvas.motionTime??time)
   gl.viewport(0,0,w,h)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   gl.enable(gl.DEPTH_TEST)
@@ -193,6 +194,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

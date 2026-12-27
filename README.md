@@ -40,6 +40,12 @@ In Sessions, choose New journey and name your sequence. Add scenes from any coll
 
 Favourites and journeys stay in this browser’s local storage. Clearing site data removes them. An installed app may have separate storage from the browser.
 
+## Motion and sound
+
+Open the sliders beside the speaker during playback. Choose Still (0.05×), Dream (0.5×), Natural (1×) or Vivid (1.5×), or tune the five controls independently. Natural restores the original settings. Changes apply across scenes and journeys and are saved in this browser when storage is available.
+
+Speed changes visual motion without changing the session timer or gesture timing. Touch intensity adjusts the visual response. Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Touch volume adjusts interaction sounds separately from the master volume.
+
 ## Sound
 
 All 67 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.

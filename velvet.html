@@ -61,6 +61,7 @@ window.buildScene=function(){
     const [x,y]=last,dx=e.clientX-x,dy=e.clientY-y
     const length=Math.hypot(dx,dy)
     if(length<1)return
+    ctx.globalAlpha=Math.min(1,canvas.intensity??1)
     const radius=brushRadius*Math.min(nap.width,nap.height)
     // Red and green encode the stroke direction, blue its coverage.
     const rgb=[Math.round(127.5*(1+dx/length)),Math.round(127.5*(1-dy/length)),255]
@@ -93,7 +94,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=3"></script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

@@ -1,10 +1,10 @@
 // Change the cache version when publishing updated scenes or assets.
 const prefix='forma:'+self.registration.scope+':'
-const version=prefix+'2'
+const version=prefix+'3'
 const files=[
-  'index.html','session.html','library.js','custom.js','session.js?v=3','offline.js','manifest.webmanifest',
-  'forma-180.png','forma-192.png','forma-512.png','audio.js?v=7','touch.js?v=8',
-  'journey.js','journey.js?v=3','branches.js','landscape.js'
+  'index.html','session.html','library.js','custom.js','session.js?v=4','offline.js','manifest.webmanifest',
+  'forma-180.png','forma-192.png','forma-512.png','audio.js?v=8','settings.js','touch.js?v=9',
+  'journey.js?v=4','branches.js','landscape.js'
 ]
 const scenes=`abyss afterglow aperture archipelago aurora bismuth bloom cathedral caustics chladni chromatophore chrysalis colony continuum cortex crinoid cytoplasm dunes eclipse ember escher ferro film garden geode glacier gorgonia harmonograph hive horizon incense infinity inversion iris lace lenticular loom magma medusa mercury mimic mobius moire monolith murmuration mycelium nautilus nebula opal oracle orrery pelagos pendulum phyllotaxis plasma plume prism reef shroud silk suture synapse tidal vault velvet volvox vortex`.split(' ')
 for(const name of scenes)files.push(name+'.html','previews/'+name+'.webp')

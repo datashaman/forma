@@ -71,8 +71,9 @@ canvas.onpointermove=e=>{
 const setup=window.buildScene||window.buildBranches
 const render=setup ? setup() : ()=>gl.drawArrays(gl.TRIANGLES,0,3)
 function draw(){
+  canvas.tune?.()
   canvas.react?.()
-  gl.uniform1f(uniform('time'),time)
+  gl.uniform1f(uniform('time'),canvas.motionTime??time)
   gl.uniform2f(uniform('view'),panX,panY)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
   gl.viewport(0,0,canvas.width,canvas.height)

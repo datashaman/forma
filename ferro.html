@@ -141,20 +141,22 @@ const drops=new Float32Array(7*4), lobes=new Float32Array(7*4)
 let background=true
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.tune?.()
   canvas.react?.()
+  const clock=canvas.motionTime??time
   for(let i=0;i<7;i++){
     const phase=i*Math.PI*2/7
-    const a=phase+.22*Math.sin(time*.31+phase)
-    const r=.98+.39*Math.sin(time*.64+i*2.4)
+    const a=phase+.22*Math.sin(clock*.31+phase)
+    const r=.98+.39*Math.sin(clock*.64+i*2.4)
     drops[4*i]=r*Math.cos(a)
     drops[4*i+1]=r*Math.sin(a)
-    drops[4*i+2]=.32*Math.sin(phase*3+time*.41)
-    const size=.114+.044*Math.cos(i*4+time*.23)
+    drops[4*i+2]=.32*Math.sin(phase*3+clock*.41)
+    const size=.114+.044*Math.cos(i*4+clock*.23)
     drops[4*i+3]=size
     // Rotate the two soft lobes together so the highlights roll across the metal.
-    const spin=phase*2+time*(.26+.035*i)*(i%2?1:-1)
-    const tilt=.68*Math.sin(time*.27+phase*3)
-    const reach=size*(.48+.15*Math.sin(phase*3)+.09*Math.cos(time*.55+phase))
+    const spin=phase*2+clock*(.26+.035*i)*(i%2?1:-1)
+    const tilt=.68*Math.sin(clock*.27+phase*3)
+    const reach=size*(.48+.15*Math.sin(phase*3)+.09*Math.cos(clock*.55+phase))
     lobes[4*i]=reach*Math.cos(tilt)*Math.cos(spin)
     lobes[4*i+1]=reach*Math.cos(tilt)*Math.sin(spin)
     lobes[4*i+2]=reach*Math.sin(tilt)
@@ -162,7 +164,7 @@ function draw(){
   }
   gl.uniform4fv(uniform('drops[0]'),drops)
   gl.uniform4fv(uniform('lobes[0]'),lobes)
-  gl.uniform1f(uniform('time'),time)
+  gl.uniform1f(uniform('time'),canvas.motionTime??time)
   gl.uniform2f(uniform('view'),yaw,pitch)
   gl.uniform1i(uniform('background'),background)
   gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
@@ -203,6 +205,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

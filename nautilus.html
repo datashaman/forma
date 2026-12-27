@@ -184,11 +184,12 @@ function tubes(sides,rings,instances){
 const horns=tubes(64,600,5), branches=tubes(12,72,240)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.tune?.()
   canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.59
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
-  gl.uniform1f(uniform('time'),time)
+  gl.uniform1f(uniform('time'),canvas.motionTime??time)
   for(let pass=0;pass<2;pass++){
     gl.bindFramebuffer(gl.FRAMEBUFFER,pass?null:target)
     gl.bindTexture(gl.TEXTURE_2D,pass?shadow:null)
@@ -232,6 +233,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

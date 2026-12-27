@@ -75,6 +75,8 @@
     dirty=points.length>0
     canvas.contact=pending??points.at(-1)
     canvas.soundContact?.(data,canvas.contact)
+    // Keep visual strength bounded without changing touch audio.
+    for(let i=2;i<data.length;i+=4)data[i]=Math.min(1,data[i]*(canvas.intensity??1))
     gl.uniform1f(scale,1/Math.min(canvas.width,canvas.height))
     gl.uniform4fv(contacts,data)
   }

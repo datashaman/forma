@@ -178,11 +178,12 @@ gl.uniform1i(uniform('sides'),sides)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function use(shader){
   gl.useProgram(shader)
-  gl.uniform1f(gl.getUniformLocation(shader,'time'),time)
+  gl.uniform1f(gl.getUniformLocation(shader,'time'),canvas.motionTime??time)
   gl.uniform2f(gl.getUniformLocation(shader,'view'),panX,panY)
   gl.uniform2f(gl.getUniformLocation(shader,'resolution'),canvas.width,canvas.height)
 }
 function draw(){
+  canvas.tune?.()
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clear(gl.DEPTH_BUFFER_BIT)
   gl.disable(gl.DEPTH_TEST)
@@ -230,6 +231,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

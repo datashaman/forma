@@ -79,11 +79,11 @@ window.buildScene=function(){
     last=time
     const point=canvas.contact
     const fade=point?Math.max(0,time-(point.release??time)):0
-    const strength=point?Math.max(0,1-(fade/Number(canvas.dataset.decay))**2)**2:0
+    const strength=point?Math.min(1,canvas.intensity??1)*Math.max(0,1-(fade/Number(canvas.dataset.decay))**2)**2:0
     const size=Math.min(innerWidth,innerHeight)
     const goal=point?[(point.x-innerWidth/2)/size*strength,(innerHeight/2-point.y)/size*strength,strength]:[0,0,0]
     // Critically damp the weighted position and attraction together so retargeting preserves momentum.
-    const rate=1.9,decay=Math.exp(-rate*dt)
+    const rate=1.9*Math.max(1,canvas.intensity??1),decay=Math.exp(-rate*dt)
     for(let i=0;i<3;i++){
       const offset=pull[i]-goal[i],slope=velocity[i]+rate*offset
       pull[i]=reduced.matches?0:goal[i]+(offset+slope*dt)*decay
@@ -95,7 +95,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=3"></script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

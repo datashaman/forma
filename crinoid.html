@@ -185,18 +185,19 @@ function mesh(part,sides,rings,instances){
 const petals=mesh(0,48,192,39), pearls=mesh(1,16,12,233)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
 function draw(){
+  canvas.tune?.()
   canvas.react?.()
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.68
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
-  gl.uniform1f(uniform('time'),time)
+  gl.uniform1f(uniform('time'),canvas.motionTime??time)
   gl.viewport(0,0,w,h)
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   if(background){
     gl.disable(gl.DEPTH_TEST)
     gl.useProgram(scene)
     gl.uniform2f(gl.getUniformLocation(scene,'resolution'),w,h)
-    gl.uniform1f(gl.getUniformLocation(scene,'time'),time)
+    gl.uniform1f(gl.getUniformLocation(scene,'time'),canvas.motionTime??time)
     gl.drawArrays(gl.TRIANGLES,0,3)
     gl.useProgram(program)
   }
@@ -238,6 +239,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=8"></script>
-<script src="audio.js?v=7"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=8"></script>
 </html>

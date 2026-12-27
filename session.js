@@ -46,6 +46,7 @@ function discard(){
   old.frame.remove()
 }
 function end(asleep=false){
+  find('#adjustments').close()
   playing=false
   keepAwake(false)
   cancelAnimationFrame(request)
