@@ -1,4 +1,39 @@
 let fade,total,nextPace
+const transition=find('#transition')
+try{if(localStorage.getItem('forma.transition')==='mosh')transition.value='mosh'}catch{}
+transition.onchange=()=>{
+  try{localStorage.setItem('forma.transition',transition.value)}catch{}
+}
+let fragments,progress=0,nextCapture=0
+function distort(bitmap){
+  if(!fragments){
+    fragments=document.createElement('canvas')
+    const scale=Math.min(1,960/Math.max(innerWidth,innerHeight))
+    fragments.width=Math.round(innerWidth*scale)
+    fragments.height=Math.round(innerHeight*scale)
+    fragments.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+    canvas.append(fragments)
+  }
+  const ctx=fragments.getContext('2d'),w=fragments.width,h=fragments.height
+  const size=Math.min(w,h),strength=Math.sin(Math.PI*progress)
+  // Reuse old strips, replacing a fraction with pieces of the moving outgoing scene.
+  ctx.globalCompositeOperation='destination-out'
+  ctx.fillStyle='rgba(0,0,0,.16)'
+  ctx.fillRect(0,0,w,h)
+  ctx.globalCompositeOperation='source-over'
+  ctx.imageSmoothingEnabled=false
+  for(let i=0;i<110;i++){
+    const x=Math.random()*w,y=Math.random()*h
+    const width=size*(.025+.24*Math.random()),height=size*(.009+.065*Math.random())
+    const shift=Math.sin(18*y/size+progress*5)*size*strength
+    if(i%3===0){
+      ctx.drawImage(fragments,x,y,width,height,x+.055*shift,y,width*1.08,height)
+    }else{
+      ctx.drawImage(bitmap,x*bitmap.width/w,y*bitmap.height/h,width*bitmap.width/w,height*bitmap.height/h,
+        x+shift*.18,y+strength*size*.03*Math.cos(x/size*16),width*(1+.46*strength),height)
+    }
+  }
+}
 find('#start').before(find('#sound'))
 function reveal(){
   document.body.classList.remove('idle')
@@ -41,6 +76,9 @@ function load(index){
   },20000)
 }
 function discard(){
+  fragments?.remove()
+  fragments=null
+  progress=nextCapture=0
   const old=tracks.shift()
   clearTimeout(old.timeout)
   old.frame.remove()
@@ -105,6 +143,14 @@ function render(now){
     u=Math.min(1,Math.max(0,(elapsed-change+fade)/fade))
     u=u*u*(3-2*u)
     incoming.frame.style.opacity=u
+    if(transition.value==='mosh'&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&u>0){
+      progress=u
+      if(elapsed>=nextCapture){
+        out.frame.contentWindow.postMessage({capture:true},'*')
+        nextCapture=elapsed+.1
+      }
+      if(fragments)fragments.style.opacity=.9*Math.sin(Math.PI*u)
+    }else if(fragments)fragments.style.opacity=0
     incoming.level=dim*Math.sin(u*Math.PI/2)
   }
   out.level=dim*Math.cos(u*Math.PI/2)
@@ -178,6 +224,11 @@ addEventListener('keydown',e=>{
 })
 addEventListener('message',e=>{
   const track=tracks.find(t=>t.frame.contentWindow===e.source)
+  if(window.ImageBitmap&&e.data?.fragment instanceof ImageBitmap){
+    if(track&&track===tracks[0]&&progress>0&&progress<1&&playing)distort(e.data.fragment)
+    e.data.fragment.close()
+    return
+  }
   if(!track)return
   const data=e.data
   if(data.ready){

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="forma-192.png">
+<title>Entropy · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-score="entropy" data-decay="4" aria-label="Entropy. Touch to break the pattern apart. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec2 velocity){
+  float t=time*.35;
+  float collapse=max(press,smoothstep(-.45,.83,sin(t-1.1)+.28*(id-.5)));
+  float cells=exp2(7.-floor(4.*collapse));
+  vec2 q=mix(p,(floor(p*cells)+.5)/cells,collapse);
+  float seed=hash(floor(q*cells));
+  q+=collapse*collapse*vec2(seed-.5,id-.5)*.47;
+  velocity=collapse*vec2(id-.5,hash(grid)-.5)*.41+.72*push;
+  repair=mix(8.,.12,collapse);
+  float a=atan(q.y,q.x)+t*.42,r=length(q);
+  float edge=.326+.055*sin(6.*a+t)+.032*cos(9.*a-1.8*t);
+  float f=r/edge;
+  float petal=sin(12.*a+4.*f+sin(t));
+  float ring=.48+.52*cos(62.*f+4.2*petal);
+  float line=pow(ring,8.)+.55*pow(.5+.5*cos(164.*f-3.*petal),14.);
+  vec3 c=vec3(.034,.008,.05)+vec3(.55,.08,.03)*exp(-15.*abs(r-edge));
+  vec3 dye=mix(vec3(1.,.12,.045),vec3(1.,.86,.32),.5+.5*cos(6.*a+9.*f));
+  c+=dye*(.16+line+.31*petal*petal)*smoothstep(0.,.18,f)*(1.-smoothstep(.92,1.,f));
+  return c+vec3(1.,.81,.47)*(exp(-227.*abs(r-edge))+exp(-40.*r));
+}
+</script>
+<script src="mosh.js?v=2"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=10"></script>
+</html>

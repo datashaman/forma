@@ -1,5 +1,11 @@
 // Preview hue in degrees, brightness, motion and detail (1–5), score root in Hz and typical note spacing in seconds.
 const profiles={
+  ghostsignal:[212,3,3,2,65.41,8.4],
+  entropy:[1,2,3,2,82.41,5.8],
+  timefall:[237,2,3,3,123.47,3.9],
+  parasite:[113,3,3,4,73.42,4.6],
+  feedback:[289,2,3,2,98,5.2],
+  amnesia:[208,2,3,2,87.31,9.6],
   slipstream:[271,2,3,2,73.42,3.8],
   lacuna:[8,3,3,2,65.41,9.7],
   palimpsest:[242,2,3,2,98,5.9],
@@ -75,9 +81,9 @@ const profiles={
 // The pool sets the character. Motion, detail and brightness guide the middle of the journey.
 const moods={
   Drift:['Weightless currents and slow tides',2,2,3,'caustics medusa reef pelagos nautilus abyss shroud plume silk afterglow aurora tidal archipelago horizon incense glacier dunes gorgonia'],
-  Dream:['Luminous forms and shifting colour',3,3,5,'opal aurora bloom nebula film prism plume lenticular geode aperture eclipse garden chrysalis silk afterglow velvet continuum bismuth incense lacuna palimpsest'],
+  Dream:['Luminous forms and shifting colour',3,3,5,'opal aurora bloom nebula film prism plume lenticular geode aperture eclipse garden chrysalis silk afterglow velvet continuum bismuth incense lacuna palimpsest ghostsignal timefall amnesia'],
   Focus:['Repetition, rhythm and symmetry',4,3,3,'harmonograph chladni pendulum phyllotaxis moire mobius orrery loom lace suture vault infinity cathedral escher bismuth hive cortex'],
-  Wonder:['Living forms and unexpected encounters',4,4,4,'iris colony volvox crinoid gorgonia garden mycelium chrysalis nautilus medusa ferro mimic hive oracle murmuration cytoplasm chromatophore bloom reef synapse mercury magma plasma vortex ember inversion slipstream palimpsest'],
+  Wonder:['Living forms and unexpected encounters',4,4,4,'iris colony volvox crinoid gorgonia garden mycelium chrysalis nautilus medusa ferro mimic hive oracle murmuration cytoplasm chromatophore bloom reef synapse mercury magma plasma vortex ember inversion slipstream palimpsest parasite entropy feedback'],
   Sleep:['Darker, slower and quieter over time',1,2,1,'nebula monolith horizon dunes shroud tidal aurora archipelago garden eclipse incense nautilus gorgonia abyss chrysalis mobius velvet']
 }
 function generateJourney(mood,count,previous=[]){

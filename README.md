@@ -1,6 +1,6 @@
 # Forma
 
-Forma is a collection of 70 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse. Impossible Architecture takes you beneath branching ivory arches in Cathedral and through a succession of mechanical irises in Vault. Gravity turns sideways in Escher, seven luminous planets orbit in Orrery, and each room in Infinity opens onto a smaller copy of itself. Mathematical Hypnosis explores pendulum drawings in Harmonograph, interference in Moiré, standing waves in Chladni, golden-angle spirals in Phyllotaxis and synchronized motion in Pendulum. Elemental fills the frame with molten rock in Magma, liquid metal in Mercury, shifting ice in Glacier, glowing coals in Ember, a whirlpool in Vortex and electrical arcs in Plasma.
+Forma is a collection of 76 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse. Impossible Architecture takes you beneath branching ivory arches in Cathedral and through a succession of mechanical irises in Vault. Gravity turns sideways in Escher, seven luminous planets orbit in Orrery, and each room in Infinity opens onto a smaller copy of itself. Mathematical Hypnosis explores pendulum drawings in Harmonograph, interference in Moiré, standing waves in Chladni, golden-angle spirals in Phyllotaxis and synchronized motion in Pendulum. Elemental fills the frame with molten rock in Magma, liquid metal in Mercury, shifting ice in Glacier, glowing coals in Ember, a whirlpool in Vortex and electrical arcs in Plasma.
 
 **Worlds within worlds** adds six journeys through nested spaces. Pass through translucent membranes in Aperture, drift between corals in Reef, follow nerve impulses in Synapse, explore a crystal cavern in Geode, dive through nested flowers in Bloom and travel between cells and galaxies in Continuum.
 
@@ -14,11 +14,13 @@ Forma is a collection of 70 real-time WebGL 2 animations. Nine specimens let you
 
 **Datamoshing** uses WebGL feedback to move blocks of the previous frame through a newly rendered image. Touch Slipstream to reverse the neon trails, Lacuna to lift strips of sunset or Palimpsest to unwind a luminous spiral. These are real-time simulations of video compression artefacts. They run locally without video files or camera access.
 
+**Memory corruption** adds six scenes. Ghost Signal alternates between arches and a mountain skyline. Entropy scatters and restores a gold rosette. Timefall offsets the clock in falling columns. Parasite spreads through a cellular field. Feedback folds earlier frames into a shrinking tunnel. Touch Amnesia to reveal a second image under the first.
+
 ![Nautilus, an iridescent spiral with five ribbed arms](previews/nautilus.webp)
 
 ## Explore the collection
 
-Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light, Impossible landscapes, Living textiles and Datamoshing scenes share `journey.js`. Datamoshing uses `mosh.js` for frame history. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
+Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light, Impossible landscapes, Living textiles, Datamoshing and Memory corruption scenes share `journey.js`. Datamoshing uses `mosh.js` for frame history. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
 
 ## Install and use offline
 
@@ -31,6 +33,8 @@ When publishing changes, bump the cache version in `sw.js` and keep its scene an
 ## Sessions
 
 Open [Sessions](session.html) from the library. Choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed sessions dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
+
+Choose Datamosh under Transition to carry strips of the outgoing image into the next scene. Forma remembers this choice locally. Dissolve is the default and remains in use with reduced motion or when frame capture is unavailable. Both transitions use the same audio crossfade.
 
 Tap the scene or move the mouse to reveal the controls. Space pauses both layers, Right Arrow starts the next transition, M toggles sound, F toggles fullscreen where available and Escape ends the session. Switching tabs pauses the timer. With reduced motion enabled, choosing Begin session starts playback explicitly and touch effects stay off.
 
@@ -56,7 +60,7 @@ Speed changes visual motion without changing the session timer or gesture timing
 
 ## Sound
 
-All 70 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
+All 76 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
 
 Sound starts off. Tap the speaker or press M to toggle it and use the slider to adjust the volume. The browser remembers these settings where local storage is available. Some browsers require a gesture to resume sound when entering another scene. Pausing or hiding the scene silences it.
 

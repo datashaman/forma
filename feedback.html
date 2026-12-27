@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="forma-192.png">
+<title>Feedback · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-score="feedback" data-decay="4" aria-label="Feedback. Touch to twist the hall of mirrors. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec2 velocity){
+  float t=time*.22;
+  float r=length(p),a=atan(p.y,p.x);
+  float spin=.32*sin(t)+.48+press*1.25;
+  velocity=-p*(.31+.18*sin(t*1.7))+vec2(-p.y,p.x)*spin+push*2.6;
+  velocity+=.06*damage*vec2(id-.5,hash(grid)-.5);
+  float k=abs(mod(a+t,1.0472)-.5236);
+  vec2 q=vec2(cos(k),sin(k))*r;
+  float d=abs(q.x-.365-.062*sin(2.*t));
+  float bead=abs(length(q-vec2(.33,.084+.051*sin(3.*t)))-.045);
+  float line=min(d,bead);
+  repair=.095+14.*exp(-50.*line);
+  vec3 c=vec3(.022,.006,.041)+vec3(.39,.022,.28)*exp(-16.*d);
+  c+=vec3(.95,.29,.78)*exp(-255.*d)+vec3(.17,.79,1.)*exp(-164.*bead);
+  c+=vec3(.44,.21,.72)*exp(-140.*abs(q.x-.47))+.3*vec3(.91,.58,.29)*exp(-91.*abs(q.y-.085))*smoothstep(.28,.5,r);
+  return 1.-exp(-c*1.7);
+}
+</script>
+<script src="mosh.js?v=2"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=10"></script>
+</html>

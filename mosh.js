@@ -1,5 +1,6 @@
 // Carry blocks of the last rendered frame forward with the new scene's motion.
-document.querySelector('#scene').textContent+=`
+const moshSource=document.querySelector('#scene')
+moshSource.textContent='float repair=1.;\n'+moshSource.textContent+`
 uniform sampler2D history;
 uniform float elapsed,seconds;
 void main(){
@@ -30,7 +31,7 @@ void main(){
   vec3 old=texture(history,back).rgb;
   old.r=texture(history,back-.09*offset).r;
   old.b=texture(history,back+.12*offset).b;
-  float renew=(.43+4.6*pow(1.-damage,3.))*(1.-.83*pressure);
+  float renew=repair*(.43+4.6*pow(1.-damage,3.))*(1.-.83*pressure);
   float edge=min(min(back.x,1.-back.x)*resolution.x,min(back.y,1.-back.y)*resolution.y);
   float keep=exp(-stepTime*renew)*smoothstep(-1.,3.,edge);
   color=vec4(mix(fresh,old,keep),1.);

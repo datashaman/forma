@@ -10,10 +10,11 @@ const collections=[
   {label:'Liquid light',type:'Optics',names:['Opal','Prism','Bismuth','Film','Lenticular','Afterglow']},
   {label:'Impossible landscapes',type:'Landscape',names:['Monolith','Archipelago','Tidal','Inversion','Garden','Horizon']},
   {label:'Living textiles',type:'Textile',names:['Silk','Velvet','Lace','Suture','Plume','Shroud']},
-  {label:'Datamoshing',type:'Datamosh',names:['Slipstream','Lacuna','Palimpsest']}
+  {label:'Datamoshing',type:'Datamosh',names:['Slipstream','Lacuna','Palimpsest']},
+  {label:'Memory corruption',type:'Memory',names:['Ghost Signal','Entropy','Timefall','Parasite','Feedback','Amnesia']}
 ]
 const catalogue=collections.flatMap(({type,names})=>names.map((name,i)=>{
-  const file=name.toLowerCase().replace('ö','o').replace('é','e')
+  const file=name.toLowerCase().replace('ö','o').replace('é','e').replaceAll(' ','')
   return {name,file,type,number:i+1}
 }))
 function readList(key){

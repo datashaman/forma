@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="forma-192.png">
+<title>Amnesia · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-score="amnesia" data-decay="4" aria-label="Amnesia. Touch to erase the surface and reveal the hidden world. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec2 velocity){
+  float t=.19*time;
+  float hole=smoothstep(.12,.52,press+.12*(id-.5));
+  velocity=vec2(.012*sin(t+p.y*9.),.013*cos(p.x*8.+t))+.45*push;
+  repair=mix(.72,24.,hole);
+  vec2 q=p+.04*sin(p.yx*6.+t);
+  float d=length(q),a=atan(q.y,q.x);
+  vec3 sky=vec3(.009,.032,.093)+vec3(.035,.26,.28)*exp(-6.*d);
+  for(int i=0;i<4;i++){
+    vec2 st=p*(53.+float(i)*21.)+float(i)+vec2(t*1.7,-t);
+    sky+=vec3(.59,.98,1.)*exp(-19.*length(fract(st)-.5))*step(.95,hash(floor(st)));
+  }
+  float shell=d-.277-.027*sin(5.*a-t*2.);
+  sky+=vec3(.05,.93,.88)*exp(-30.*abs(shell))*(.48+.52*cos(304.*shell+sin(13.*a)));
+  sky+=vec3(.23,.57,1.)*exp(-8.*abs(shell))*pow(.5+.5*sin(75.*a+27.*d-t*5.),7.);
+  vec2 v=rotate(.45)*p;
+  float ridge=sin(v.x*18.+t*4.)*.09+.058*cos(v.x*32.-t*3.);
+  float y=v.y+ridge+.04*sin(22.*v.y+t);
+  vec3 under=mix(vec3(.39,.014,.069),vec3(1.,.52,.105),.5+.5*sin(y*33.+4.*t));
+  under+=vec3(1.,.88,.56)*pow(.5+.5*sin(y*105.-t*6.),8.);
+  return mix(sky,under,hole);
+}
+</script>
+<script src="mosh.js?v=2"></script>
+<script src="journey.js?v=4"></script>
+<script src="touch.js?v=9"></script>
+<script src="settings.js"></script>
+<script src="audio.js?v=10"></script>
+</html>

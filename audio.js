@@ -1,9 +1,27 @@
 // Each score uses the scene clock, including its pauses and slow frames.
 if(parent!==window&&location.search==='?session'){
   // File URLs have opaque origins. Keep the same bridge for offline and hosted sessions.
-  const send=data=>parent.postMessage(data,location.protocol==='file:'?'*':location.origin)
+  const send=(data,transfer=[])=>parent.postMessage(data,location.protocol==='file:'?'*':location.origin,transfer)
+  let capturing=false
+  function capture(){
+    // Read after the scene's animation callback, before WebGL discards its drawing buffer.
+    requestAnimationFrame(async()=>{
+      try{
+        if(!playing)return
+        const fragment=await createImageBitmap(canvas)
+        send({fragment},[fragment])
+      }catch{
+        // The underlying dissolve continues when bitmap transfer is unavailable.
+      }finally{capturing=false}
+    })
+  }
   addEventListener('message',e=>{
-    if(e.source===parent&&typeof e.data?.play==='boolean'&&e.data.play!==playing)
+    if(e.source!==parent||(location.protocol!=='file:'&&e.origin!==location.origin))return
+    if(e.data?.capture&&!capturing&&playing&&window.createImageBitmap){
+      capturing=true
+      capture()
+    }
+    if(typeof e.data?.play==='boolean'&&e.data.play!==playing)
       dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))
   })
   addEventListener('keydown',e=>{
@@ -140,7 +158,15 @@ if(parent!==window&&location.search==='?session'){
     // Datamoshing
     slipstream:scoreFor(pulse,73.42,[1,1.5,2,2.4,3],3.8,t=>sin(.15*t*1.5),.75,.39),
     lacuna:scoreFor(bow,65.41,[1.5,2,3,4,5],9.7,t=>cos(.17*t),.5,2.14),
-    palimpsest:scoreFor(glass,98,[1,1.5,2,3,4],5.9,t=>sin(.28*t*2),1.5,.86)
+    palimpsest:scoreFor(glass,98,[1,1.5,2,3,4],5.9,t=>sin(.28*t*2),1.5,.86),
+
+    // Memory corruption
+    ghostsignal:scoreFor(hollow,65.41,[2,3,4,4.5,6],8.4,t=>sin(.21*t),.5,2.4),
+    entropy:scoreFor(bronze,82.41,[1,1.5,2,3,4],5.8,t=>sin(.35*t-1.1),1.5,.72),
+    timefall:scoreFor(drop,123.47,[1,1.5,2,2.25,3],3.9,t=>cos(.7*t),.75,.46),
+    parasite:scoreFor(wood,73.42,[2,3,4,5,6],4.6,t=>sin(.87*t),.5,.32),
+    feedback:scoreFor(pulse,98,[1,1.5,2,3,4],5.2,t=>sin(.22*t),1.5,.54),
+    amnesia:scoreFor(choir,87.31,[1,2,2.5,3,4],9.6,t=>cos(.38*t),.5,2.7)
   }
   const name=canvas.dataset.score
   const panel=document.createElement('div')

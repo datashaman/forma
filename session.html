@@ -99,6 +99,7 @@ button:disabled{opacity:.4;cursor:default}
 <p id="description" aria-live="polite" hidden></p>
 <div id="journeys" role="group" aria-label="Journey"></div>
 <div id="personal">
+<label>Transition <select id="transition"><option value="dissolve">Dissolve</option><option value="mosh">Datamosh</option></select></label>
 <button id="new">＋ New journey</button>
 <select id="saved" aria-label="My journeys" hidden></select>
 <button id="edit" hidden>Edit</button>
@@ -176,7 +177,7 @@ choices(find('#duration'),[5,15,30,60,Infinity].map(n=>[n===Infinity?'Endless':n
 find('#duration').children[1].click()
 </script>
 <script src="settings.js"></script>
-<script src="audio.js?v=9"></script>
+<script src="audio.js?v=10"></script>
 <script src="custom.js?v=2"></script>
-<script src="session.js?v=5"></script>
+<script src="session.js?v=6"></script>
 </html>
