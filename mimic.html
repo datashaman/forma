@@ -8,7 +8,7 @@ html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 body{margin:0;background:black;color:white;font:16px system-ui}
 canvas{display:block;width:100%;height:100dvh;touch-action:none}
 </style>
-<canvas data-score="mimic" data-decay="5" aria-label="Mimic. Touch to attract the creature. Space to pause or resume, F for fullscreen. Drag to trace a path for it to repeat."></canvas>
+<canvas data-score="mimic" data-decay="5" aria-label="Mimic. Touch to attract the creature. Space to pause or resume, F for fullscreen. Drag to trace a path. The creature repeats it with fading variations."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 uniform vec2 trail[24];
 vec2 point(int i){
@@ -63,6 +63,8 @@ window.buildScene=function(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const path=[],trail=new Float32Array(48)
   const location=uniform('trail')
+  // Live stroke, faithful echo, then three variations at different tempos.
+  const tempos=[1,1,.86,1.16,.78]
   let pointer,end
   function sample(e){
     const point={x:e.clientX/innerWidth-.5,y:.5-e.clientY/innerHeight,t:time}
@@ -88,24 +90,37 @@ window.buildScene=function(){
     if(path.length<2||end===path[0].t)path.length=0
   })
   function follow(t,i){
-    let x=.28*Math.sin(t*.72),y=.19*Math.sin(t*1.19+.7)
-    if(path.length>1){
-      const start=path[0].t,duration=Math.max(.6,(end??time)-start)
-      let age=t-start-.24
-      if(end!=null&&age>duration+.92)age-=duration+1.36
-      const u=start+age
-      const j=path.findIndex(p=>p.t>=u)
-      const b=path[j<0?path.length-1:j],a=j>0?path[j-1]:b
-      const f=a===b?0:(u-a.t)/(b.t-a.t)
-      const weight=Math.min(1,Math.max(0,age/.36),Math.max(0,(duration+.9-age)/.9))
-      x+=weight*((a.x+(b.x-a.x)*f)*canvas.width/Math.min(canvas.width,canvas.height)-x)
-      y+=weight*((a.y+(b.y-a.y)*f)*canvas.height/Math.min(canvas.width,canvas.height)-y)
-    }
+    const x=.28*Math.sin(t*.72),y=.19*Math.sin(t*1.19+.7)
     trail[i*2]=x
     trail[i*2+1]=y
+    if(path.length<2)return
+    const start=path[0].t,recorded=(end??time)-start
+    const duration=Math.max(.6,recorded)
+    let age=t-start-.24,pass=0
+    // Each segment follows the same timeline, delayed down the body.
+    while(end!=null && age>duration/tempos[pass]+.9){
+      age-=duration/tempos[pass]+1.36
+      if(++pass===tempos.length){
+        if(i===23)path.length=0
+        return
+      }
+    }
+    const drift=Math.max(0,pass-1)
+    const phase=pass?Math.min(1,Math.max(0,age*tempos[pass]/duration)):0
+    const u=start+(pass?phase*recorded:age)
+    const j=path.findIndex(p=>p.t>=u)
+    const b=path[j<0?path.length-1:j],a=j>0?path[j-1]:b
+    const f=a===b?0:(u-a.t)/(b.t-a.t)
+    const weight=(1-.23*drift)*Math.min(1,Math.max(0,age/.36),Math.max(0,(duration/tempos[pass]+.9-age)/.9))
+    const size=Math.min(canvas.width,canvas.height)
+    const px=(a.x+(b.x-a.x)*f)*canvas.width/size
+    const py=(a.y+(b.y-a.y)*f)*canvas.height/size
+    const angle=drift*(.16+.09*Math.sin(phase*6.28+pass))
+    const scale=1-.09*drift
+    trail[i*2]+=weight*(scale*(px*Math.cos(angle)-py*Math.sin(angle))-x)
+    trail[i*2+1]+=weight*(scale*(px*Math.sin(angle)+py*Math.cos(angle))+.025*drift*Math.sin(phase*6.28)-y)
   }
   return ()=>{
-    if(end!=null&&path.length&&time>end+(end-path[0].t)+6)path.length=0
     if(reduced.matches){path.length=0;pointer=null}
     for(let i=0;i<24;i++)follow(time-i*.103,i)
     gl.uniform2fv(location,trail)
