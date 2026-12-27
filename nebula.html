@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nebula · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Nebula. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Nebula requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+uniform highp sampler3D volume;
+float noise3(vec3 p){
+  return texture(volume,p/64.).r-.5;
+}
+float clouds(vec3 p){
+  float n=0.;
+  float gain=.66;
+  for(int i=0;i<6;i++){
+    n+=gain*noise3(p);
+    p.xy=rotate(.82)*p.xy;
+    p.yz=rotate(.51)*p.yz;
+    p=2.14*p+vec3(7.,3.,9.);
+    gain*=.54;
+  }
+  return n;
+}
+vec3 stars(vec2 uv){
+  vec3 h=fract(floor(uv).xyx*vec3(.1031,.103,.0973));
+  h+=dot(h,h.yzx+33.33);
+  h=fract((h.xxy+h.yzz)*h.zyx);
+  vec2 d=fract(uv)-.17-.66*h.xy;
+  float r=dot(d,d);
+  vec3 tint=mix(vec3(.56,.77,1.),vec3(1.,.82,.63),h.y);
+  return tint*pow(h.z,11.)*(1.7*exp(-480.*r)+.22*exp(-43.*r));
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  vec2 pan=view*.23+vec2(.086*sin(time*.072),.052*cos(time*.093));
+  vec3 ray=vec3(uv+pan,1.);
+  vec2 sky=uv+.66*pan;
+  vec2 beacon=sky-vec2(.26,.11);
+  float r=length(beacon);
+  float star=.027/(.012+r)*exp(-r*5.)+2.*exp(-r*300.);
+  vec3 c=vec3(0);
+  float transmission=1.;
+  vec3 grain=fract(gl_FragCoord.xyx*vec3(.1031,.103,.0973));
+  grain+=dot(grain,grain.yzx+33.33);
+  float jitter=.3+.4*fract((grain.x+grain.y)*grain.z);
+  // Integrate emitted light and dust absorption from the camera outwards.
+  for(int i=0;i<40;i++){
+    float depth=.45+(float(i)+jitter)*.105;
+    vec3 p=ray*depth;
+    p.z+=time*.077;
+    float sheet=p.y-.44*p.x+.42*sin(p.x*1.8+p.z*.84)+.22*cos(2.7*p.z-p.x);
+    float density=clouds(p*1.85+vec3(time*.021,0.,0.))-.33*abs(sheet)+.084;
+    float fog=smoothstep(.48,1.43,depth)*(1.-smoothstep(3.3,4.65,depth));
+    float alpha=smoothstep(-.085,.31,density)*.34*fog;
+    float warmth=smoothstep(-.42,.46,sheet+.21*sin(2.*p.x+.34*time));
+    vec3 tint=mix(vec3(.025,.49,.98),vec3(1.,.27,.078),warmth);
+    float filament=exp(-abs(density-.039)*17.);
+    float light=exp(-1.2*abs(sheet))*(.14+1.73*filament+.54*star);
+    c+=transmission*alpha*(tint+.27*filament)*light;
+    float dust=smoothstep(.085,.31,density);
+    transmission*=1.-alpha*(1.+1.6*dust);
+    if(transmission<.015)break;
+  }
+  c+=sqrt(transmission)*star*vec3(1.,.77,.52);
+  c+=transmission*(vec3(.004,.008,.028)+stars(sky*42.)+.63*stars(sky*86.)+.75*stars(sky*18.));
+  c+=stars((uv+pan)*26.)*.32;
+  color=vec4(1.-exp(-2.4*c),1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+// A repeatable volume keeps cloud detail fixed in space as the camera moves.
+const noise=new Uint8Array(64**3)
+let seed=7631
+for(let i=0;i<noise.length;i++){
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  noise[i]=seed>>>24
+}
+gl.bindTexture(gl.TEXTURE_3D,gl.createTexture())
+gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,noise)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1152/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>
