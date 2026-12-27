@@ -7,6 +7,11 @@
   const scale=gl.getUniformLocation(program,'touchScale')
   let finger
 
+  canvas.addEventListener('selectstart',e=>e.preventDefault())
+  canvas.addEventListener('contextmenu',e=>{
+    if(finger || e.pointerType==='touch')e.preventDefault()
+  })
+
   function cancel(){
     if(finger?.active)finger.release=time
     finger=null
