@@ -7,7 +7,7 @@
       motion:t=>Math.sin(.11*t*.71)},
     plasma:{root:73.416,partials:[1,2,3,6,9],air:1600,decay:.85,interval:1.3,
       motion:t=>Math.cos(3*.31*t)},
-    silk:{root:146.832,partials:[1,1.5,2,3,5],air:2450,decay:3.2,interval:4,
+    silk:{root:146.832,partials:[1,1.5,2,3,5],decay:3.2,interval:4,
       motion:t=>Math.sin(.24*t)}
   }
   const name=canvas.dataset.score, score=scores[name]
@@ -88,17 +88,20 @@
       osc.start()
       return {...v,detune:osc.detune}
     })
-    const noise=ac.createBufferSource()
-    noise.buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate)
-    const samples=noise.buffer.getChannelData(0)
-    for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
-    noise.loop=true
-    const filter=ac.createBiquadFilter()
-    filter.type='bandpass'
-    filter.Q.value=electric?4:1.1
-    noise.connect(filter)
-    const air=voice(filter,0,0)
-    noise.start()
+    let air,filter
+    if(score.air){
+      const noise=ac.createBufferSource()
+      noise.buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate)
+      const samples=noise.buffer.getChannelData(0)
+      for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1
+      noise.loop=true
+      filter=ac.createBiquadFilter()
+      filter.type='bandpass'
+      filter.Q.value=electric?4:1.1
+      noise.connect(filter)
+      air=voice(filter,0,0)
+      noise.start()
+    }
     // Keep the stone drone low, but place its strikes above tablet bass roll-off.
     const notes=score.notes??score.partials.map(ratio=>ratio*2)
     function chime(now,ratio,position,touch){
@@ -132,9 +135,11 @@
         smooth(v.pan,.39*drift+.38*force*pan)
         smooth(v.detune,(electric?6:2)*drift+force*(electric?24:4))
       })
-      smooth(filter.frequency,score.air*(.57+.74*motion+force*(.4+pitch)))
-      smooth(air.gain,(stone ? .012:silk ? .071:electric ? .064:.095)*(.38+motion+.89*force))
-      smooth(air.pan,.48*Math.sin(time*.17)+.47*force*pan)
+      if(air){
+        smooth(filter.frequency,score.air*(.57+.74*motion+force*(.4+pitch)))
+        smooth(air.gain,(stone ? .012:electric ? .064:.095)*(.38+motion+.89*force))
+        smooth(air.pan,.48*Math.sin(time*.17)+.47*force*pan)
+      }
       if(accent&&now-lastTouch>.24){
         const ratio=notes[Math.round((1-accent.y/innerHeight)*4)]
         chime(now,ratio,2*accent.x/innerWidth-1,true)
