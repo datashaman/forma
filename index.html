@@ -114,7 +114,7 @@ dialog p{color:#c2beca;font-size:14px}
 <dialog aria-labelledby="shortcuts">
  <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
  <h2 id="shortcuts">Scene controls</h2>
- <dl><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery and Harmonograph, look around in Abyss, Cathedral, Vault, Escher and Infinity, or pan across other scenes</dd></dl>
+ <dl><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, or pan across other scenes</dd></dl>
  <p>Use your browser’s Back button to return to the library. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
 <script>
@@ -128,10 +128,10 @@ const collections=[
   {label:'Living fields',type:'Living field',names:['Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']},
   {label:'Atmospheres',type:'Atmosphere',names:['Aurora','Nebula','Caustics','Incense','Eclipse']},
   {label:'Impossible architecture',type:'Architecture',names:['Cathedral','Vault','Escher','Orrery','Infinity']},
-  {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph']}
+  {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph','Moiré','Chladni','Phyllotaxis','Pendulum']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
-  const file=name.toLowerCase().replace('ö','o')
+  const file=name.toLowerCase().replace('ö','o').replace('é','e')
   const link=document.createElement('a')
   link.className='card'
   link.href=file+'.html'
@@ -154,7 +154,11 @@ const features=[
  ['Escher','Gravity turns as stone stairways climb the walls.'],
  ['Orrery','Seven luminous planets trace intersecting paths through the stars.'],
  ['Infinity','Descend through a spiral of rooms, each nested inside the last.'],
- ['Harmonograph','Pendulum motions draw shifting loops of rose and turquoise light.']
+ ['Harmonograph','Pendulum motions draw shifting loops of rose and turquoise light.'],
+ ['Moiré','Two sets of ripples meet in shifting bands of violet and teal.'],
+ ['Chladni','Golden grains gather along the still lines of a vibrating plate.'],
+ ['Phyllotaxis','A spiral of petals unfolds from the centre, one golden angle at a time.'],
+ ['Pendulum','Twenty-nine pendulums swing apart and fall back into step.']
 ]
 let current=0
 function feature(index){

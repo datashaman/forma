@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moiré · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Moiré. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Moiré requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+out vec2 point;
+void main(){
+  vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+  gl_Position=vec4(p,0.,1.);
+  point=p*resolution/min(resolution.x,resolution.y)+view;
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+in vec2 point;
+out vec4 color;
+void main(){
+  float t=time*.044;
+  vec2 p=point+.13*sin(point.yx*2.3+vec2(t,-t));
+  vec2 shift=.32*vec2(cos(t),sin(.83*t+.7));
+  float a=length(p+shift)*134.;
+  float b=length(p-shift)*(131.+7.*sin(.67*t));
+
+  float beat=.5+.5*cos(a-b);
+  float thread=.5+.25*(cos(a)*exp(-.05*pow(fwidth(a),2.))+cos(b)*exp(-.05*pow(fwidth(b),2.)));
+  float silk=pow(thread,3.)+.18*beat;
+  float light=.5+.5*cos(2.*length(p)+p.y*2.-t);
+  vec3 ink=mix(vec3(.42,.21,.89),vec3(.11,.92,.82),light);
+  vec3 c=ink*silk+vec3(.48,.25,.13)*pow(beat,7.)*thread;
+  color=vec4(vec3(.012,.014,.055)+c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+
+
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+
+
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*1.65/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*1.65/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>

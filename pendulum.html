@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pendulum · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Pendulum. Space to pause or resume, F for fullscreen. Drag to rotate the scene."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Pendulum requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+out vec3 normal,ink,position;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 orient(vec3 p){
+  p.xz=rotate(view.x+.52+.38*sin(time*.085))*p.xz;
+  p.yz=rotate(view.y+-.79+.2*cos(time*.12))*p.yz;
+  return p;
+}
+void main(){
+  float lon=float(gl_VertexID%25)*6.2831853/24.;
+  float lat=(float(gl_VertexID/25)/12.-.5)*3.14159265;
+  vec3 unit=vec3(cos(lon)*cos(lat),sin(lat),sin(lon)*cos(lat));
+  float i=float(gl_InstanceID/2);
+  bool cord=gl_InstanceID%2==1;
+  // Consecutive cycle counts bring the pendulums back into phase every 210 seconds.
+  float cycles=68.+i;
+  float length=1.31*pow(68./cycles,2.);
+  float swing=.78*sin(6.2831853*(time+10.)*cycles/210.);
+  vec3 pivot=vec3((i-14.)*.094,.68,0.);
+  vec3 axis=vec3(0.,-cos(swing),sin(swing));
+  vec3 p=pivot+axis*length;
+  vec3 n=unit;
+  if(cord){
+    p=pivot+vec3(cos(lon)*.003,0.,sin(lon)*.003)+axis*length*(unit.y*.5+.5);
+  }else p+=unit*.046;
+  if(gl_InstanceID==58){
+    p=vec3(1.4*unit.y,.68+.013*cos(lon),.013*sin(lon));
+    n=vec3(0.,cos(lon),sin(lon));
+  }
+  position=orient(p);
+  normal=orient(n);
+  ink=cord?vec3(.31,.31,.43):mix(vec3(1.,.27,.13),vec3(.24,.66,1.),i/28.);
+  float w=7.+position.z;
+  gl_Position=vec4(position.xy*min(resolution.x*4.03,resolution.y*4.04)/resolution,w-.4,w);
+}`
+const fragment=`#version 300 es
+precision highp float;
+in vec3 normal,ink,position;
+out vec4 color;
+void main(){
+  vec3 n=normalize(normal),ray=normalize(position+vec3(0,0,7.));
+  vec3 ref=reflect(ray,n);
+  float rim=pow(1.-abs(dot(n,ray)),2.);
+  float gloss=pow(max(0.,dot(ref,normalize(vec3(-.44,.63,-.61)))),19.);
+  float band=exp(-18.*abs(ref.y+.24));
+  color=vec4(ink*(.6+.34*n.y+.35*band)+.57*rim+gloss,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+
+
+gl.enable(gl.DEPTH_TEST)
+gl.clearColor(.009,.014,.037,1)
+const indices=[]
+for(let j=0;j<12;j++)for(let i=0;i<24;i++){
+  const a=j*25+i
+  indices.push(a,a+1,a+25,a+1,a+26,a+25)
+}
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+
+
+  gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,59)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*1.65/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*1.65/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>
