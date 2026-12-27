@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glacier · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Glacier. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Glacier requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float noise(vec2 p){
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+             mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+}
+float fbm(vec2 p){
+  float v=0.,a=.52;
+  for(int i=0;i<5;i++){
+    v+=a*noise(p);
+    p=mat2(1.64,1.23,-1.23,1.64)*p+3.7;
+    a*=.5;
+  }
+  return v;
+}
+vec3 cells(vec2 p){
+  vec2 f=fract(p);
+  float first=8.,second=8.,id=0.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 g=vec2(i,j),k=floor(p)+g;
+    float seed=hash(k);
+    vec2 d=g+.13+.74*vec2(seed,hash(k+17.1))-f;
+    float r=dot(d,d);
+    if(r<first){second=first;first=r;id=seed;}
+    else second=min(second,r);
+  }
+  return vec3(sqrt(second)-sqrt(first),sqrt(first),id);
+}
+vec3 normalAt(float h,float pixel){
+  return normalize(vec3(-dFdx(h),-dFdy(h),pixel));
+}
+void main(){
+  float pixel=4.9/min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
+  float t=.053*time;
+  p=rotate(-.42)*p+vec2(.35*t,t);
+  p.y+=.42*sin(1.25*p.x+t)+.23*fbm(2.*p);
+  vec2 q=p*vec2(.64,1.56);
+  q.x+=.29*sin(1.6*p.y-t);
+  float frost=fbm(5.*q);
+  vec3 ice=cells(q+.037*frost);
+  float split=ice.x-.018-.07*smoothstep(.15,.94,noise(q+t));
+  float height=.12*min(ice.x,.31)+.1*ice.z+.012*frost;
+  vec3 n=normalAt(height,pixel);
+  vec2 below=q+refract(vec3(0,0,-1),n,.75).xy*.65+vec2(.16,.26);
+  float vein=cells(below*2.2).x;
+  float strata=.5+.5*cos(74.*below.y+7.*fbm(below*3.));
+  vec3 c=mix(vec3(.007,.078,.21),vec3(.27,.81,.92),clamp(frost+.68*ice.z-.54,0.,1.));
+  c*=.58+.52*max(0.,dot(n,normalize(vec3(-.52,.67,.6))));
+  c+=vec3(.29,.65,.76)*(.5*exp(-27.*vein)+.12*strata);
+  c*=.22+.78*smoothstep(-.035,.018,split);
+  c+=vec3(.67,.91,1.)*(.74*exp(-78.*abs(split))+.26*pow(frost,3.));
+  c+=.37*pow(max(0.,dot(n,normalize(vec3(-.14,.16,1.)))),38.);
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>

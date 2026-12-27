@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vortex · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Vortex. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Vortex requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float noise(vec2 p){
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+             mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+}
+float fbm(vec2 p){
+  float v=0.,a=.52;
+  for(int i=0;i<5;i++){
+    v+=a*noise(p);
+    p=mat2(1.64,1.23,-1.23,1.64)*p+3.7;
+    a*=.5;
+  }
+  return v;
+}
+vec3 normalAt(float h,float pixel){
+  return normalize(vec3(-dFdx(h),-dFdy(h),pixel));
+}
+void main(){
+  float pixel=4.9/min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
+  float t=time*.135;
+  p-=vec2(.22*sin(.6*t),.17*cos(.84*t));
+  p.y*=1.19;
+  float r=length(p);
+  vec2 q=rotate(3.1*log(.27+r)+t+.24*sin(t+r*1.2))*p;
+  float swell=fbm(q*1.7+vec2(.23*t,0));
+  q+=.17*vec2(swell,fbm(q*2.-.1*t));
+  float current=fbm(4.*q);
+  float froth=fbm(q*15.+current*1.6);
+  float ridge=current+.48*(froth-.5)+.46*(swell-.5);
+  float funnel=smoothstep(.29,1.8,r+.19*swell);
+  float h=.44*funnel+.056*current+.008*froth;
+  vec3 n=normalAt(h,pixel);
+  vec3 ray=reflect(vec3(0,0,-1),n);
+  float sky=pow(max(0.,dot(ray,normalize(vec3(-.37,.65,.64)))),8.);
+  float foam=smoothstep(.59,.88,ridge);
+  vec3 c=mix(vec3(.004,.031,.092),vec3(.026,.46,.51),swell*current*1.6);
+  c+=vec3(.42,.77,.86)*sky*.53+vec3(.73,.94,.96)*foam;
+  c*=.12+.88*funnel;
+  c+=vec3(.17,.72,.75)*foam*exp(-2.*r);
+  // Advect flecks inward, increasing angular speed near the centre.
+  for(int i=0;i<36;i++){
+    float seed=hash(vec2(i,7));
+    float radius=4.6*fract(seed-.009*time);
+    float angle=seed*179.+3.9*log(radius+.22);
+    vec2 delta=rotate(-angle)*p-vec2(radius,0);
+    float fleck=length(delta*vec2(1.,.44));
+    c+=vec3(.72,.91,1.)*exp(-fleck*72.)*smoothstep(.2,.69,radius);
+  }
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>

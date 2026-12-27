@@ -128,7 +128,8 @@ const collections=[
   {label:'Living fields',type:'Living field',names:['Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']},
   {label:'Atmospheres',type:'Atmosphere',names:['Aurora','Nebula','Caustics','Incense','Eclipse']},
   {label:'Impossible architecture',type:'Architecture',names:['Cathedral','Vault','Escher','Orrery','Infinity']},
-  {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph','Moiré','Chladni','Phyllotaxis','Pendulum']}
+  {label:'Mathematical hypnosis',type:'Mathematics',names:['Harmonograph','Moiré','Chladni','Phyllotaxis','Pendulum']},
+  {label:'Elemental',type:'Element',names:['Magma','Mercury','Glacier','Ember','Vortex','Plasma']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o').replace('é','e')
@@ -158,7 +159,13 @@ const features=[
  ['Moiré','Two sets of ripples meet in shifting bands of violet and teal.'],
  ['Chladni','Golden grains gather along the still lines of a vibrating plate.'],
  ['Phyllotaxis','A spiral of petals unfolds from the centre, one golden angle at a time.'],
- ['Pendulum','Twenty-nine pendulums swing apart and fall back into step.']
+ ['Pendulum','Twenty-nine pendulums swing apart and fall back into step.'],
+ ['Magma','Molten rock wells up through a shifting crust.'],
+ ['Mercury','Silver droplets merge and divide in a pool of liquid metal.'],
+ ['Glacier','Light filters through layers of slowly folding ice.'],
+ ['Ember','Sparks rise from coals that brighten and fade.'],
+ ['Vortex','Foam spirals into the dark centre of a whirlpool.'],
+ ['Plasma','Violet tendrils split and rejoin in drifting arcs.']
 ]
 let current=0
 function feature(index){

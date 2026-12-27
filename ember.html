@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ember · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Ember. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Ember requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+void main(){
+  gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform vec2 resolution,view;
+out vec4 color;
+float hash(vec2 p){
+  vec3 q=fract(p.xyx*vec3(.1031,.103,.0973));
+  q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float noise(vec2 p){
+  vec2 i=floor(p),u=fract(p);
+  u=u*u*(3.-2.*u);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+             mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+}
+float fbm(vec2 p){
+  float v=0.,a=.52;
+  for(int i=0;i<5;i++){
+    v+=a*noise(p);
+    p=mat2(1.64,1.23,-1.23,1.64)*p+3.7;
+    a*=.5;
+  }
+  return v;
+}
+vec3 cells(vec2 p){
+  vec2 f=fract(p);
+  float first=8.,second=8.,id=0.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+    vec2 g=vec2(i,j),k=floor(p)+g;
+    float seed=hash(k);
+    vec2 d=g+.13+.74*vec2(seed,hash(k+17.1))-f;
+    float r=dot(d,d);
+    if(r<first){second=first;first=r;id=seed;}
+    else second=min(second,r);
+  }
+  return vec3(sqrt(second)-sqrt(first),sqrt(first),id);
+}
+vec3 normalAt(float h,float pixel){
+  return normalize(vec3(-dFdx(h),-dFdy(h),pixel));
+}
+float sparks(vec2 p,float t){
+  p.y-=t;
+  p.x+=.16*sin(3.*p.y+t*1.6);
+  vec2 id=floor(p);
+  vec2 d=fract(p)-.2-.6*vec2(hash(id),hash(id+19.));
+  d.x+=.09*sin(7.*hash(id)+2.*t);
+  float flicker=.5+.5*sin(hash(id+3.)*27.+t*2.);
+  return pow(flicker,5.)*(exp(-length(d)*25.)+exp(-length(d*vec2(105.,36.))));
+}
+void main(){
+  float pixel=4.9/min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)*pixel+view;
+  float t=time*.22;
+  vec2 q=p*(1.05+.09*cos(.43*t))+vec2(.21*sin(.64*t),-.19*t);
+  q.y*=1.24;
+  float ash=fbm(q*4.);
+  vec3 coal=cells(q+ash*.19);
+  float breath=.5+.5*sin(t*1.8+q.x*1.1+q.y*.6+coal.z*3.);
+  float edge=1.-smoothstep(.01,.27,coal.x);
+  float heat=(.14+.86*breath)*(.1+.9*edge);
+  float pore=fbm(q*8.+ash*.7);
+  float burn=smoothstep(.48,.91,pore+heat*.48-.22*ash);
+  vec3 n=normalAt(.12*ash+.26*sqrt(coal.x)+.05*pore,pixel);
+  float rim=pow(max(0.,dot(n,normalize(vec3(-.6,.62,.5)))),6.);
+  vec3 c=vec3(.18,.13,.11)*ash*(.45+rim);
+  c+=vec3(1.,.14,.015)*(heat*.46+burn*1.24)*(.4+ash);
+  c+=vec3(1.,.65,.18)*burn*burn*breath;
+  c*=smoothstep(.0,.13,coal.x)*.95+.05;
+  float smoke=fbm(p*1.24+vec2(.12*t,-t));
+  c+=vec3(.18,.046,.022)*smoke*smoke;
+  c+=vec3(3.,1.6,.43)*(sparks(p*.84,t*1.67)+sparks(p*1.4+5.,t*1.2));
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*4.9/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>
