@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aurora · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Aurora. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Aurora requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+uniform bool sky;
+out vec4 ribbon;
+void main(){
+  if(sky){
+    gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
+    return;
+  }
+  float layer=float(gl_InstanceID/9);
+  float slice=float(gl_InstanceID%9)-4.;
+  float s=float(gl_VertexID/2)/1024.*28.-14.+floor(view.x);
+  float h=float(gl_VertexID%2)*5.6-.72;
+  float t=time*.085;
+  float a=s*1.33+layer*3.7+t;
+  float fold=a+.62*sin(1.61*s-t*.67+layer)+.29*cos(3.57*s+t);
+  float x=s+.57*sin(fold)+.12*sin(2.6*a-t);
+  float z=3.15+layer*1.59+.83*cos(fold)+.58*sin(.8*s-.63*t+layer)+.032*slice;
+  float y=-.88+.37*layer+.49*sin(.9*s+t*.77+layer*3.)+.19*cos(fold);
+  y+=.078*sin(4.1*s+layer+t)+.009*slice;
+  x+=h*(.052*cos(.66*s+t)+.019*sin(fold))+.015*slice;
+  vec2 camera=view+vec2(.56*sin(.5*t),.17*cos(.67*t));
+  vec2 p=vec2(x,y+h)-camera;
+  p.y+=.095*p.x*sin(t*.36+.5);
+  gl_Position=vec4(p*max(.78*resolution.y,min(resolution.x,resolution.y))*1.23/resolution,0.,z);
+  ribbon=vec4(s,h,layer,slice);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform vec2 resolution,view;
+uniform float time;
+uniform bool sky;
+in vec4 ribbon;
+out vec4 color;
+vec3 hash(vec2 id){
+  vec3 p=fract(id.xyx*vec3(.1031,.103,.0973));
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.xxy+p.yzz)*p.zyx);
+}
+float stars(vec2 p){
+  vec3 seed=hash(floor(p));
+  vec2 d=fract(p)-.15-.7*seed.xy;
+  return pow(seed.z,7.)*exp(-dot(d,d)*298.);
+}
+void main(){
+  float t=time*.085;
+  if(sky){
+    vec2 uv=(gl_FragCoord.xy-.5*resolution)/max(.78*resolution.y,min(resolution.x,resolution.y))+view*.05;
+    float dust=stars(uv*31.)+.38*stars(uv*61.);
+    vec3 c=vec3(.005,.012,.045)+vec3(.055,.044,.113)*exp(-4.*dot(uv,uv));
+    color=vec4(c+dust*vec3(.42,.58,.78),1.);
+    return;
+  }
+  float s=ribbon.x,h=ribbon.y,layer=ribbon.z;
+  float angle=1.37*s+.82*t+layer*3.2;
+  float ray=s+.026*sin(9.*s+t)+.019*cos(15.*s-t*1.7);
+  float threads=.79+.12*cos(56.*ray+t)+.08*sin(137.*ray-2.*t)+.05*cos(293.*ray+t);
+  float height=1.46+.42*sin(angle)+.14*cos(5.*s-t);
+  float v=h/height;
+  float body=smoothstep(-.09,.13,v)*exp(-1.72*max(v,0.));
+  float edge=exp(-abs(v)*10.);
+  float glow=exp(-abs(v)*3.);
+  vec3 mint=mix(vec3(.045,1.,.52),vec3(.09,.58,.99),.5+.5*sin(angle*.63));
+  vec3 tint=mix(mint,vec3(.65,.19,.94),smoothstep(.04,.93,v));
+  float power=(.69+.24*cos(angle)+.1*sin(4.7*s-t))*(1.-.18*layer);
+  float weight=exp(-ribbon.w*ribbon.w*.14)*.35;
+  vec3 light=tint*(body*threads+.45*edge+.19*glow);
+  color=vec4(light*power*weight*smoothstep(-.72,-.24,h)*(1.-smoothstep(3.,4.88,h)),1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function draw(){
+  gl.uniform1f(uniform('time'),time)
+  gl.uniform2f(uniform('view'),panX,panY)
+  gl.uniform2f(uniform('resolution'),canvas.width,canvas.height)
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.uniform1i(uniform('sky'),1)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.uniform1i(uniform('sky'),0)
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR)
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2050,27)
+  gl.disable(gl.BLEND)
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*4.9/Math.min(innerWidth,innerHeight)
+  panY=Math.max(-.9,Math.min(.9,panY+e.movementY*4.9/Math.min(innerWidth,innerHeight)))
+  if(!playing)draw()
+}
+</script>
+</html>

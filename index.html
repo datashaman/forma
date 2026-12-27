@@ -36,7 +36,7 @@ h1{font:normal clamp(65px,6.1vw,100px)/1.14 Georgia,serif;letter-spacing:-.055em
 .switch button:hover,dialog button:hover{background:#393641}
 .toolbar{margin:42px 0 22px;gap:14px;flex-wrap:wrap}
 h2{font-size:25px;font-weight:500;letter-spacing:-.85px}
-.filters{gap:4px}
+.filters{gap:4px;flex-wrap:wrap}
 .filters button{border-radius:30px;padding:9px 15px;font-size:14px;gap:7px;color:#a8a7b2;white-space:nowrap}
 .filters button[aria-pressed=true]{color:white;background:#29282f}
 .filters button:hover{color:white}
@@ -79,6 +79,7 @@ dialog p{color:#c2beca;font-size:14px}
  .play{margin-top:15px;padding:11px 17px}
  h2{font-size:22px}
 }
+@media(max-width:460px){.filters{display:grid;grid-template-columns:1fr 1fr}.filters button{justify-content:space-between}}
 @media(max-width:365px){.filters button{padding:9px 7px}.feature{padding:16px}.switch{bottom:16px;right:12px}.caption{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.thumb img{transition:none}.card:hover img,.card:focus-visible img{transform:none}}
 </style>
@@ -104,9 +105,6 @@ dialog p{color:#c2beca;font-size:14px}
  <section aria-labelledby="library">
   <div class="toolbar"><h2 id="library">Scene library</h2>
    <div class="filters" role="group" aria-label="Filter scenes">
-    <button aria-pressed="true">All <small>16</small></button>
-    <button aria-pressed="false">Specimens <small>9</small></button>
-    <button aria-pressed="false">Living fields <small>7</small></button>
    </div>
   </div>
   <div id="grid"></div>
@@ -115,7 +113,7 @@ dialog p{color:#c2beca;font-size:14px}
 <dialog aria-labelledby="shortcuts">
  <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
  <h2 id="shortcuts">Scene controls</h2>
- <dl><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate a specimen, pan across a field or look around in Abyss</dd></dl>
+ <dl><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate a specimen, pan across a field or atmosphere, or look around in Abyss</dd></dl>
  <p>Use your browser’s Back button to return to the library. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
 <script>
@@ -124,31 +122,35 @@ for(let i=0;i<12;i++){
   find('#mark').insertAdjacentHTML('beforeend','<ellipse rx="8" ry="13" cy="-7" transform="rotate('+i*30+')"/>')
 }
 find('#help').onclick=()=>find('dialog').showModal()
-const names=['Nautilus','Medusa','Crinoid','Gorgonia','Volvox','Möbius','Mycelium','Chrysalis','Ferro','Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']
-const scenes=names.map((name,i)=>{
+const collections=[
+  {label:'Specimens',type:'Specimen',names:['Nautilus','Medusa','Crinoid','Gorgonia','Volvox','Möbius','Mycelium','Chrysalis','Ferro']},
+  {label:'Living fields',type:'Living field',names:['Pelagos','Cytoplasm','Cortex','Dunes','Abyss','Loom','Chromatophore']},
+  {label:'Atmospheres',type:'Atmosphere',names:['Aurora']}
+]
+const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o')
-  const type=i<9?'Specimen':'Living field'
   const link=document.createElement('a')
   link.className='card'
   link.href=file+'.html'
   link.innerHTML='<div class="thumb"><img alt="" src="previews/'+file+'.webp"></div><div class="caption">'+name+'<small>'+type+'</small></div>'
   find('#grid').append(link)
-  return {name,file,type,link}
-})
+  return {name,file,type,link,number:i+1}
+}))
 const features=[
- [0,'Five pearlescent arms curl and unfold in slow waves.'],
- [14,'Threads of light weave together and drift apart.'],
- [12,'Copper and silver grains sweep over shifting ridges.'],
- [10,'Luminous cells divide, reconnect and exchange light.']
+ ['Nautilus','Five pearlescent arms curl and unfold in slow waves.'],
+ ['Loom','Threads of light weave together and drift apart.'],
+ ['Dunes','Copper and silver grains sweep over shifting ridges.'],
+ ['Cytoplasm','Luminous cells divide, reconnect and exchange light.'],
+ ['Aurora','Curtains of light fold through a quiet star field.']
 ]
 let current=0
 function feature(index){
   current=(index+features.length)%features.length
-  const [id,description]=features[current]
-  const scene=scenes[id]
+  const [name,description]=features[current]
+  const scene=scenes.find(item=>item.name===name)
   find('#art').src='previews/'+scene.file+'.webp'
   find('#art').dataset.name=scene.file
-  find('#category').textContent=scene.type+' '+String(id<9?id+1:id-8).padStart(3,'0')
+  find('#category').textContent=scene.type+' '+String(scene.number).padStart(3,'0')
   find('#title').textContent=scene.name
   find('#summary').textContent=description
   find('#play').href=scene.link.href
@@ -160,11 +162,15 @@ document.querySelectorAll('.switch button').forEach((button,i)=>{
     history.replaceState({...history.state,feature:current},'')
   }
 })
-const filters=document.querySelectorAll('.filters button')
+const filters=[{label:'All',names:scenes},...collections].map(({label,names})=>{
+  const button=document.createElement('button')
+  button.innerHTML=label+' <small>'+names.length+'</small>'
+  find('.filters').append(button)
+  return button
+})
 function filter(i){
-    const button=filters[i]
-    filters.forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
-    scenes.forEach(({link,type})=>link.hidden=i!==0 && type!==(i===1?'Specimen':'Living field'))
+  filters.forEach((button,index)=>button.setAttribute('aria-pressed',String(index===i)))
+  scenes.forEach(({link,type})=>link.hidden=i!==0 && type!==collections[i-1].type)
 }
 filter(history.state?.filter??0)
 filters.forEach((button,i)=>{
