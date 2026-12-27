@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Velvet · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Velvet. Touch to ruffle the pile. Space to pause or resume, F for fullscreen. Drag to brush the fibres."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+uniform sampler2D nap;
+void main(){
+  float size=min(resolution.x,resolution.y),t=time*.21;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/size;
+  vec3 trace=texture(nap,gl_FragCoord.xy/resolution).rgb;
+  vec2 brush=2.*trace.rg-trace.b;
+  float a=sin(4.3*p.x+t)+.75*sin(7.*p.y-2.*p.x+t*.6)+.33*cos(12.*p.x+4.*p.y-t);
+  float force=contact();
+  vec2 axis=mix(vec2(sin(a),cos(a))*(1.-trace.b)+brush,vec2(cos(3.*a),sin(3.*a)),min(1.,force));
+  float napLight=.5+.5*dot(axis,vec2(-.79,.61));
+  float fibre=0.;
+  for(int i=0;i<9;i++){
+    vec2 q=gl_FragCoord.xy-axis*float(i);
+    vec2 f=fract(q),id=floor(q);
+    fibre+=mix(mix(hash(id),hash(id+vec2(1,0)),f.x),
+               mix(hash(id+vec2(0,1)),hash(id+1.),f.x),f.y)*.135;
+  }
+  float shine=pow(max(0.,napLight),3.);
+  vec3 c=mix(vec3(.064,.004,.047),vec3(.69,.044,.173),napLight);
+  c+=vec3(.47,.26,.23)*shine;
+  c*=.28+fibre+.18*hash(gl_FragCoord.xy);
+  color=vec4(c,1.);
+}
+</script>
+<script>
+window.buildScene=function(){
+  const nap=document.createElement('canvas')
+  const ctx=nap.getContext('2d',{alpha:false})
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
+  let last,dirty=true,brushed=false
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.isPrimary)last=[e.clientX,e.clientY]
+  })
+  canvas.onpointermove=e=>{
+    if(!last||!e.isPrimary||!canvas.hasPointerCapture(e.pointerId)||!playing||reduced.matches)return
+    const [x,y]=last,dx=e.clientX-x,dy=e.clientY-y
+    const length=Math.hypot(dx,dy)
+    if(length<1)return
+    const radius=.097*Math.min(nap.width,nap.height)
+    // Red and green encode the stroke direction, blue its coverage.
+    const rgb=[Math.round(127.5*(1+dx/length)),Math.round(127.5*(1-dy/length)),255]
+    const count=Math.ceil(length*nap.width/innerWidth/(radius*.23))
+    for(let i=0;i<=count;i++){
+      const u=(x+dx*i/count)*nap.width/innerWidth,v=(y+dy*i/count)*nap.height/innerHeight
+      const g=ctx.createRadialGradient(u,v,0,u,v,radius)
+      g.addColorStop(0,'rgb('+rgb+')')
+      g.addColorStop(1,'rgba('+rgb+',0)')
+      ctx.fillStyle=g
+      ctx.fillRect(u-radius,v-radius,2*radius,2*radius)
+    }
+    last=[e.clientX,e.clientY]
+    dirty=brushed=true
+  }
+  return ()=>{
+    const w=Math.ceil(canvas.width/3),h=Math.ceil(canvas.height/3)
+    if(nap.width!==w||nap.height!==h||(brushed&&reduced.matches)){
+      nap.width=w
+      nap.height=h
+      last=null
+      brushed=false
+      dirty=true
+    }
+    if(dirty){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,nap)
+      dirty=false
+    }
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

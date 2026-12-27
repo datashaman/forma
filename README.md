@@ -1,6 +1,6 @@
 # Forma
 
-Forma is a collection of 61 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse. Impossible Architecture takes you beneath branching ivory arches in Cathedral and through a succession of mechanical irises in Vault. Gravity turns sideways in Escher, seven luminous planets orbit in Orrery, and each room in Infinity opens onto a smaller copy of itself. Mathematical Hypnosis explores pendulum drawings in Harmonograph, interference in Moiré, standing waves in Chladni, golden-angle spirals in Phyllotaxis and synchronized motion in Pendulum. Elemental fills the frame with molten rock in Magma, liquid metal in Mercury, shifting ice in Glacier, glowing coals in Ember, a whirlpool in Vortex and electrical arcs in Plasma.
+Forma is a collection of 67 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse. Impossible Architecture takes you beneath branching ivory arches in Cathedral and through a succession of mechanical irises in Vault. Gravity turns sideways in Escher, seven luminous planets orbit in Orrery, and each room in Infinity opens onto a smaller copy of itself. Mathematical Hypnosis explores pendulum drawings in Harmonograph, interference in Moiré, standing waves in Chladni, golden-angle spirals in Phyllotaxis and synchronized motion in Pendulum. Elemental fills the frame with molten rock in Magma, liquid metal in Mercury, shifting ice in Glacier, glowing coals in Ember, a whirlpool in Vortex and electrical arcs in Plasma.
 
 **Worlds within worlds** adds six journeys through nested spaces. Pass through translucent membranes in Aperture, drift between corals in Reef, follow nerve impulses in Synapse, explore a crystal cavern in Geode, dive through nested flowers in Bloom and travel between cells and galaxies in Continuum.
 
@@ -10,11 +10,13 @@ Forma is a collection of 61 real-time WebGL 2 animations. Nine specimens let you
 
 **Impossible landscapes** takes you past stone pillars in Monolith, floating islands in Archipelago, a moonlit metallic ocean in Tidal and opposing mountain ranges in Inversion. Drift among glowing flowers in Garden or follow a river overhead in Horizon.
 
+**Living textiles** brings the collection to a close. Lift the sheets in Silk, brush the fibres in Velvet, unravel rosettes in Lace, close a seam in Suture, part feathers in Plume and press against the hidden forms in Shroud. Velvet remembers the direction of your strokes until the canvas is resized or the scene is reloaded.
+
 ![Nautilus, an iridescent spiral with five ribbed arms](previews/nautilus.webp)
 
 ## Explore the collection
 
-Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light and Impossible landscapes scenes share `journey.js`. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
+Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light, Impossible landscapes and Living textiles scenes share `journey.js`. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
 
 ## Controls
 
@@ -24,7 +26,7 @@ Download and extract the repository or clone it with Git. Open `index.html` in a
 | Space | Pause or resume |
 | F | Toggle fullscreen |
 | B | Toggle the background in supported scenes |
-| Drag | Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw in Mimic and Afterglow, or pan across other scenes |
+| Drag | Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw in Mimic and Afterglow, brush Velvet, or pan across other scenes |
 | Browser Back | Return to the gallery after opening a scene |
 
 If your system prefers reduced motion, animations start paused. Press Space to play.

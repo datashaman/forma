@@ -114,7 +114,7 @@ dialog p{color:#c2beca;font-size:14px}
 <dialog aria-labelledby="shortcuts">
  <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
  <h2 id="shortcuts">Scene controls</h2>
- <dl><dt>Touch</dt><dd>Tap or hold to interact with a playing scene. Try drawing arcs together in Plasma or scattering grains in Chladni. Off with reduced motion.</dd><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw in Mimic and Afterglow, or pan across other scenes</dd></dl>
+ <dl><dt>Touch</dt><dd>Tap or hold to interact with a playing scene. Try drawing arcs together in Plasma or scattering grains in Chladni. Off with reduced motion.</dd><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw in Mimic and Afterglow, brush Velvet, or pan across other scenes</dd></dl>
  <p>Use your browser’s Back button to return to the library. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
 <script>
@@ -133,7 +133,8 @@ const collections=[
   {label:'Worlds within worlds',type:'Journey',names:['Aperture','Reef','Synapse','Geode','Bloom','Continuum']},
   {label:'Alien intelligence',type:'Intelligence',names:['Iris','Murmuration','Colony','Mimic','Oracle','Hive']},
   {label:'Liquid light',type:'Optics',names:['Opal','Prism','Bismuth','Film','Lenticular','Afterglow']},
-  {label:'Impossible landscapes',type:'Landscape',names:['Monolith','Archipelago','Tidal','Inversion','Garden','Horizon']}
+  {label:'Impossible landscapes',type:'Landscape',names:['Monolith','Archipelago','Tidal','Inversion','Garden','Horizon']},
+  {label:'Living textiles',type:'Textile',names:['Silk','Velvet','Lace','Suture','Plume','Shroud']}
 ]
 const scenes=collections.flatMap(({type,names})=>names.map((name,i)=>{
   const file=name.toLowerCase().replace('ö','o').replace('é','e')
@@ -193,7 +194,13 @@ const features=[
  ['Tidal','A silver ocean reaches up towards a low moon.'],
  ['Inversion','Fragments of rock drift between two opposing mountain ranges.'],
  ['Garden','A forest of luminous flowers opens in slow waves.'],
- ['Horizon','Follow a winding river as the valley curls overhead.']
+ ['Horizon','Follow a winding river as the valley curls overhead.'],
+ ['Silk','Translucent sheets catch the light as they billow and overlap.'],
+ ['Velvet','Brush the fibres in opposite directions to change their sheen.'],
+ ['Lace','Delicate rosettes unravel and weave themselves back together.'],
+ ['Suture','Glowing stitches draw a torn membrane together.'],
+ ['Plume','A wave passes through a fan of iridescent feathers.'],
+ ['Shroud','Hidden shapes press against a sheet of silver cloth.']
 ]
 let current=0
 function feature(index){

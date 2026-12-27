@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plume · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Plume. Touch to part the barbs. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  float size=min(resolution.x,resolution.y),t=time*.25;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/size+.29*tanh(view);
+  float brush=contact();
+  vec3 c=vec3(.007,.022,.043);
+  for(int i=0;i<11;i++){
+    float k=float(i)-5.;
+    float sway=.08*sin(t+k*.72);
+    vec2 q=rotate(k*.138+sway)*(p+vec2(0.,.84));
+    q.y-=.92+.09*cos(k*2.4)+.024*sin(t+k);
+    q.x+=.044*sin(3.*q.y+t+k*.68);
+    float width=.149*sqrt(max(0.,1.-pow(abs(q.y+.18)/.61,2.)));
+    float x=abs(q.x);
+    float u=q.y-.72*x-1.8*x*x;
+    float wave=sin(9.*u-2.7*t+k);
+    float bend=brush*smoothstep(.001,.15,x)*.09;
+    u+=x*.22*wave+bend;
+    float index=u*139.+.19*sin(48.*u+k);
+    float barb=fract(index);
+    float split=mix(hash(vec2(floor(index),k)),hash(vec2(floor(index)+1.,k)),smoothstep(.7,1.,barb));
+    float blur=smoothstep(.25,.83,fwidth(index));
+    float edge=width-x-.017*split-.026*brush;
+    if(edge<-.006||width<=0.)continue;
+    float fibre=.47+.53*pow(max(0.,sin(3.14159*barb)),.65);
+    fibre=mix(fibre,.8,blur);
+    float shine=.5+.5*cos(16.*x+wave+t+2.4*k+1.7*brush);
+    vec3 vane=mix(vec3(.018,.084,.195),vec3(.11,.85,.66),shine);
+    vane+=vec3(.45,.24,.018)*pow(shine,4.)+.14*vec3(.34,.28,.93)*wave;
+    float eye=length((q-vec2(0.,.244))*vec2(1.,.76));
+    vec3 ring=mix(vec3(.016,.046,.137),vec3(.012,.54,.94),smoothstep(.029,.045,eye));
+    ring=mix(ring,vec3(.99,.61,.15),smoothstep(.051,.067,eye));
+    vane=mix(ring,vane,smoothstep(.069,.096,eye));
+    float shaft=exp(-590.*x)*(1.-smoothstep(.02,.22,q.y));
+    vec3 feather=vane*fibre*(.53+.47*split)+vec3(.99,.81,.47)*shaft;
+    c=mix(c,feather,smoothstep(-.006,.005,edge)*smoothstep(0.,.017,width));
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

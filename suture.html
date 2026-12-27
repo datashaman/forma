@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suture · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Suture. Touch to draw the seam together. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  float t=time*.29;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+.32*tanh(view);
+  p=rotate(.39)*p;
+  float y=p.y-.117*sin(4.7*p.x+t)-.032*sin(13.*p.x-t*.58);
+  float x=p.x+.36*y;
+  float pull=0.;
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    vec2 needle=rotate(.39)*((tap.xy-.5*resolution)*touchScale+.32*tanh(view));
+    float dx=x-needle.x;
+    pull+=tap.z*exp(-21.*dx*dx);
+  }
+  float stitch=.5+.5*sin(5.2*x-t*1.6+.56*sin(11.*x+t));
+  float closed=smoothstep(.08,.89,stitch+.84*pull);
+  float gap=.005+.11*(1.-closed);
+  float v=fract(x*19.)-.5;
+  float lip=abs(y)-gap+.008*cos(6.283*v);
+  float fold=.012*sin(28.*p.y+sin(9.*p.x-t))+.013*cos(13.*x+9.*y+t);
+  float h=fold+.031*exp(-24.*abs(lip))-.013*exp(-105.*abs(lip-.028))*cos(6.283*v);
+  vec3 n=normalize(vec3(-dFdx(h),-dFdy(h),1./min(resolution.x,resolution.y)));
+  float light=.5+.5*dot(n,normalize(vec3(-.35,.76,.43)));
+  vec3 cloth=mix(vec3(.011,.025,.071),vec3(.03,.37,.42),light*light);
+  cloth*=.81+.15*hash(gl_FragCoord.xy)+.08*cos(540.*p.y);
+  vec3 c=mix(vec3(.006,.003,.029),cloth,smoothstep(-.003,.003,lip));
+  float thread=abs(v)/19.;
+  float span=1.-smoothstep(.025,.036,lip);
+  float sewn=smoothstep(.12,.49,stitch+pull);
+  float spark=exp(-22.*abs(stitch+pull-.41));
+  c+=vec3(1.,.38,.095)*(.53*exp(-65.*abs(lip))+.68*exp(-105.*thread)*span*sewn);
+  c+=vec3(1.,.84,.47)*span*sewn*exp(-360.*thread)*(1.+spark*3.);
+  c+=vec3(1.,.56,.22)*spark*exp(-15.*abs(y));
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

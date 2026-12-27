@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silk · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Silk. Touch to lift the folds. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+in vec3 normal;
+in vec2 cloth;
+flat in float layer;
+void main(){
+  vec3 n=normalize(normal);
+  float light=abs(dot(n,normalize(vec3(.48,.8,.42))));
+  float shine=pow(abs(dot(n,normalize(vec3(-.33,.58,.75)))),12.);
+  vec3 dye=.49+.43*cos(vec3(.31,2.13,4.21)+layer*1.26+cloth.y*1.4+time*.085);
+  float rim=pow(1.-abs(n.z),2.);
+  float hem=exp(-155.*min(cloth.y,1.-cloth.y));
+  vec3 c=dye*(.22+.95*light)+vec3(.92,.78,.72)*(.69*shine+.36*rim+.37*hem);
+  color=vec4(c,.49+.39*rim+.12*hem);
+}
+</script>
+<script>
+window.sceneVertex=`
+out vec3 normal;
+out vec2 cloth;
+flat out float layer;
+vec3 surface(float x,float v,float k){
+  float t=time*.24+k*2.1;
+  float y=(v-.5)*(.69+.17*sin(t))+.16*(k-1.5);
+  float wave=x*4.+v*2.6+t;
+  y+=.22*sin(wave)+.14*sin(2.6*x-t+.71*v);
+  float z=.21*cos(wave)+.064*sin(12.*x+5.*v-t)+.023*cos(x*22.-7.*v+t);
+  vec2 p=vec2(x,y)+vec2(.16*z,.39*z)-.26*tanh(view);
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    vec2 d=p-(tap.xy-.5*resolution)*touchScale;
+    float lift=tap.z*exp(-9.*dot(d,d))*(.14+.043*k);
+    z+=lift;
+    p.y+=lift*.73;
+  }
+  return vec3(p,z);
+}
+void main(){
+  // One strip per row, joined with degenerate triangles.
+  int column=clamp(gl_VertexID%388-1,0,385);
+  float u=float(column/2)/192.;
+  float v=float(gl_VertexID/388+column%2)/72.;
+  float k=float(gl_InstanceID);
+  float size=min(resolution.x,resolution.y);
+  float x=(u-.5)*(resolution.x/size+.97);
+  vec3 point=surface(x,v,k);
+  normal=normalize(cross(surface(x+.001,v,k)-point,surface(x,v+.001,k)-point));
+  cloth=vec2(x,v);
+  layer=k;
+  gl_Position=vec4(point.xy*2.*size/resolution,0.,1.);
+}`
+window.buildScene=function(){
+  gl.enable(gl.BLEND)
+  gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)
+  gl.clearColor(.009,.008,.037,1)
+  return ()=>{
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,388*72,4)
+  }
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

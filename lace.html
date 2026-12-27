@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lace · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Lace. Touch to unravel the threads. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+float thread(float d,float w){
+  float aa=clamp(fwidth(d)*.6,.002,.04);
+  w=max(w,.85*aa);
+  return 1.-smoothstep(w-aa,w+aa,abs(d));
+}
+void main(){
+  float t=time*.23;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+.28*tanh(view);
+  float pull=contact();
+  vec2 q=rotate(.27+.12*sin(t*.53))*p*3.1;
+  q+=.066*sin(q.yx*3.+t)+.31*pull*vec2(cos(t),sin(t));
+  float growth=.5+.5*sin(2.*q.x+q.y-t*1.7+sin(q.y*3.+t));
+  float woven=clamp(.18+1.04*growth-.89*pull,.0,1.);
+  vec3 c=vec3(.013,.023,.055)+vec3(.074,.11,.139)*growth;
+  for(int i=0;i<2;i++){
+    vec2 local=fract(q+.5*float(i))-.5;
+    float a=atan(local.y,local.x+.000001);
+    float r=length(local);
+    float petals=.5+.5*cos(8.*a+.32*sin(4.*a+t));
+    float rose=.168+(.101+.085*woven)*petals;
+    float twist=.004*sin(32.*a);
+    float lace=thread(r-rose+twist,.008)+thread(r-rose-.031-twist,.006);
+    lace+=thread(r-.144-.023*cos(16.*a+t),.008)+thread(r-.092,.009);
+    float spoke=.145*r*sin(8.*a+.2*sin(16.*a+t));
+    lace+=thread(spoke,.006)*smoothstep(.06,.12,r)*(1.-smoothstep(rose-.025,rose,r));
+    lace+=thread(r-.396-.042*cos(16.*a),.007)*smoothstep(.44,.8,woven);
+    float reveal=smoothstep(.05,.26,woven+.14*cos(8.*a)-.47*r);
+    vec3 silk=mix(vec3(.71,.44,.21),vec3(1.,.93,.74),.5+.5*sin(27.*r+8.*a+t));
+    c=mix(c,silk,clamp(lace,0.,1.)*reveal*smoothstep(.05,.075,r));
+  }
+  vec2 net=abs(fract(q*6.)-.5);
+  c+=vec3(.43,.31,.23)*thread(net.x-net.y,.049)*woven;
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>
