@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geode · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Geode. Touch to light the facets. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec2 path(float z){return .68*vec2(sin(.56*z),cos(.42*z));}
+float cavern(vec3 p){
+  vec2 q=rotate(.22*p.z+.09*sin(time*.32+p.z))* (p.xy-path(p.z));
+  vec3 v=vec3(q,p.z);
+  vec3 h=abs(fract(v*1.15)-.5);
+  vec3 k=abs(fract(v.zxy*.79+v.yzx*.48)-.5);
+  return 1.48-length(q)-.67*max(h.x,max(h.y,h.z))-.51*max(k.x,max(k.y,k.z));
+}
+void main(){
+  float t=time*.33;
+  vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y);
+  vec3 ro=vec3(path(t),t);
+  vec3 ray=normalize(vec3(uv+steer()+.22*(path(t+3.)-ro.xy),.74));
+  float d=0.;
+  vec3 p;
+  for(int i=0;i<65;i++){
+    p=ro+ray*d;
+    float s=cavern(p);
+    if(s<.0015||d>14.)break;
+    d+=.53*s;
+  }
+  vec2 e=vec2(clamp(3.*d/min(resolution.x,resolution.y),.009,.04),0);
+  vec3 n=normalize(vec3(cavern(p+e.xyy)-cavern(p-e.xyy),cavern(p+e.yxy)-cavern(p-e.yxy),cavern(p+e.yyx)-cavern(p-e.yyx)));
+  vec3 ref=reflect(ray,n);
+  float band=.5+.5*cos(p.z*3.+p.x*4.+2.*sin(p.y*3.));
+  float face=abs(dot(n,ray));
+  float shine=pow(max(0.,dot(ref,normalize(vec3(.2,.7,-.6)))),12.);
+  vec3 c=mix(vec3(.118,.046,.25),vec3(.11,.64,.82),band);
+  c*=.16+.78*face+.36*ref.y;
+  c+=vec3(.67,.85,1.)*(shine+.36*pow(1.-min(face,1.),4.));
+  c+=vec3(.46,.24,.79)*pow(.5+.5*sin(4.*ref.z+p.z),3.)*(.31+contact());
+  c+=contact()*vec3(.39,.69,.72)*face;
+  color=vec4(mix(c,vec3(.02,.008,.065),smoothstep(3.,12.,d)),1.);
+}
+</script>
+<script src="journey.js"></script>
+<script src="touch.js?v=3"></script>
+</html>

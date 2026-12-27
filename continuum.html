@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Continuum · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Continuum. Touch to stir the stardust. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float dust(vec2 p){
+  float f=0.;
+  for(int i=0;i<5;i++){
+    f+=exp2(-float(i))*noise(p);
+    p=rotate(.73)*p*2.1;
+  }
+  return f;
+}
+void main(){
+  float t=time*.086;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+steer();
+  p+=.073*vec2(sin(t*2.),cos(t*2.3));
+  vec3 c=vec3(.009,.012,.054);
+  float force=contact();
+  for(int i=-1;i<=2;i++){
+    float id=floor(t)+float(i),z=id+1.-t;
+    vec2 q=rotate(id*2.4+t*.44+force*.49)*p*exp2(3.9*z-2.);
+    float r=length(q);
+    float fade=smoothstep(-1.,0.,z)*(1.-smoothstep(2.,3.,z));
+    if(r>2.2)continue;
+    float cell=mod(id,2.);
+    vec2 arm=rotate(3.9*log(.12+r))*q;
+    float f=dust(arm*4.+id);
+    float shell=abs(r-.57-.12*(dust(q*3.+id+t*.24)-1.));
+    float haze=exp(-3.7*r)*pow(f,3.)*(.34+.95*exp(-5.*abs(arm.y)));
+    vec3 galaxy=mix(vec3(.18,.29,.97),vec3(1.,.45,.14),smoothstep(.7,1.6,f))*haze;
+    galaxy+=vec3(.98,.79,.56)*exp(-16.*r);
+    vec3 micro=vec3(.08,.67,.58)*(.53*exp(-9.*shell)+.83*exp(-96.*shell)+.32*exp(-3.*r))*f;
+    micro+=vec3(.43,.97,.88)*exp(-48.*abs(r-.115))*f;
+    vec2 grid=arm*26.;
+    vec2 seed=floor(grid);
+    float h=hash(seed);
+    float d=length(fract(grid)-.2-.6*vec2(h,hash(seed+6.)));
+    float star=exp(-32.*d)+.21*exp(-6.*d);
+    float spore=.3*exp(-34.*abs(d-.13))+.24*exp(-9.*d);
+    vec3 layer=mix(galaxy,micro,cell)+vec3(.77,.93,1.)*mix(star,spore,cell)*(1.-smoothstep(.15,.2,d))*pow(h,5.)*(1.-smoothstep(1.,2.,z))*(1.+force*3.)*f;
+    c+=layer*fade*(1.-smoothstep(.72,2.2,r))*smoothstep(.006,.052,r);
+  }
+  color=vec4(1.-exp(-1.52*c),1.);
+}
+</script>
+<script src="journey.js"></script>
+<script src="touch.js?v=3"></script>
+</html>

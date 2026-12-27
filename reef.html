@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reef · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-reef aria-label="Reef. Touch to wake the polyps. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+in vec3 N;
+in float depth,phase,hue,bud;
+void main(){
+  vec2 uv=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+steer()+.09*vec2(sin(time*.18),cos(time*.24));
+  float shaft=.5+.5*sin(17.*uv.x+4.*uv.y+time*.31+sin(24.*uv.x+time*.28));
+  vec3 water=vec3(.013,.095,.15)+vec3(.034,.32,.34)*smoothstep(-.45,.8,uv.y)*(.68+.32*shaft);
+  float bed=2.66/max(length(uv),.001);
+  if(depth>=bed||depth>=19.){
+    vec3 q=vec3(normalize(uv+.00001)*3.17,bed+.36*time);
+    float grain=sin(12.*q.z+4.*sin(q.y*6.))+sin(q.x*17.+q.z*8.);
+    vec3 rock=vec3(.018,.14,.145)*(.69+.18*grain+.33*sin(q.z*2.+q.x));
+    color=vec4(mix(rock,water,smoothstep(2.,12.,bed)),1.);
+    return;
+  }
+  vec3 n=normalize(N);
+  float light=.52+.48*dot(n,normalize(vec3(-.3,.8,-.48)));
+  float wave=.5+.5*sin(phase*7.+hue*16.-time*1.2);
+  vec3 base=mix(vec3(.91,.16,.12),vec3(.98,.63,.22),hue);
+  if(hue<.4)base=mix(vec3(.05,.56,.58),vec3(.51,.84,.64),hue*2.);
+  vec3 c=base*(.24+.79*light)*(.76+.24*wave);
+  c+=vec3(.94,.76,.49)*pow(light,14.)*.54;
+  c+=vec3(.49,.88,.77)*(bud*(.22+.38*wave)+contact()*(bud+.32*light));
+  color=vec4(mix(water,c,exp(-.14*depth)*(1.-smoothstep(13.,17.,depth))),1.);
+}
+</script>
+<script src="branches.js"></script>
+<script src="journey.js"></script>
+<script src="touch.js?v=3"></script>
+</html>

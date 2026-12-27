@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aperture · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Aperture. Touch to part the membrane. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  float size=min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/size;
+  float t=time*.18,press=contact();
+  vec2 eye=steer()+.08*vec2(sin(t),cos(t*.71));
+  vec3 c=vec3(.99,.65,.36);
+  for(int i=11;i>=0;i--){
+    float id=floor(t)+float(i),z=id+1.-t;
+    vec2 q=(p+eye)*z-.24*vec2(sin(id*1.1),cos(id*.81));
+    float a=atan(q.y,q.x+.000001)+id*2.4+.24*sin(t+id);
+    float r=length(q);
+    float fold=sin(5.*a+sin(3.*a+id)+.6*sin(t*1.9+id));
+    float d=r-.63-.09*fold-.045*cos(8.*a-id)-.12*sin(t*2.3-id)-.26*press;
+    float w=a+.036*sin(8.*a+6.*d)+.17*d;
+    float ribs=.5+.5*sin(41.*w+2.*sin(13.*w-id));
+    float vein=pow(.5+.5*cos(19.*w+sin(40.*w+3.*d)),12.);
+    float edge=exp(-12.*abs(d));
+    float sun=.5+.5*cos(a-id*2.4-2.2);
+    vec3 skin=mix(vec3(.135,.014,.059),vec3(.93,.29,.19),.38+.32*fold+.22*sun);
+    skin*=.64+.4*ribs+.12*sin(149.*w)-.25*vein;
+    skin+=vec3(1.,.55,.28)*edge*(.5+.45*sun);
+    skin+=vec3(1.,.89,.73)*exp(-150.*abs(d-.028))*(.22+sun*ribs);
+    skin+=vec3(.24,.06,.15)*pow(ribs,6.)*sun;
+    skin*=.38+.62*exp(-2.*abs(d));
+    float opacity=smoothstep(-z/size,z/size,d)*smoothstep(.05,.65,z)*(1.-smoothstep(9.,12.,z));
+    c=mix(c,skin,.95*opacity);
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js"></script>
+<script src="touch.js?v=3"></script>
+</html>

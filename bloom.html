@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bloom · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Bloom. Touch to unfurl the petals. Space to pause or resume, F for fullscreen. Drag to steer."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  float size=min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/size+steer();
+  float t=time*.235,press=contact();
+  p+=.054*vec2(sin(t*.61),cos(t*.82));
+  vec3 c=vec3(.09,.008,.064);
+  for(int i=0;i<=14;i++){
+    float id=floor(t)+float(i),z=id+1.-t;
+    float scale=exp2(.54*z-1.1);
+    vec2 q=rotate(id*2.39996+.23*sin(t*.82+id))*p*scale;
+    float n=6.+floor(4.*hash(vec2(id,9)));
+    float a=atan(q.y,q.x+.000001),r=length(q);
+    float u=abs(sin(.5*n*(a+.29*r+.12*sin(id+t))));
+    float v=r*(1.-.14*press)+.39*u*u+.052*sin(3.*a+t+id);
+    float d=1.-v;
+    float vein=.5+.5*cos(44.*u+3.*sin(8.*u+v)+6.*r);
+    float light=.5+.5*sin(a-id*2.39996+1.7);
+    vec3 base=mix(vec3(.21,.045,.42),vec3(.84,.09,.31),.5+.5*sin(id*.72));
+    vec3 petal=mix(base,vec3(1.,.68,.47),pow(clamp(v,0.,1.),3.)*.85);
+    petal*=.46+.44*light+.15*vein+.18*cos(9.*u);
+    petal+=vec3(1.,.75,.53)*(.46*exp(-55.*abs(d))+.25*exp(-32.*abs(u)));
+    petal*=smoothstep(.14,.85,r);
+    petal+=vec3(1.,.46,.07)*exp(-23.*abs(r-.28))*(.45+.55*pow(.5+.5*cos(17.*a+id),5.));
+    float aa=scale*2./size;
+    float mask=smoothstep(-aa,aa,d)*smoothstep(.19,.32,r)*smoothstep(.05,1.,z)*(1.-smoothstep(11.,15.,z));
+    c=mix(c,petal,mask);
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js"></script>
+<script src="touch.js?v=3"></script>
+</html>
