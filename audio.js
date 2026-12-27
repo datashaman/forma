@@ -1,5 +1,28 @@
 // Each score uses the scene clock, including its pauses and slow frames.
-{
+if(parent!==window&&location.search==='?session'){
+  // File URLs have opaque origins. Keep the same bridge for offline and hosted sessions.
+  const send=data=>parent.postMessage(data,location.protocol==='file:'?'*':location.origin)
+  addEventListener('message',e=>{
+    if(e.source===parent&&typeof e.data?.play==='boolean'&&e.data.play!==playing)
+      dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))
+  })
+  addEventListener('keydown',e=>{
+    if(e.isTrusted&&['Space','KeyF','KeyM','ArrowRight','Escape'].includes(e.code)){
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if(!e.repeat)send({key:e.code})
+    }
+  },true)
+  let latest
+  canvas.soundContact=(data,point)=>{
+    send({contact:data,width:canvas.width,height:canvas.height,accent:point!==latest&&point?{x:point.x,y:point.y}:null})
+    latest=point
+  }
+  canvas.addEventListener('pointerdown',()=>send({reveal:true}))
+  canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)send({reveal:true})})
+  setInterval(()=>{if(playing)send({time})},100)
+  send({ready:true})
+}else{
   // Attack and decay in seconds. Each partial has a frequency ratio and relative level.
   const glass={bed:[1,2,3,4.01],attack:.055,decay:3.6,tones:[[1,1],[2.01,.19],[4.08,.065]],bend:1.006}
   const drop={bed:[1,1.5,3],attack:.065,decay:1.85,tones:[[1,1],[2,.23],[3,.06]],bend:.79}
@@ -114,9 +137,7 @@
     plume:scoreFor(glass,110,[1.5,2,2.5,3,4.5],5.6,t=>cos(.25*t),1.25,.58),
     shroud:scoreFor(hollow,58.27,[2,3,3.6,4,6],11.5,t=>sin(.24*1.42*t),.75,2.47)
   }
-  const name=canvas.dataset.score, score=scores[name]
-  const instrument=score.voice
-  const electric=name==='plasma', stone=name==='monolith', silk=name==='silk'
+  const name=canvas.dataset.score
   const panel=document.createElement('div')
   panel.id='sound'
   panel.innerHTML=`<style>
@@ -161,6 +182,39 @@
     master.gain.value=0
     master.connect(ac.destination)
     output=master.gain
+    if(!canvas.tracks){
+      const tick=instrumentFor(name,ac,master)
+      return ()=>tick(time,true)
+    }
+    const voices=new Map()
+    return ()=>{
+      for(const [track,voice] of voices){
+        if(!canvas.tracks.includes(track)){
+          voice.stop()
+          voices.delete(track)
+        }
+      }
+      for(const track of canvas.tracks){
+        if(!track.ready)continue
+        if(!voices.has(track)){
+          const gain=ac.createGain(),sources=[]
+          gain.gain.value=0
+          gain.connect(master)
+          const tick=instrumentFor(track.name,ac,gain,sources)
+          voices.set(track,{gain,tick,stop(){
+            for(const source of sources)source.stop()
+            gain.disconnect()
+          }})
+        }
+        const voice=voices.get(track)
+        voice.gain.gain.setTargetAtTime(track.level,ac.currentTime,.045)
+        voice.tick(track.time,track.active)
+      }
+    }
+  }
+  function instrumentFor(name,ac,master,sources){
+    const score=scores[name],instrument=score.voice
+    const electric=name==='plasma',stone=name==='monolith',silk=name==='silk'
     const bus=ac.createGain(),room=ac.createConvolver()
     bus.connect(master)
     const impulse=ac.createBuffer(2,Math.floor(ac.sampleRate*score.decay*.64),ac.sampleRate)
@@ -186,6 +240,7 @@
       buzz.frequency.value=score.root*2
       buzz.connect(current)
       buzz.start()
+      sources?.push(buzz)
     }
     const bed=score.partials.map((ratio,i)=>{
       const osc=ac.createOscillator()
@@ -193,6 +248,7 @@
       if(electric&&i>0)current.connect(osc.frequency)
       const v=voice(osc,0,0)
       osc.start()
+      sources?.push(osc)
       return {...v,detune:osc.detune}
     })
     let air,filter
@@ -208,6 +264,7 @@
       noise.connect(filter)
       air=voice(filter,0,0)
       noise.start()
+      sources?.push(noise)
     }
     const bedLevel=instrument ? .041:stone ? .05:silk ? .048:.09
     const attack=instrument?.attack??(electric ? .034:stone ? .085:silk ? .27:.13)
@@ -239,8 +296,8 @@
         chime(now+score.delay,ratio*score.answer,-position,false,.49)
       }
     }
-    let next=stone||instrument ? .48:0,lastTouch=-1
-    return ()=>{
+    let next=ac.currentTime+(stone||instrument ? .48:0),lastTouch=-1
+    return (time,active)=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
       if(electric)smooth(current.gain,16+76*motion+139*force)
@@ -258,12 +315,12 @@
         smooth(air.gain,(stone ? .012:electric ? .064:.095)*(.38+motion+.89*force))
         smooth(air.pan,.48*Math.sin(time*.17)+.47*force*pan)
       }
-      if(accent&&now-lastTouch>.24){
+      if(active&&accent&&now-lastTouch>.24){
         const ratio=notes[Math.max(0,Math.min(4,Math.round((1-accent.y/innerHeight)*4)))]
         phrase(now,ratio,Math.max(-1,Math.min(1,2*accent.x/innerWidth-1)),true)
         lastTouch=now
       }
-      accent=null
+      if(active)accent=null
       if(now>=next){
         const index=instrument ? Math.floor(2*motion+Math.random()*3):Math.floor(Math.random()*5)
         const ratio=notes[index]
@@ -355,6 +412,12 @@
     save()
     start()
     reveal()
+  }
+  if(canvas.tracks){
+    canvas.syncSound=()=>{
+      if(!canvas.tracks.length)release()
+      start()
+    }
   }
   panel.addEventListener('keydown',e=>{if(e.code==='Space')e.stopPropagation()})
   addEventListener('keydown',e=>{

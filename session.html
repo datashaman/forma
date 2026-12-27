@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forma · Sessions</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+footer #sound{position:static;background:#16161f}
+body:not(.idle) #sound.idle input{display:block!important}
+:root{color-scheme:dark;background:#09090c;color:#f7f5f1;font:16px/1.45 "Helvetica Neue",Arial,sans-serif}
+body{margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,a{color:inherit;font:inherit;cursor:pointer;border:none;background:none;text-decoration:none}
+button:hover,a:hover{color:#ded1ff}
+:focus-visible{outline:2px solid #ded1ff;outline-offset:3px}
+main{max-width:1400px;margin:auto;padding:4vh 6vw}
+a{color:#c6b8e8;font-size:15px;padding:12px 0;display:inline-block}
+h1{font:normal clamp(48px,6vw,88px)/1.1 Georgia,serif;letter-spacing:-.05em;margin:4vh 0 12px}
+p{color:#c4c0ce;margin:0 0 26px}
+#journeys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+#journeys button{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;text-align:left;padding:20px;min-height:clamp(145px,21vh,260px);display:flex;flex-direction:column;justify-content:end;box-shadow:inset 0 0 0 1px #ffffff26}
+#journeys img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+#journeys button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent,#05050adb)}
+#journeys button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ded1ff}
+#journeys button[aria-pressed=true]:after{position:absolute;content:"✓";right:12px;top:12px;background:#ded1ff;color:#16121c;width:26px;border-radius:50%;line-height:26px;text-align:center}
+strong{font:normal clamp(25px,2.4vw,38px) Georgia,serif;letter-spacing:-.035em}
+small{color:#e0dfe9;font-size:14px;margin-top:4px}
+footer,#duration,nav{display:flex;align-items:center;gap:8px}
+footer{justify-content:space-between;flex-wrap:wrap;margin-top:26px;gap:18px}
+#duration button,#start{padding:12px 18px;border-radius:32px;background:#1a1a22}
+#duration button[aria-pressed=true]{background:#413854;color:#eee7ff}
+#start{background:#f7f5f1;color:#111;padding:14px 26px;font-weight:500}
+#start:hover{background:#ded1ff}
+#player,iframe,#stage{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+iframe{opacity:0;pointer-events:none}
+nav{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));background:#080913aa;backdrop-filter:blur(10px);border-radius:28px;gap:0}
+nav button{display:grid;place-items:center;height:46px;width:46px;border-radius:50%}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#title{font-size:14px;padding:0 15px 0 6px}
+body.idle nav:not(:focus-within),body.idle #sound:not(:focus-within){opacity:0!important;pointer-events:none}
+nav{transition:opacity .4s}
+body:not(.idle) #sound.idle{opacity:1!important}
+#message{position:fixed;inset:0;margin:auto;background:#181820;color:white;border:1px solid #ffffff30;border-radius:18px}
+@media(max-width:850px){#journeys{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:610px){
+ main{padding:14px 4vw 32px}h1{margin-top:18px}p{font-size:14px;margin-bottom:18px}
+ #journeys{gap:10px}#journeys button{padding:12px;min-height:125px}small{font-size:12px}
+ #duration{width:100%;gap:4px}#duration button{padding:12px 0;font-size:13px;flex:1}
+ footer{gap:12px}
+ footer #sound input{width:clamp(60px,22vw,110px);margin-left:9px}
+ #start{padding:13px 15px;font-size:14px}
+ #title{display:none}body.playing #sound{bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
+</style>
+<main>
+<a href="index.html">← Scene library</a>
+<h1>Sessions</h1>
+<p>Choose a journey through six scenes. Timed sessions fade to black and silence.</p>
+<div id="journeys" role="group" aria-label="Journey"></div>
+<footer>
+<div id="duration" role="group" aria-label="Duration"></div>
+<button id="start">Begin session</button>
+</footer>
+</main>
+<section id="player" hidden>
+<div id="stage"></div>
+<nav aria-label="Session controls">
+<button id="exit" aria-label="End session" title="End session (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+<span id="title"></span>
+<button id="pause" aria-label="Pause" title="Pause or resume (Space)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button id="next" aria-label="Next scene" title="Next scene (→)"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7ZM19 5v14"/></svg></button>
+<button id="full" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</nav>
+</section>
+<dialog id="message"><p>Unable to load this scene. Check WebGL 2 support and the scene files.</p><form method="dialog"><button>Close</button></form></dialog>
+<script>
+const find=s=>document.querySelector(s)
+const journeys=[
+ ['Deep Water','Drift beneath the surface','caustics medusa reef pelagos nautilus abyss'],
+ ['Reverie','Light, colour and soft edges','aurora opal silk bloom nebula plume'],
+ ['Stillness','Open space and slow tides','monolith archipelago horizon incense tidal shroud'],
+ ['Hypnosis','Rhythm and repetition','harmonograph pendulum phyllotaxis moire chladni continuum'],
+ ['Alien Garden','Creatures and living structures','garden mycelium crinoid volvox gorgonia chrysalis'],
+ ['Descent','From fire into darkness','magma ember eclipse vault monolith abyss']
+]
+const canvas=find('#stage'),tracks=canvas.tracks=[]
+let playing=false,sequence,minutes,elapsed,interval,change,last,hide,request
+function choices(group,items,select){
+  for(const [label,value] of items){
+    const button=document.createElement('button')
+    button.innerHTML=label
+    button.onclick=()=>{
+      for(const b of group.children)b.setAttribute('aria-pressed',String(b===button))
+      select(value)
+    }
+    group.append(button)
+  }
+}
+choices(find('#journeys'),journeys.map(([title,detail,list])=>{
+  const scenes=list.split(' ')
+  return ['<img alt="" src="previews/'+scenes[0]+'.webp"><strong>'+title+'</strong><small>'+detail+'</small>',scenes]
+}),value=>sequence=value)
+choices(find('#duration'),[5,15,30,60,Infinity].map(n=>[n===Infinity?'Endless':n+' min',n]),n=>minutes=n)
+find('#journeys').firstChild.click()
+find('#duration').children[1].click()
+</script>
+<script src="audio.js?v=6"></script>
+<script src="session.js"></script>
+</html>

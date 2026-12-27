@@ -18,6 +18,12 @@ Forma is a collection of 67 real-time WebGL 2 animations. Nine specimens let you
 
 Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light, Impossible landscapes and Living textiles scenes share `journey.js`. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
 
+## Sessions
+
+Open [Sessions](session.html) from the library. Choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed sessions dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
+
+Tap the scene or move the mouse to reveal the controls. Space pauses both layers, Right Arrow starts the next transition, M toggles sound, F toggles fullscreen where available and Escape ends the session. Switching tabs pauses the timer. With reduced motion enabled, choosing Begin session starts playback explicitly and touch effects stay off.
+
 ## Sound
 
 All 67 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
