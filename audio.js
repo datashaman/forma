@@ -31,10 +31,12 @@
   panel.insertBefore(slider,button)
   document.body.append(panel)
   let enabled=false,ctx,output,update,activity,stop,clock,force=0,pan=0,pitch=0
-  try{
-    enabled=localStorage.getItem('forma.sound')==='on'
-    slider.value=localStorage.getItem('forma.volume')??40
-  }catch{}
+  function load(){
+    try{
+      enabled=localStorage.getItem('forma.sound')==='on'
+      slider.value=localStorage.getItem('forma.volume')??40
+    }catch{}
+  }
   function save(){
     try{
       localStorage.setItem('forma.sound',enabled?'on':'off')
@@ -168,6 +170,18 @@
     }
   }
   let away=false
+  // A backgrounded mobile audio session can stay silent even after resume().
+  function release(){
+    clearTimeout(stop)
+    clearInterval(clock)
+    accent=null
+    if(!ctx)return
+    ctx.onstatechange=null
+    output.cancelScheduledValues(ctx.currentTime)
+    output.value=0
+    if(ctx.state!=='closed')ctx.close().catch(()=>{})
+    ctx=output=update=null
+  }
   function sync(){
     clearTimeout(stop)
     clearInterval(clock)
@@ -181,15 +195,16 @@
       return
     }
     if(ctx.state!=='running'){
-      ctx.resume().catch(()=>{button.title='Tap to resume sound'})
+      ctx.resume().catch(()=>{if(ctx?.state!=='running')button.title='Tap to resume sound'})
       return
     }
+    button.title='Sound (M)'
     output.setTargetAtTime(slider.valueAsNumber/100,ctx.currentTime,.18)
     update()
     clock=setInterval(update,65)
   }
   function start(){
-    if(!ctx){
+    if(enabled&&playing&&!document.hidden&&!away&&!ctx){
       ctx=new AudioContext()
       update=build()
       ctx.onstatechange=sync
@@ -199,6 +214,7 @@
   function toggle(){
     enabled=button.getAttribute('aria-pressed')!=='true'
     if(enabled&&slider.valueAsNumber===0)slider.value=40
+    if(enabled&&ctx&&ctx.state!=='running')release()
     save()
     start()
     reveal()
@@ -223,24 +239,31 @@
     }
   })
   panel.addEventListener('pointermove',reveal)
-  canvas.addEventListener('pointerdown',()=>{
-    reveal()
-    if(enabled&&ctx?.state!=='running')start()
+  canvas.addEventListener('pointerdown',reveal)
+  canvas.addEventListener('click',()=>{
+    if(enabled&&playing&&ctx?.state!=='running'){
+      release()
+      start()
+    }
   })
-  document.addEventListener('visibilitychange',sync)
+  function foreground(){
+    if(document.hidden||away){
+      release()
+      return
+    }
+    load()
+    start()
+  }
+  addEventListener('focus',foreground)
+  document.addEventListener('visibilitychange',foreground)
   addEventListener('pagehide',()=>{
     away=true
-    clearInterval(clock)
-    if(ctx){
-      output.cancelScheduledValues(ctx.currentTime)
-      output.value=0
-      ctx.suspend()
-    }
+    release()
   })
   addEventListener('pageshow',()=>{
     away=false
-    sync()
+    foreground()
   })
   reveal()
-  if(enabled&&playing&&!document.hidden)start()
+  foreground()
 }
