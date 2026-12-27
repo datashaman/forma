@@ -1,6 +1,6 @@
 # Forma
 
-Forma is a collection of 20 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Four atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, and curling smoke in Incense.
+Forma is a collection of 21 real-time WebGL 2 animations. Nine specimens let you examine individual forms from different angles. Seven living fields fill the screen with shifting surfaces, fibres and tunnels. Five atmospheres explore curtains of light in Aurora, clouds of gas and dust in Nebula, sunlight on a rippled seabed in Caustics, curling smoke in Incense, and the solar corona in Eclipse.
 
 ![Nautilus, an iridescent spiral with five ribbed arms](previews/nautilus.webp)
 
