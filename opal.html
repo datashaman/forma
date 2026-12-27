@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opal · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Opal. Touch to reveal the fire beneath the surface. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+}
+float cloud(vec2 p){
+  float a=.52,v=0.;
+  for(int i=0;i<5;i++){
+    v+=a*noise(p);
+    p=rotate(.82)*p*2.17+5.;
+    a*=.49;
+  }
+  return v;
+}
+void main(){
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/min(resolution.x,resolution.y)+.38*tanh(view);
+  float t=time*.19,fire=contact();
+  vec2 q=2.8*p+.39*vec2(sin(t*.5),cos(t*.72));
+  vec2 warp=vec2(cloud(q+t*.36),cloud(q+6.-t*.24));
+  q+=warp*1.42;
+  float mist=cloud(q);
+  vec3 c=mix(vec3(.025,.051,.19),vec3(.68,.84,.95),smoothstep(.13,.85,mist));
+  for(int i=0;i<4;i++){
+    float k=float(i);
+    vec2 uv=rotate(k*1.32)*q*(2.4+2.1*k)+warp+t*.12;
+    float plate=noise(uv);
+    float glint=smoothstep(.48,.78,plate+.11*sin(t+k+q.x)+.18*fire);
+    vec3 hue=.5+.5*cos(vec3(.3,2.4,4.4)+6.*noise(uv*.49)+k*3.+t+fire*2.);
+    c=mix(c,hue*hue*1.23,glint*.48);
+    c+=hue*glint*.14;
+  }
+  float pearl=cloud(1.37*p+warp*.47+time*.04);
+  c=mix(c,vec3(.99,.91,.98),.62*smoothstep(.27,.71,pearl));
+  c+=.31*exp(-92.*abs(pearl-.61))*(.25+mist);
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

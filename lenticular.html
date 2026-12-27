@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lenticular · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Lenticular. Touch to focus a lens. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+vec3 garden(vec2 p){
+  float t=time*.18;
+  vec2 q=rotate(.11*sin(t))*p;
+  float a=atan(q.y,q.x+.000001),r=length(q);
+  float w=11.*a+4.*sin(5.*a+2.*r+t)+7.*r;
+  float f=sin(38.*r+2.*sin(w)+t);
+  float v=cos(w+sin(19.*r-t));
+  vec3 c=mix(vec3(.008,.023,.068),vec3(.057,.38,.4),.5+.5*v);
+  c+=vec3(.86,.57,.24)*(.1+(.9*exp(-7.*abs(f))-.1)/(1.+5.*fwidth(f)))+.15*vec3(.19,.68,.82)*cos(3.*w)*f;
+  c+=vec3(.86,.78,.52)*pow(.5+.5*cos(2.*w),9.)*pow(.5+.5*f,4.);
+  return c*smoothstep(.0,.08,r)+vec3(.96,.63,.12)*exp(-31.*r);
+}
+void main(){
+  float size=min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/size;
+  vec2 q=p+.31*tanh(view);
+  vec3 shine=vec3(0.);
+  vec2 dispersion=vec2(0.);
+  for(int i=0;i<12;i++){
+    float k=float(i),t=time*.18;
+    vec2 centre=vec2(.81*cos(2.4*k+t*.6),.53*sin(4.13*k+t));
+    float radius=.15+.078*cos(k*2.73+t*.52);
+    if(i>=9){
+      vec4 tap=contacts[i-9];
+      if(tap.z<=0.)continue;
+      centre=(tap.xy-.5*resolution)*touchScale;
+      radius=.26*sqrt(tap.z);
+    }
+    vec2 d=p-centre;
+    float r=length(d)/radius;
+    if(r>=1.)continue;
+    float z=sqrt(1.-r*r);
+    q-=d*.71*z;
+    dispersion+=d*.065*z;
+    vec3 n=vec3(d/radius,z);
+    float glint=pow(max(0.,dot(n,normalize(vec3(-.45,.61,.62)))),54.);
+    shine+=vec3(.71,.91,1.)*(.8*glint+.54*pow(r,12.)+.41*exp(-85.*abs(r-.94)))*(1.-smoothstep(.985,1.,r));
+  }
+  vec3 c=vec3(garden(q-dispersion).r,garden(q).g,garden(q+dispersion).b);
+  color=vec4(c+shine,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

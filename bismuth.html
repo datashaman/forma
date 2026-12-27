@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bismuth · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Bismuth. Touch to raise a crystal. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+void main(){
+  float s=min(resolution.x,resolution.y),t=time*.23;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/s+.33*tanh(view);
+  mat2 turn=rotate(.64+.12*sin(t));
+  vec2 plane=turn*vec2(p.x,p.y*1.37);
+  vec2 lift=turn*vec2(0.,1.);
+  float best=0.;
+  vec3 c=vec3(.019,.012,.051);
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    vec2 id=floor(plane/.49)+vec2(x,y);
+    float seed=hash(id),phase=seed*6.28+t;
+    vec2 centre=(id+.5)*.49;
+    float grow=.5+.5*sin(phase);
+    for(int i=0;i<3;i++){
+      vec4 tap=contacts[i];
+      vec2 delta=(tap.xy-.5*resolution)*touchScale+.33*tanh(view);
+      vec2 q=turn*vec2(delta.x,delta.y*1.37)-centre;
+      grow+=tap.z*exp(-10.*dot(q,q));
+    }
+    vec2 q=plane-centre;
+    float h=.049+.107*grow+.059*seed;
+    // Intersect the raised rim, then descend through its nested terraces.
+    vec2 entry=q/lift+.243/abs(lift);
+    float z=min(h,min(entry.x,entry.y));
+    vec2 local=abs(q-z*lift);
+    if(z<=best||max(local.x,local.y)>.24301)continue;
+    float wall=step(z+.0001,h);
+    float stepHeight=.007+.009*seed;
+    float level=0.,edge=.243-max(local.x,local.y);
+    for(int j=1;j<8;j++){
+      float radius=.243-float(j)*.03;
+      if(max(local.x,local.y)>=radius)break;
+      vec2 exitPlane=q/lift-radius/abs(lift);
+      float bottom=max(.001,h-float(j)*stepHeight);
+      z=max(bottom,max(exitPlane.x,exitPlane.y));
+      local=abs(q-z*lift);
+      edge=radius-max(local.x,local.y);
+      level=float(j);
+      if(z>bottom+.0001){wall=1.;break;}
+    }
+    if(z<=best)continue;
+    best=z;
+    float side=local.x>local.y?.76:.39;
+    float light=mix(.73+.23*sin(42.*dot(q,vec2(.3,.7))+phase),side,wall);
+    vec3 metal=.5+.5*cos(vec3(.2,2.4,4.6)+phase+level*.52+grow+side*.45);
+    c=(.064+.93*metal)*light;
+    c+=vec3(1.,.86,.68)*(.63*exp(-370.*abs(edge))+.22*exp(-210.*abs(.028-edge)))*(1.-wall);
+    c*=1.-.06*level;
+  }
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prism · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Prism. Touch to bend the spectrum. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+float beam(float x,float w){
+  return exp(-abs(x)/w)+.14*exp(-abs(x)/(.1+3.*w));
+}
+vec3 spectrum(float u){
+  return .58+.42*cos(vec3(.1,2.1,4.2)-u*5.);
+}
+void main(){
+  float s=min(resolution.x,resolution.y);
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/s+.26*tanh(view);
+  float t=time*.37,tilt=.17*sin(t*.74);
+  float bend=0.,spread=.47*smoothstep(-.94,.68,sin(t));
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    bend+=tap.z*(tap.y/resolution.y-.5)*.75;
+    spread+=tap.z*(.11+.31*tap.x/resolution.x);
+  }
+  p=rotate(tilt)*p;
+  float y=.062*sin(t*1.37)+.045;
+  float x=(.32-y)*.57735;
+  float d=max(-.21-p.y,.8660254*abs(p.x)+.5*(p.y-.32));
+  vec3 c=vec3(.009,.011,.034)+vec3(.06,.07,.15)*exp(-5.*length(p));
+  float inside=1.-smoothstep(-.002,.002,d);
+  float slope=.17+.15*cos(t*.91);
+  float ray=p.y-y;
+  float width=.003+.006*(.5+.5*cos(t*.62));
+  float incoming=beam(ray-slope*(p.x+x),width)*(1.-smoothstep(-x-.012,-x+.012,p.x));
+  c+=vec3(.78,.92,1.)*incoming*1.45;
+  vec3 glass=vec3(.048,.11,.16)*(.75+.5*cos(12.*p.x+3.*p.y+t));
+  glass+=vec3(.13,.17,.26)*exp(-43.*abs(p.y+.21-.13*(.31-abs(p.x))));
+  glass+=vec3(.24,.33,.48)*exp(-90.*abs(.78*abs(p.x+.033)+.45*(p.y-.25)));
+  c+=inside*glass;
+  float travel=max(0.,p.x+x);
+  float exitDist=max(0.,p.x-x);
+  float fan=(travel*.12+exitDist)*spread;
+  float centre=ray-exitDist*(bend-.24+.14*sin(t));
+  float u=.5+centre/(2.*fan+.0001);
+  float intensity=beam(max(0.,abs(centre)-fan),width)*smoothstep(-x-.01,-x+.01,p.x);
+  vec3 band=mix(vec3(1.),spectrum(clamp(u,0.,1.)),smoothstep(.004,.06,fan));
+  c+=band*intensity*(.85+.17*cos(58.*u)*smoothstep(.05,.22,fan));
+  c+=vec3(.76,.89,1.)*(.64*exp(-390.*abs(d))+.16*exp(-50.*abs(d)));
+  c+=vec3(.82,.93,1.)*exp(-38.*length(vec2(abs(p.x)-x,ray)));
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Afterglow · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Afterglow. Touch to ignite the liquid. Space to pause or resume, F for fullscreen. Drag to paint a glowing trail."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+uniform sampler2D ink;
+void main(){
+  vec2 uv=gl_FragCoord.xy/resolution;
+  vec2 p=(uv-.5)*resolution/min(resolution.x,resolution.y);
+  float t=time*.22;
+  vec2 flow=p;
+  for(int i=1;i<=5;i++){
+    float k=float(i);
+    flow+=.11/k*sin(rotate(.57*k)*flow.yx*(k*3.)+t*vec2(1.,-1.)+k);
+  }
+  float tide=sin(flow.x*7.+t)+cos(flow.y*8.-t);
+  float line=exp(-7.*abs(tide));
+  float light=texture(ink,uv+.16*(flow-p)*min(resolution.x,resolution.y)/resolution).r;
+  light=max(0.,light-.075);
+  light+=.67*contact();
+  vec3 c=vec3(.002,.013,.048)+vec3(.014,.47,.5)*line;
+  c+=vec3(.04,.12,.19)*(.5+.5*cos(tide*4.+t))+.11*vec3(.38,.09,.84)*(1.+cos(5.*flow.x+t));
+  c+=vec3(.03,1.,.72)*light*(1.3+line)+vec3(.99,.91,.56)*pow(min(1.,light),3.);
+  color=vec4(c,1.);
+}
+</script>
+<script>
+window.buildScene=function(){
+  const surface=document.createElement('canvas')
+  const ctx=surface.getContext('2d',{alpha:false})
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE)
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true)
+  let previous,lastTime=0,lastPaint=-1,dirty=true
+  function paint(e){
+    if(!e.isPrimary||!playing||reduced.matches)return
+    const x=e.clientX*surface.width/innerWidth,y=e.clientY*surface.height/innerHeight
+    const radius=Math.min(surface.width,surface.height)*.085
+    const a=previous||{x,y}
+    const count=Math.max(1,Math.ceil(Math.hypot(x-a.x,y-a.y)/(.28*radius)))
+    for(let i=1;i<=count;i++){
+      const u=a.x+(x-a.x)*i/count,v=a.y+(y-a.y)*i/count
+      const glow=ctx.createRadialGradient(u,v,0,u,v,radius)
+      glow.addColorStop(0,'white')
+      glow.addColorStop(.38,'rgba(255,255,255,.28)')
+      glow.addColorStop(1,'rgba(255,255,255,0)')
+      ctx.fillStyle=glow
+      ctx.fillRect(u-radius,v-radius,2*radius,2*radius)
+    }
+    previous={x,y}
+    if(lastPaint<0)lastTime=time
+    lastPaint=time
+    dirty=true
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary)return
+    previous={x:e.clientX*surface.width/innerWidth,y:e.clientY*surface.height/innerHeight}
+  })
+  canvas.onpointermove=e=>{
+    if(canvas.hasPointerCapture(e.pointerId))paint(e)
+  }
+  return ()=>{
+    const width=Math.round(canvas.width/2),height=Math.round(canvas.height/2)
+    if(surface.width!==width||surface.height!==height){
+      surface.width=width
+      surface.height=height
+      previous=null
+      dirty=true
+    }
+    if(lastPaint>=0&&(reduced.matches||time-lastPaint>6)){
+      ctx.clearRect(0,0,width,height)
+      lastPaint=-1
+      dirty=true
+    }
+    if(lastPaint>=0&&time-lastTime>.04){
+      dirty=true
+      ctx.fillStyle='rgba(0,0,0,'+(1-Math.exp(-.84*(time-lastTime)))+')'
+      ctx.fillRect(0,0,width,height)
+      lastTime=time
+    }
+    if(dirty){
+      dirty=false
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface)
+    }
+    gl.drawArrays(gl.TRIANGLES,0,3)
+  }
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Film · Visual prototype</title>
+<style>
+html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas data-decay="4" aria-label="Film. Touch to burst the membrane. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
+<script id="scene" type="x-shader/x-fragment">
+float membrane(vec2 p,float t){
+  float d=length(p-.16*vec2(sin(t),cos(1.2*t)))-.25-.048*sin(1.63*t);
+  for(int i=0;i<9;i++){
+    float k=float(i);
+    vec2 centre=vec2(.83*sin(2.4*k+t*.73),.57*cos(3.7*k+t*.91));
+    float r=.26+.12*cos(k*3.+t*.63);
+    float life=fract(.17*t+.382*k);
+    r*=smoothstep(0.,.23,life)*(1.-smoothstep(.957,1.,life));
+    float b=length(p-centre)-r+.26*(1.-smoothstep(0.,.04,r));
+    float h=max(.094-abs(d-b),0.);
+    d=min(d,b)-h*h/.376;
+  }
+  return d;
+}
+void main(){
+  float s=min(resolution.x,resolution.y),t=time*.26;
+  vec2 p=(gl_FragCoord.xy-.5*resolution)/s+.28*tanh(view);
+  p+=.036*sin(p.yx*6.+t);
+  float d=membrane(p,t);
+  float pressure=0.;
+  for(int i=0;i<3;i++){
+    vec4 tap=contacts[i];
+    vec2 q=(gl_FragCoord.xy-tap.xy)*touchScale;
+    float r=length(q);
+    float burst=.37*(1.-exp(-3.*tap.w))*tap.z;
+    float foam=.28*tap.z;
+    d=mix(d,min(d,r-foam),smoothstep(0.,.16,tap.z));
+    d=mix(d,max(d,burst-r),smoothstep(0.,.22,tap.z));
+    pressure+=tap.z*exp(-8.*r)*sin(39.*r-9.*tap.w);
+  }
+  vec2 q=p;
+  for(int i=1;i<=5;i++){
+    float k=float(i);
+    q+=.131/k*sin(q.yx*(4.+k)+t*vec2(1.,-1.)+2.*k);
+  }
+  float thickness=2.8*q.y+.74*sin(q.x*5.+t)+1.5*d+.34*pressure;
+  vec3 rainbow=.5+.5*cos(vec3(4.8,5.7,6.9)*(thickness+3.)+vec3(.2,2.,4.));
+  float edge=exp(-78.*abs(d));
+  vec2 g=vec2(dFdx(d),dFdy(d))*s;
+  float spec=pow(max(0.,dot(normalize(vec3(g,.26)),normalize(vec3(-.52,.81,.3)))),14.);
+  vec3 sky=vec3(.009,.016,.043)+vec3(.052,.029,.092)*exp(-3.*length(p));
+  vec3 c=sky+mix(rainbow*rainbow,rainbow,.28)*(.49+.31*sin(12.*q.x+3.*q.y))+.048;
+  c+=vec3(.72,.94,1.)*(.6*spec*exp(-21.*abs(d))+.18*exp(-20.*abs(d+.024)));
+  c=mix(c,sky,smoothstep(-.002,.002,d));
+  c+=(.46+rainbow)*edge+.12*rainbow*exp(-23.*abs(d));
+  color=vec4(c,1.);
+}
+</script>
+<script src="journey.js?v=2"></script>
+<script src="touch.js?v=4"></script>
+</html>
