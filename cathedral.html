@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cathedral · Visual prototype</title>
+<style>
+body{margin:0;background:black;color:white;font:16px system-ui}
+canvas{display:block;width:100%;height:100dvh;touch-action:none}
+</style>
+<canvas aria-label="Cathedral. Space to pause or resume, F for fullscreen. Drag to look around."></canvas>
+<script>
+const canvas = document.querySelector('canvas')
+const gl = canvas.getContext('webgl2',{antialias:true,alpha:false})
+if (!gl) {
+  document.body.textContent='Cathedral requires WebGL 2. Try a browser with hardware acceleration enabled.'
+  throw Error('WebGL 2 unavailable')
+}
+const vertex=`#version 300 es
+uniform float time;
+uniform vec2 resolution,view;
+uniform int sides;
+uniform bool mirror;
+out vec3 position,normal;
+out float flute;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+vec3 spine(float u,float bay,float branch,out float radius){
+  float wave=.5+.5*sin(.67*bay-.38*time+2.*u);
+  float spread=sin(1.5707963*u);
+  float fork=clamp(branch,-1.,1.);
+  float reach=step(1.5,abs(branch));
+  float rise=smoothstep(.20,.99,u);
+  float x=(4.7+.65*sin(bay*.49)+.55*wave)*(1.-pow(u,3.6))
+          -.93*sin(6.283185*u);
+  x=mix(x,4.6,reach*rise);
+  float y=-.45+10.*spread+2.*pow(u,5.)-1.8*u*(1.-u)+1.6*wave*rise;
+  float z=bay*5.+fork*2.5*mix(rise,u*u,reach);
+  y-=abs(branch)*(.62+1.5*wave)*sin(3.141593*u)*rise+reach*(2.6+1.6*wave)*rise;
+  radius=(.19+.22*pow(1.-u,2.)+.40*exp(-12.*u)+.16*pow(u,9.))
+         /(1.+abs(branch)*.9);
+  return vec3(x,y,z);
+}
+void main(){
+  float travel=time*.83;
+  float a=6.2831853*float(gl_VertexID%(sides+1))/float(sides);
+  float u=float(gl_VertexID/(sides+1))/64.;
+  float bay=floor(travel/5.)+float(gl_InstanceID/10)-13.;
+  float branch=float(gl_InstanceID%5)-2.;
+  float side=gl_InstanceID%10<5?1.:-1.;
+  float r,d;
+  vec3 p=spine(u,bay,branch,r);
+  vec3 tangent=normalize(spine(u+.001,bay,branch,d)-p);
+  vec3 axis=normalize(cross(tangent,vec3(0,0,1)));
+  float phase=6.*a+5.*u;
+  flute=cos(phase);
+  float angle=a+.18*sin(phase);
+  normal=axis*cos(angle)+cross(tangent,axis)*sin(angle);
+  p+=r*(1.+.065*flute)*(axis*cos(a)+cross(tangent,axis)*sin(a));
+  p.x*=side;
+  normal.x*=side;
+  p.x+=1.8*sin(.074*p.z);
+  position=p-vec3(1.8*sin(.074*travel)+.65*sin(.16*time),2.3+.45*sin(.195*time),travel);
+  if(mirror){
+    position.y-=2.*p.y;
+    float d=length(position);
+    position.x+=.035*sin(14.*d+time)+.015*sin(32.*d-time);
+  }
+  vec3 eye=position;
+  eye.xz=rotate(.11*cos(.074*travel)+view.x)*eye.xz;
+  eye.yz=rotate(.28+.095*sin(.131*time)+view.y)*eye.yz;
+  eye.xy=rotate(.037*sin(.15*time))*eye.xy;
+  gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.18/resolution,eye.z-.08,eye.z);
+}`
+const fragment=`#version 300 es
+precision highp float;
+uniform float time;
+uniform bool mirror;
+in vec3 position,normal;
+in float flute;
+out vec4 color;
+void main(){
+  float depth=length(position);
+  vec3 ray=position/depth,n=normalize(normal);
+  float y=position.y+2.3+.45*sin(.195*time);
+  if(mirror)y=-y;
+  if(y<0.)discard;
+  float light=.5+.5*sin(.47*(position.z+.83*time)-.34*time+.47*y);
+  float rim=pow(1.-abs(dot(n,ray)),3.);
+  float diffuse=max(0.,dot(n,normalize(vec3(-.64,.75,.28))));
+  float gloss=pow(max(0.,dot(reflect(ray,n),normalize(vec3(-.55,.8,-.29)))),16.);
+  vec3 ivory=vec3(.15,.11,.105)+vec3(1.,.76,.47)*(.13+.84*diffuse+.07*flute);
+  ivory+=vec3(1.,.86,.6)*(.7*rim+gloss);
+  ivory*= (.41+.69*light)*smoothstep(-1.,6.,y)+.16;
+  vec3 haze=vec3(.29,.39,.45)+vec3(.92,.63,.33)*pow(max(0.,ray.y),2.);
+  float fog=1.-exp(-.0021*depth*depth);
+  vec3 c=mix(ivory,haze,fog);
+  if(mirror)c=mix(c*vec3(.4,.5,.59),haze,smoothstep(6.,33.,(-position.y-y)/max(.001,-ray.y)));
+  color=vec4(c,1.);
+}`
+function compile(vertex,fragment){
+  const program=gl.createProgram()
+  for(const [type,src] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader))
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program))
+  return program
+}
+const sky=compile(`#version 300 es
+uniform vec2 resolution,view;
+uniform float time;
+out vec3 direction;
+mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
+void main(){
+  vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);
+  gl_Position=vec4(p,1.,1.);
+  direction=vec3(p*resolution/(min(resolution.x,resolution.y)*1.18),1.);
+  direction.xy=rotate(-.037*sin(.15*time))*direction.xy;
+  direction.yz=rotate(-.28-.095*sin(.131*time)-view.y)*direction.yz;
+  direction.xz=rotate(-.11*cos(.074*time*.83)-view.x)*direction.xz;
+}`,`#version 300 es
+precision highp float;
+uniform float time;
+in vec3 direction;
+out vec4 color;
+void main(){
+  vec3 ray=normalize(direction);
+  float travel=.83*time;
+  float h=2.3+.45*sin(.195*time);
+  float surface=h/max(.001,-ray.y);
+  float ripple=sin(surface*7.+time+ray.x*13.)+.4*sin(surface*16.-time+ray.x*31.);
+  ray.y=abs(ray.y);
+  float d=1./max(1./70.,length(ray.xy/vec2(10.,13.)));
+  vec3 p=ray*d;
+  p.x+=1.8*sin(.074*travel)+.65*sin(.16*time)-1.8*sin(.074*(p.z+travel));
+  float a=atan(p.x,p.y);
+  float z=(p.z+travel)*1.256637;
+  float tracery=cos(15.*a+1.7*sin(z))+cos(15.*a-1.7*sin(z));
+  float glow=exp(-3.*abs(a))*(.7+.3*cos(z+.26*time));
+  float beams=pow(max(0.,dot(ray,normalize(vec3(-.54,.75,.36)))),9.);
+  float silk=.5+.5*cos(z*2.+2.*sin(7.*a+.22*time));
+  vec3 c=vec3(.025,.054,.083)+vec3(.08,.17,.21)*silk;
+  c+=vec3(1.,.71,.36)*(glow*(1.4+.35*tracery)+beams*(.64+.16*tracery));
+  c+=vec3(1.,.85,.49)*(.3+glow)*exp(-9.*abs(tracery-.35));
+  vec3 haze=vec3(.29,.39,.45)+vec3(.92,.63,.33)*ray.y*ray.y;
+  c=mix(haze,c,(1.-smoothstep(12.,58.,d))*smoothstep(0.,.23,ray.y));
+  if(direction.y<0.)c=mix(c*vec3(.4,.5,.59)+.012*ripple,haze,smoothstep(6.,33.,surface));
+  color=vec4(c,1.);
+}`)
+const program=compile(vertex,fragment)
+gl.useProgram(program)
+const uniform=name=>gl.getUniformLocation(program,name)
+const sides=18,rows=64
+const indices=new Uint32Array(sides*rows*6)
+
+for(let i=0;i<sides*rows;i++){
+  const a=i+Math.floor(i/sides), b=a+sides+1
+  indices.set([a,a+1,b,a+1,b+1,b],6*i)
+}
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
+gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW)
+gl.uniform1i(uniform('sides'),sides)
+let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+function use(shader){
+  gl.useProgram(shader)
+  gl.uniform1f(gl.getUniformLocation(shader,'time'),time)
+  gl.uniform2f(gl.getUniformLocation(shader,'view'),panX,panY)
+  gl.uniform2f(gl.getUniformLocation(shader,'resolution'),canvas.width,canvas.height)
+}
+function draw(){
+  gl.viewport(0,0,canvas.width,canvas.height)
+  gl.clear(gl.DEPTH_BUFFER_BIT)
+  gl.disable(gl.DEPTH_TEST)
+  use(sky)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  gl.enable(gl.DEPTH_TEST)
+  use(program)
+  // Each bay has five ribs on each side of the aisle.
+  for(const mirror of [0,1]){
+    gl.uniform1i(uniform('mirror'),mirror)
+    gl.drawElementsInstanced(gl.TRIANGLES,indices.length,gl.UNSIGNED_INT,0,28*10)
+  }
+}
+onresize=()=>{
+  const dpr=Math.min(devicePixelRatio,1440/Math.max(innerWidth,innerHeight))
+  canvas.width=Math.round(innerWidth*dpr)
+  canvas.height=Math.round(innerHeight*dpr)
+  draw()
+}
+onresize()
+let last=performance.now(), animation
+function frame(now){
+  if(!playing)return
+  time+=Math.min(.1,(now-last)/1000)
+  last=now
+  draw()
+  animation=requestAnimationFrame(frame)
+}
+if(playing)animation=requestAnimationFrame(frame)
+onkeydown=e=>{
+  if(e.repeat)return
+  if(e.code==='Space'){
+    playing=!playing
+    if(playing){last=performance.now();animation=requestAnimationFrame(frame)}
+    else cancelAnimationFrame(animation)
+  }
+  if(e.code==='KeyF')document.fullscreenElement?document.exitFullscreen():canvas.requestFullscreen?.()
+}
+canvas.onpointerdown=e=>canvas.setPointerCapture(e.pointerId)
+canvas.onpointermove=e=>{
+  if(!canvas.hasPointerCapture(e.pointerId))return
+  panX-=e.movementX*1.65/Math.min(innerWidth,innerHeight)
+  panY+=e.movementY*1.65/Math.min(innerWidth,innerHeight)
+  if(!playing)draw()
+}
+</script>
+</html>
