@@ -144,7 +144,9 @@ if(parent!==window&&location.search==='?session'){
     #sound{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;background:#08091399;border-radius:26px;color:white;transition:opacity .45s;user-select:none;-webkit-user-select:none;backdrop-filter:blur(10px)}
     #sound button{display:grid;place-items:center;border:none;background:none;color:inherit;width:46px;height:46px;cursor:pointer;border-radius:50%}
     #sound input{margin:0 4px 0 17px;width:114px;height:40px;accent-color:#dfd5ff}
-    #sound.idle:not(:has(:focus-visible)){opacity:.34}
+    #sound.scene.idle:not(:has(:focus-visible)),#libraryBack{opacity:0;pointer-events:none}
+    #libraryBack{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:calc(12px + env(safe-area-inset-left));width:46px;height:46px;display:grid;place-items:center;background:#08091399;color:white;border-radius:50%;transition:opacity .45s}
+    #sound:not(.idle)+#libraryBack,#libraryBack:focus-visible{opacity:1;pointer-events:auto}
     #sound.idle:not(:has(:focus-visible)) input{display:none}
     #sound button[aria-pressed=false] .waves,#sound button[aria-pressed=true] .cross{display:none}
     #sound :focus-visible{outline:2px solid #dfd5ff}
@@ -156,6 +158,11 @@ if(parent!==window&&location.search==='?session'){
   const button=panel.querySelector('button'),slider=panel.querySelector('input')
   panel.insertBefore(slider,button)
   document.body.append(panel)
+  if(!canvas.tracks){
+    panel.classList.add('scene')
+    panel.insertAdjacentHTML('afterend','<a id="libraryBack" href="index.html" aria-label="Scene library"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>')
+    canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)reveal()})
+  }
   let enabled=false,ctx,output,update,activity,stop,clock,force=0,pan=0,pitch=0
   function load(){
     try{

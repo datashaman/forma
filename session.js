@@ -5,9 +5,20 @@ function reveal(){
   clearTimeout(hide)
   if(playing)hide=setTimeout(()=>document.body.classList.add('idle'),3400)
 }
+let wake
+function keepAwake(active){
+  if(!navigator.wakeLock)return
+  if(!active){
+    wake?.then(lock=>lock?.release()).catch(()=>{})
+    wake=null
+  }else if(!wake){
+    wake=navigator.wakeLock.request('screen').catch(()=>null)
+  }
+}
 function playback(){
   last=performance.now()
   const play=playing&&!document.hidden
+  keepAwake(play)
   for(const track of tracks)track.frame.contentWindow.postMessage({play},'*')
   find('#pause').setAttribute('aria-label',playing?'Pause':'Resume')
   find('#pause path').setAttribute('d',playing?'M8 5v14M16 5v14':'M6 4l13 8-13 8Z')
@@ -36,6 +47,7 @@ function discard(){
 }
 function end(asleep=false){
   playing=false
+  keepAwake(false)
   cancelAnimationFrame(request)
   while(tracks.length)discard()
   canvas.syncSound()

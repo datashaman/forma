@@ -2,6 +2,11 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="forma-180.png">
+<script defer src="offline.js"></script>
+<link rel="icon" href="forma-192.png">
 <title>Forma · Sessions</title>
 <style>
 *{box-sizing:border-box}
@@ -37,7 +42,7 @@ nav{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px 
 nav button{display:grid;place-items:center;height:46px;width:46px;border-radius:50%}
 nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
 #title{font-size:14px;padding:0 15px 0 6px}
-body.idle nav:not(:focus-within),body.idle #sound:not(:focus-within){opacity:0!important;pointer-events:none}
+body.idle nav:not(:has(:focus-visible)),body.idle #sound:not(:has(:focus-visible)){opacity:0!important;pointer-events:none}
 nav{transition:opacity .4s}
 body:not(.idle) #sound.idle{opacity:1!important}
 #message{position:fixed;inset:0;margin:auto;background:#181820;color:white;border:1px solid #ffffff30;border-radius:18px}
@@ -52,6 +57,9 @@ body:not(.idle) #sound.idle{opacity:1!important}
  #title{display:none}body.playing #sound{bottom:calc(68px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){nav{transition:none}}
+#offline{margin-top:24px;color:#bdb9cc;font-size:14px}
+#offline button:not([hidden]){display:inline-block;color:#ded1ff;padding:12px;text-decoration:underline}
+#offline [hidden]{display:none}
 </style>
 <main>
 <a href="index.html">← Scene library</a>
@@ -62,6 +70,7 @@ body:not(.idle) #sound.idle{opacity:1!important}
 <div id="duration" role="group" aria-label="Duration"></div>
 <button id="start">Begin session</button>
 </footer>
+<div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
 </main>
 <section id="player" hidden>
 <div id="stage"></div>
@@ -105,6 +114,6 @@ choices(find('#duration'),[5,15,30,60,Infinity].map(n=>[n===Infinity?'Endless':n
 find('#journeys').firstChild.click()
 find('#duration').children[1].click()
 </script>
-<script src="audio.js?v=6"></script>
-<script src="session.js"></script>
+<script src="audio.js?v=7"></script>
+<script src="session.js?v=2"></script>
 </html>

@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09090c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="forma-180.png">
+<script defer src="offline.js"></script>
+<link rel="icon" href="forma-192.png">
 <title>Forma · Scene library</title>
 <style>
 *{box-sizing:border-box}
@@ -83,6 +88,9 @@ dialog p{color:#c2beca;font-size:14px}
 @media(max-width:460px){.filters{display:grid;grid-template-columns:1fr 1fr}.filters button{justify-content:space-between}.filters button:nth-child(n+5){grid-column:1/-1}}
 @media(max-width:365px){.filters button{padding:9px 7px}.feature{padding:16px}.switch{bottom:16px;right:12px}.caption{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.thumb img{transition:none}.card:hover img,.card:focus-visible img{transform:none}}
+#offline{margin-top:24px;color:#bdb9cc;font-size:14px}
+#offline button:not([hidden]){display:inline-block;color:#ded1ff;padding:12px;text-decoration:underline}
+#offline [hidden]{display:none}
 </style>
 </head>
 <body>
@@ -104,6 +112,7 @@ dialog p{color:#c2beca;font-size:14px}
    <button aria-label="Next featured scene"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
  </section>
+<div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
  <section aria-labelledby="library">
   <div class="toolbar"><h2 id="library">Scene library</h2>
    <div class="filters" role="group" aria-label="Filter scenes">
@@ -116,7 +125,7 @@ dialog p{color:#c2beca;font-size:14px}
  <form method="dialog"><button aria-label="Close"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></form>
  <h2 id="shortcuts">Scene controls</h2>
  <dl><dt>Sound</dt><dd>Every scene has optional sound. Tap the speaker or press M to toggle it. Adjust the slider for volume. Click, tap or hold to play a tone.</dd><dt>Effects</dt><dd>Click, tap or hold to interact with a playing scene. Try drawing arcs together in Plasma or scattering grains in Chladni. Off with reduced motion.</dd><dt>Space</dt><dd>Pause or resume</dd><dt>F</dt><dd>Toggle fullscreen</dd><dt>B</dt><dd>Toggle the background where available</dd><dt>Drag</dt><dd>Rotate specimens, Orrery, Harmonograph, Chladni, Phyllotaxis and Pendulum, look around in Abyss, Cathedral, Vault, Escher and Infinity, steer through Worlds within worlds, draw in Mimic and Afterglow, brush Velvet, or pan across other scenes</dd></dl>
- <p>Use your browser’s Back button to return to the library. If reduced motion is enabled, press Space to start the scene.</p>
+ <p>Tap a scene to reveal controls. Use the back arrow to return to the library. To install Forma, choose Install or Add to Home Screen in your browser’s menu. If reduced motion is enabled, press Space to start the scene.</p>
 </dialog>
 <script>
 const find=selector=>document.querySelector(selector)

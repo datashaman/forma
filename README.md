@@ -18,6 +18,14 @@ Forma is a collection of 67 real-time WebGL 2 animations. Nine specimens let you
 
 Download and extract the repository or clone it with Git. Open `index.html` in a browser with WebGL 2 enabled. Everything runs locally, with no build step or server. Each scene also opens directly from its own HTML file. Keep the JavaScript files beside the scene files. All scenes use `touch.js` for touch interactions. The journeys, Alien intelligence, Liquid light, Impossible landscapes and Living textiles scenes share `journey.js`. The landscapes also use `landscape.js`, and Reef and Synapse use `branches.js`.
 
+## Install and use offline
+
+Open [Forma](https://datashaman.github.io/forma/) online. Choose Install Forma when offered, or use the browser’s Add to Home Screen option. On iPad, use Safari’s Share menu. Open the installed app online once and wait for “All scenes available offline” below the featured scene. The browser can reclaim this storage, so check the message again before going offline.
+
+During playback, controls disappear after a few seconds. Tap or move the mouse to reveal them. The back arrow in a standalone scene opens the library. Sessions request a screen wake lock while playing in the foreground and release it on pause or completion. Device power settings can override this.
+
+When publishing changes, bump the cache version in `sw.js` and keep its scene and asset lists in sync. Close all open Forma windows and reopen to activate a waiting update.
+
 ## Sessions
 
 Open [Sessions](session.html) from the library. Choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed sessions dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
