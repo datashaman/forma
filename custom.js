@@ -8,6 +8,10 @@ let custom,shuffle=false,loop=false,editing
 find('#journeys').firstChild.click()
 choices(find('#repeat'),[['Play once',false],['Endless',true]],value=>loop=value)
 function selectPreset(){
+  mood=null
+  find('#start').textContent='Begin session'
+  find('#description').hidden=true
+  for(const button of find('#moods').children)button.setAttribute('aria-pressed','false')
   custom=null
   shuffle=false
   saved.value=''

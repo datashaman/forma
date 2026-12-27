@@ -21,14 +21,21 @@
     }catch{}
     return presets.Natural
   }
-  let values=read()
+  let values=read(),pace=1,density=1
   function apply(next){
     values=next
-    canvas.mix={density:next[2]/100,atmosphere:next[3]/100,touch:next[4]/100}
-    for(const track of canvas.tracks??[])track.frame.contentWindow.postMessage({settings:next},'*')
+    canvas.mix={density:density*next[2]/100,atmosphere:next[3]/100,touch:next[4]/100}
+    for(const track of canvas.tracks??[])track.frame.contentWindow.postMessage({settings:next,pace},'*')
   }
   apply(values)
-  if(!canvas.tracks){
+  if(canvas.tracks){
+    // Journey changes are temporary multipliers on the user's saved controls.
+    canvas.setPace=(motion,notes)=>{
+      pace=motion
+      density=notes
+      apply(values)
+    }
+  }else{
     let last=time,speed=values[0]/100
     canvas.motionTime=time
     canvas.intensity=values[1]/100
@@ -36,14 +43,16 @@
       const dt=time-last
       last=time
       const ease=1-Math.exp(-Math.max(0,dt)*3)
-      speed+=(values[0]/100-speed)*ease
+      speed+=(pace*values[0]/100-speed)*ease
       canvas.intensity+=(values[1]/100-canvas.intensity)*ease
       canvas.motionTime+=dt*speed
     }
   }
   if(parent!==window&&location.search==='?session'){
     addEventListener('message',e=>{
-      if(e.source===parent&&valid(e.data?.settings))apply(e.data.settings)
+      if(e.source!==parent||!valid(e.data?.settings))return
+      if(Number.isFinite(e.data.pace)&&e.data.pace>0&&e.data.pace<=1)pace=e.data.pace
+      apply(e.data.settings)
     })
     parent.postMessage({settingsReady:true},'*')
   }else{
@@ -113,7 +122,7 @@
     addEventListener('pageshow',()=>apply(read()))
     if(canvas.tracks)addEventListener('message',e=>{
       if(e.data?.settingsReady&&canvas.tracks.some(t=>t.frame.contentWindow===e.source))
-        e.source.postMessage({settings:values},'*')
+        e.source.postMessage({settings:values,pace},'*')
     })
   }
 })()

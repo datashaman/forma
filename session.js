@@ -1,4 +1,4 @@
-let fade,total
+let fade,total,nextPace
 find('#start').before(find('#sound'))
 function reveal(){
   document.body.classList.remove('idle')
@@ -51,6 +51,7 @@ function end(asleep=false){
   keepAwake(false)
   cancelAnimationFrame(request)
   while(tracks.length)discard()
+  if(mood)canvas.setPace(1,1)
   canvas.syncSound()
   canvas.soundContact([],null)
   clearTimeout(hide)
@@ -81,13 +82,22 @@ function render(now){
   const remaining=total-elapsed
   if(remaining<=0){end(true);return}
   // Keep the lower layer opaque so the middle of the dissolve never dips to black.
-  const dim=Math.min(1,remaining/15)
+  let dim=Math.min(1,remaining/15)
+  if(mood){
+    const [speed,density,level]=moodArc(mood,elapsed,total)
+    dim*=level
+    if(elapsed>=nextPace){
+      canvas.setPace(speed,density)
+      nextPace=elapsed+.5
+    }
+  }
   canvas.style.opacity=dim
   out.frame.style.opacity=1
   const nextIndex=(out.index+1)%sequence.length
   const final=custom&&!loop&&!nextIndex
   if(!incoming&&!final&&sequence.length>1&&elapsed>=change-fade-3&&remaining>fade+3){
     if(shuffle&&!nextIndex)randomOrder(out.name)
+    if(mood&&!nextIndex)sequence=generateJourney(mood,sequence.length,sequence)
     load(nextIndex)
   }
   let u=0
@@ -120,6 +130,10 @@ find('#start').onclick=()=>{
   document.body.classList.add('playing')
   canvas.style.opacity=1
   elapsed=0
+  if(mood){
+    sequence=generateJourney(mood,minutes===Infinity?10:Math.max(6,Math.ceil(minutes/2)))
+    nextPace=0
+  }
   interval=minutes===Infinity?120:Math.min(minutes*60/sequence.length,150)
   fade=custom?.fade??10
   total=minutes*60

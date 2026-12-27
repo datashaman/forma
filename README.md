@@ -32,6 +32,12 @@ Open [Sessions](session.html) from the library. Choose Deep Water, Reverie, Stil
 
 Tap the scene or move the mouse to reveal the controls. Space pauses both layers, Right Arrow starts the next transition, M toggles sound, F toggles fullscreen where available and Escape ends the session. Switching tabs pauses the timer. With reduced motion enabled, choosing Begin session starts playback explicitly and touch effects stay off.
 
+### Generated journeys
+
+Select Drift, Dream, Focus, Wonder or Sleep in Sessions. Forma builds a fresh sequence on your device using each scene’s colour, brightness, movement, detail, musical pitch and note spacing. Timed journeys up to 30 minutes use each scene at most once. Longer journeys and Endless avoid the last ten scenes, including across newly generated sequences.
+
+Drift favours flowing movement, Dream builds toward luminous colours, Focus explores geometric rhythms and Wonder moves between living forms. Each builds gently and eases back. Sleep progressively dims the screen, quiets the mix and slows the animation. Endless Sleep settles after 30 minutes and stays subdued. Other endless moods repeat a 20-minute arc with new scenes. Motion and note density scale relative to your chosen settings without replacing them.
+
 ## Favourites and custom journeys
 
 Tap a heart in the library to save a scene. Choose Favourites to filter the library, or Shuffle favourites to mix two or more saved scenes in an endless session. Each scene plays for two minutes and every favourite appears before the order is shuffled again.

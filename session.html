@@ -85,11 +85,18 @@ select,#editor input{color:white;font:inherit;border:1px solid #ffffff32;border-
 #actions #save{background:#f7f5f1;color:#111}
 button:disabled{opacity:.4;cursor:default}
 @media(max-width:505px){.step img{display:none}.step button,.grip{width:32px}.step span{font-size:14px}#actions button{padding:11px}}
+#moods{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#moods button{padding:11px 19px;border-radius:24px;background:#1a1a22}
+#moods button[aria-pressed=true]{color:#18141f;background:#ded1ff}
+#description{font-size:14px;color:#c9c0dd;margin-bottom:22px}
+@media(max-width:540px){#moods button{flex:1;padding:12px 5px;font-size:14px}#moods{gap:4px}}
 </style>
 <main>
 <a href="index.html">← Scene library</a>
 <h1>Sessions</h1>
-<p>Choose a journey or create your own. Timed sessions fade to black and silence.</p>
+<p>Choose a mood for a different journey each time, or pick a sequence below.</p>
+<div id="moods" role="group" aria-label="Generate by mood"></div>
+<p id="description" aria-live="polite" hidden></p>
 <div id="journeys" role="group" aria-label="Journey"></div>
 <div id="personal">
 <button id="new">＋ New journey</button>
@@ -125,6 +132,7 @@ button:disabled{opacity:.4;cursor:default}
 </nav>
 </section>
 <dialog id="message"><p>Unable to load this scene. Check WebGL 2 support and the scene files.</p><form method="dialog"><button>Close</button></form></dialog>
+<script src="moods.js"></script>
 <script src="library.js"></script>
 <script>
 const find=s=>document.querySelector(s)
@@ -137,14 +145,14 @@ const journeys=[
  ['Descent','From fire into darkness','magma ember eclipse vault monolith abyss']
 ]
 const canvas=find('#stage'),tracks=canvas.tracks=[]
-let playing=false,sequence,minutes,elapsed,interval,change,last,hide,request
+let mood,playing=false,sequence,minutes,elapsed,interval,change,last,hide,request
 function choices(group,items,select){
   for(const [label,value] of items){
     const button=document.createElement('button')
     button.innerHTML=label
     button.onclick=()=>{
-      for(const b of group.children)b.setAttribute('aria-pressed',String(b===button))
       select(value)
+      for(const b of group.children)b.setAttribute('aria-pressed',String(b===button))
     }
     group.append(button)
   }
@@ -156,11 +164,19 @@ choices(find('#journeys'),journeys.map(([title,detail,list])=>{
   sequence=value
   selectPreset()
 })
+choices(find('#moods'),Object.keys(moods).map(name=>[name,name]),name=>{
+  selectPreset()
+  for(const button of find('#journeys').children)button.setAttribute('aria-pressed','false')
+  mood=name
+  find('#start').textContent='Begin '+name
+  find('#description').hidden=false
+  find('#description').textContent=moods[name][0]
+})
 choices(find('#duration'),[5,15,30,60,Infinity].map(n=>[n===Infinity?'Endless':n+' min',n]),n=>minutes=n)
 find('#duration').children[1].click()
 </script>
 <script src="settings.js"></script>
 <script src="audio.js?v=8"></script>
-<script src="custom.js"></script>
-<script src="session.js?v=4"></script>
+<script src="custom.js?v=2"></script>
+<script src="session.js?v=5"></script>
 </html>
