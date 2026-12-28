@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="forma-180.png">
 <script defer src="offline.js"></script>
 <link rel="icon" href="forma-192.png">
-<title>Forma · Sessions</title>
+<title>Forma · Journeys</title>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -96,7 +96,7 @@ summary{cursor:pointer;color:#ded1ff;padding:12px 0}
 </style>
 <main>
 <a href="index.html">← Scene library</a>
-<h1>Sessions</h1>
+<h1>Journeys</h1>
 <p>Choose a mood or a preset journey. Tap the same mood again for a new mix.</p>
 <div id="moods" role="group" aria-label="Generate by mood"></div>
 <div id="description" hidden>
@@ -127,14 +127,14 @@ summary{cursor:pointer;color:#ded1ff;padding:12px 0}
 <footer>
 <div id="repeat" role="group" aria-label="Custom duration" hidden></div>
 <div id="duration" role="group" aria-label="Duration"></div>
-<button id="start">Begin session</button>
+<button id="start">Begin journey</button>
 </footer>
 <div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
 </main>
 <section id="player" hidden>
 <div id="stage"></div>
-<nav aria-label="Session controls">
-<button id="exit" aria-label="End session" title="End session (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+<nav aria-label="Journey controls">
+<button id="exit" aria-label="End journey" title="End journey (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
 <span id="title"></span>
 <button id="pause" aria-label="Pause" title="Pause or resume (Space)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
 <button id="next" aria-label="Next scene" title="Next scene (→)"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7ZM19 5v14"/></svg></button>
@@ -210,6 +210,6 @@ find('#duration').children[1].click()
 </script>
 <script src="settings.js"></script>
 <script src="audio.js?v=10"></script>
-<script src="custom.js?v=2"></script>
+<script src="custom.js?v=3"></script>
 <script src="session.js?v=7"></script>
 </html>

@@ -26,29 +26,29 @@ Download and extract the repository or clone it with Git. Open `index.html` in a
 
 Open [Forma](https://datashaman.github.io/forma/) online. Choose Install Forma when offered, or use the browser’s Add to Home Screen option. On iPad, use Safari’s Share menu. Open the installed app online once and wait for “All scenes available offline” below the featured scene. The browser can reclaim this storage, so check the message again before going offline.
 
-During playback, controls disappear after a few seconds. Tap or move the mouse to reveal them. The back arrow in a standalone scene opens the library. Sessions request a screen wake lock while playing in the foreground and release it on pause or completion. Device power settings can override this.
+During playback, controls disappear after a few seconds. Tap or move the mouse to reveal them. The back arrow in a standalone scene opens the library. Journeys request a screen wake lock while playing in the foreground and release it on pause or completion. Device power settings can override this.
 
 When publishing changes, bump the cache version in `sw.js` and keep its scene and asset lists in sync. Close all open Forma windows and reopen to activate a waiting update.
 
-## Sessions
+## Journeys
 
-Open [Sessions](session.html) from the library. Choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed sessions dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
+Open [Journeys](session.html) from the library. Open Preset journeys and choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed journeys dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
 
 Choose Datamosh under Transition to carry strips of the outgoing image into the next scene. Forma remembers this choice locally. Dissolve is the default and remains in use with reduced motion or when frame capture is unavailable. Both transitions use the same audio crossfade.
 
-Tap the scene or move the mouse to reveal the controls. Space pauses both layers, Right Arrow starts the next transition, M toggles sound, F toggles fullscreen where available and Escape ends the session. Switching tabs pauses the timer. With reduced motion enabled, choosing Begin session starts playback explicitly and touch effects stay off.
+Tap the scene or move the mouse to reveal the controls. Space pauses both layers, Right Arrow starts the next transition, M toggles sound, F toggles fullscreen where available and Escape ends the journey. Switching tabs pauses the timer. With reduced motion enabled, choosing Begin journey starts playback explicitly and touch effects stay off.
 
 ### Generated journeys
 
-Select Drift, Dream, Focus, Wonder or Sleep in Sessions. Forma builds a fresh sequence on your device using each scene’s colour, brightness, movement, detail, musical pitch and note spacing. Timed journeys up to 30 minutes use each scene at most once. Longer journeys and Endless avoid the last ten scenes, including across newly generated sequences.
+Select Drift, Dream, Focus, Wonder or Sleep in Journeys. Forma builds a fresh sequence on your device using each scene’s colour, brightness, movement, detail, musical pitch and note spacing. Timed journeys up to 30 minutes use each scene at most once. Longer journeys and Endless avoid the last ten scenes, including across newly generated sequences.
 
 Drift favours flowing movement, Dream builds toward luminous colours, Focus explores geometric rhythms and Wonder moves between living forms. Each builds gently and eases back. Sleep progressively dims the screen, quiets the mix and slows the animation. Endless Sleep settles after 30 minutes and stays subdued. Other endless moods repeat a 20-minute arc with new scenes. Motion and note density scale relative to your chosen settings without replacing them.
 
 ## Favourites and custom journeys
 
-Tap a heart in the library to save a scene. Choose Favourites to filter the library, or Shuffle favourites to mix two or more saved scenes in an endless session. Each scene plays for two minutes and every favourite appears before the order is shuffled again.
+Tap a heart in the library to save a scene. Choose Favourites to filter the library, or Shuffle favourites to mix two or more saved scenes in an endless journey. Each scene plays for two minutes and every favourite appears before the order is shuffled again.
 
-In Sessions, choose New journey and name your sequence. Add scenes from any collection, including repeats. Drag the handles or use the arrows to reorder them. Each scene lasts 30 to 300 seconds, including the transition to the next scene. Choose a 3, 5, 10 or 20 second crossfade for the journey. Save it, then play once or loop endlessly. Use My journeys to reopen saved sequences.
+In Journeys, choose New journey and name your sequence. Add scenes from any collection, including repeats. Drag the handles or use the arrows to reorder them. Each scene lasts 30 to 300 seconds, including the transition to the next scene. Choose a 3, 5, 10 or 20 second crossfade for the journey. Save it, then play once or loop endlessly. Use My journeys to reopen saved sequences.
 
 Favourites and journeys stay in this browser’s local storage. Clearing site data removes them. An installed app may have separate storage from the browser.
 
@@ -56,7 +56,7 @@ Favourites and journeys stay in this browser’s local storage. Clearing site da
 
 Open the sliders beside the speaker during playback. Choose Still (0.05×), Dream (0.5×), Natural (1×) or Vivid (1.5×), or tune the five controls independently. Natural restores the original settings. Changes apply across scenes and journeys and are saved in this browser when storage is available.
 
-Speed changes visual motion without changing the session timer or gesture timing. Touch intensity adjusts the visual response. Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Touch volume adjusts interaction sounds separately from the master volume.
+Speed changes visual motion without changing the journey timer or gesture timing. Touch intensity adjusts the visual response. Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Touch volume adjusts interaction sounds separately from the master volume.
 
 ## Sound
 
