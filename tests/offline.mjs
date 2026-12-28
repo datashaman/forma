@@ -18,3 +18,8 @@ for(const page of readdirSync('.').filter(file=>file.endsWith('.html'))){
 }
 for(const image of readdirSync('previews'))assert(files.has('previews/'+image),image)
 for(const icon of JSON.parse(read('manifest.webmanifest')).icons)assert(files.has(icon.src),icon.src)
+
+const {catalogue}=runInNewContext(read('library.js')+'\n;({catalogue})')
+assert.deepEqual(readdirSync('scores').filter(f=>f.endsWith('.mp3')).sort(),
+  Array.from(catalogue,({name})=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll(' ','-')+'.mp3').sort())
+for(const file of files)assert(!file.startsWith('scores/'),'Music should load on demand')

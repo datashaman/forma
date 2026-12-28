@@ -1,9 +1,9 @@
 // Change the cache version when publishing updated scenes or assets.
 const prefix='forma:'+self.registration.scope+':'
-const version=prefix+'12'
+const version=prefix+'13'
 const files=[
   'index.html','journeys.html','session.html','ghostsignal.html','routes.js','library.js','moods.js','custom.js?v=4','session.js?v=9','offline.js','manifest.webmanifest',
-  'forma-180.png','forma-192.png','forma-512.png','audio.js?v=11','mosh.js?v=2','settings.js','touch.js?v=9',
+  'forma-180.png','forma-192.png','forma-512.png','audio.js?v=12','mosh.js?v=2','settings.js?v=2','touch.js?v=9',
   'journey.js?v=4','branches.js','landscape.js'
 ]
 const scenes=`abyss afterglow aperture archipelago aurora bismuth bloom cathedral caustics chladni chromatophore chrysalis colony continuum cortex crinoid cytoplasm dunes eclipse ember escher ferro film garden geode glacier gorgonia harmonograph hive horizon incense infinity inversion iris lace lenticular loom magma medusa mercury mimic mobius moire monolith murmuration mycelium nautilus nebula opal oracle orrery pelagos pendulum phyllotaxis plasma plume prism reef shroud silk suture synapse tidal vault velvet volvox vortex slipstream lacuna palimpsest ghostsignal entropy timefall parasite feedback amnesia`.split(' ')

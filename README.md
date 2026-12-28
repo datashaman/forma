@@ -56,11 +56,17 @@ Favourites and journeys stay in this browser’s local storage. Clearing site da
 
 Open the sliders beside the speaker during playback. Choose Still (0.05×), Dream (0.5×), Natural (1×) or Vivid (1.5×), or tune the five controls independently. Natural restores the original settings. Changes apply across scenes and journeys and are saved in this browser when storage is available.
 
-Speed changes visual motion without changing the journey timer or gesture timing. Touch intensity adjusts the visual response. Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Touch volume adjusts interaction sounds separately from the master volume.
+Speed changes visual motion without changing the journey timer or gesture timing. Touch intensity adjusts the visual response. In Generative mode, Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Touch volume adjusts interaction sounds separately from the master volume.
 
 ## Sound
 
-All 76 scenes have individual soundscapes generated locally with the Web Audio API in `audio.js`. Each scene uses its animation clock to shape the tones. Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
+Each of the 76 scenes has an original two-minute score. Tap the speaker to hear it. Music fades in once, loops continuously and crossfades between journey scenes. The browser loads tracks on demand (about 1 MB each) and caches them for offline listening where storage permits. If a track is unavailable, Forma plays its generative soundscape.
+
+Open **Motion and sound** beside the speaker to switch between **Music** and **Generative**. Optional **Binaural tones** add two quiet tones tuned to the scene, one per ear. Use stereo headphones and adjust the frequency difference and level to taste. They start off by default.
+
+For the recorded scores, use the hosted app or serve the project over HTTP. Opening HTML directly from disk uses local listening room packages if present and otherwise uses generative sound.
+
+Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
 
 Sound starts off. Tap the speaker or press M to toggle it and use the slider to adjust the volume. The browser remembers these settings where local storage is available. Some browsers require a gesture to resume sound when entering another scene. Pausing or hiding the scene silences it.
 

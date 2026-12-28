@@ -67,6 +67,10 @@
     dialog.setAttribute('aria-labelledby','adjustTitle')
     dialog.innerHTML=`<style>
       #adjustments{box-sizing:border-box;position:fixed;margin:auto 12px 12px auto;inset:0;width:min(370px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:16px 20px 12px;border:1px solid #ffffff30;border-radius:22px;background:#101018ee;backdrop-filter:blur(18px);color:#f7f5f1;font:15px/1.35 system-ui;color-scheme:dark}
+      #adjustments [hidden]{display:none!important}
+      #adjustments #ears{width:22px;height:22px;margin:11px 5px}
+      #soundtrack{font:inherit;background:#282431;color:inherit;border:1px solid #ffffff32;border-radius:10px;padding:9px}
+      #soundStatus{font-size:13px;color:#cec1eb}
       #adjustments::backdrop{background:transparent}
       #adjustments header,#adjustments section,#adjustments label{display:flex;align-items:center;justify-content:space-between}
       #adjustTitle{font:26px Georgia,serif;letter-spacing:-.6px}
@@ -95,6 +99,43 @@
       if(i===3)dialog.insertAdjacentHTML('beforeend','<small><span>Notes</span><span>Sustained tones</span></small>')
       return input
     })
+    dialog.insertAdjacentHTML('beforeend',`
+      <label>Soundtrack <select id="soundtrack"><option value="music">Music</option><option value="synth">Generative</option></select></label>
+      <div id="soundStatus" role="status"></div>
+      <label>Binaural tones · headphones <input type="checkbox" id="ears"></label>
+      <div id="earControls" hidden>
+        <label for="difference">Difference <output></output></label>
+        <input type="range" id="difference" min=".5" max="12" step=".5">
+        <label for="toneLevel">Tone level <output></output></label>
+        <input type="range" id="toneLevel" min="-54" max="-30">
+      </div>`)
+    const [mode,ears,difference,level]=dialog.querySelectorAll('#soundtrack,#ears,#difference,#toneLevel')
+    function soundtrack(){
+      canvas.soundtrack={music:mode.value==='music',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
+      for(const input of sliders.slice(2,4)){
+        input.hidden=input.previousElementSibling.hidden=canvas.soundtrack.music
+      }
+      sliders[3].nextElementSibling.hidden=canvas.soundtrack.music
+      dialog.querySelector('#earControls').hidden=!ears.checked
+      difference.previousElementSibling.lastChild.textContent=difference.value+' Hz'
+      level.previousElementSibling.lastChild.textContent=level.value+' dB'
+    }
+    function restoreSoundtrack(){
+      let saved
+      try{saved=JSON.parse(localStorage.getItem('forma.soundtrack'))}catch{}
+      mode.value=saved?.music===false?'synth':'music'
+      ears.checked=saved?.ears===true
+      difference.value=saved?.difference??3
+      level.value=saved?.level??-42
+      soundtrack()
+    }
+    restoreSoundtrack()
+    for(const control of [mode,ears,difference,level])control.oninput=()=>{
+      soundtrack()
+      dialog.querySelector('#soundStatus').textContent=''
+      try{localStorage.setItem('forma.soundtrack',JSON.stringify(canvas.soundtrack))}catch{}
+    }
+    addEventListener('storage',e=>{if(e.key==='forma.soundtrack')restoreSoundtrack()})
     function renderSettings(){
       for(const [button,preset] of buttons)button.setAttribute('aria-pressed',String(values.every((v,i)=>v===preset[i])))
       sliders.forEach((input,i)=>{

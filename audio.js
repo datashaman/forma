@@ -239,7 +239,7 @@ if(parent!==window&&location.search==='?session'){
           const gain=ac.createGain(),sources=[]
           gain.gain.value=0
           gain.connect(master)
-          const tick=instrumentFor(track.name,ac,gain,sources)
+          const tick=instrumentFor(track.name,ac,gain,sources,track)
           voices.set(track,{gain,tick,stop(){
             for(const source of sources)source.stop()
             gain.disconnect()
@@ -251,7 +251,41 @@ if(parent!==window&&location.search==='?session'){
       }
     }
   }
-  function instrumentFor(name,ac,master,sources){
+  async function recording(name,ac){
+    const slug=name==='ghostsignal'?'ghost-signal':name
+    if(location.protocol==='file:'){
+      // File URLs cannot fetch adjacent audio. Use the listening room's lossless package.
+      const title=name==='ghostsignal'?'Ghost Signal':name[0].toUpperCase()+name.slice(1)
+      const bytes=await new Promise((resolve,reject)=>{
+        const script=document.createElement('script')
+        script.src='music/'+slug+'/'+title+'.loop.js'
+        script.loadLoop=data=>{
+          const raw=atob(data),bytes=new Uint8Array(raw.length)
+          for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+          resolve(bytes.buffer)
+        }
+        script.onerror=()=>{script.remove();reject()}
+        script.onload=()=>script.remove()
+        document.head.append(script)
+      })
+      return ac.decodeAudioData(bytes)
+    }
+    const url='scores/'+slug+'.mp3?v=1'
+    let cache,response
+    try{
+      cache=await caches.open('forma-music:'+new URL('.',location.href).href)
+      response=await cache.match(url)
+    }catch{}
+    const fresh=!response
+    if(fresh)response=await fetch(url)
+    if(!response.ok)throw Error('Music unavailable')
+    const copy=fresh&&cache?response.clone():null
+    const decoded=await ac.decodeAudioData(await response.arrayBuffer())
+    if(Math.abs(decoded.duration-122)>.1)throw Error('Incomplete music')
+    if(copy)cache.put(url,copy).catch(()=>{})
+    return decoded
+  }
+  function instrumentFor(name,ac,master,sources=[],track){
     const score=scores[name],instrument=score.voice
     const electric=name==='plasma',stone=name==='monolith',silk=name==='silk'
     const bus=ac.createGain(),room=ac.createConvolver()
@@ -266,9 +300,67 @@ if(parent!==window&&location.search==='?session'){
     wet.gain.value=stone||instrument ? .16:.29
     bus.connect(room).connect(wet).connect(master)
     const notesBus=ac.createGain(),touchBus=ac.createGain()
-    notesBus.connect(bus)
+    const background=ac.createGain(),music=ac.createGain()
+    background.gain.value=music.gain.value=0
+    background.connect(bus)
+    music.connect(master)
+    notesBus.connect(background)
+    const status=document.getElementById('soundStatus')
+    let loading=false,failed=false,buffer,loop,earTones,earGain,hearing=false
+    let rootFrequency=score.root
+    while(rootFrequency<150)rootFrequency*=2
+    function soundtrack(now,active){
+      const prefs=canvas.soundtrack
+      if(!prefs.music&&failed)loading=failed=false
+      if(prefs.music&&!buffer&&!loading&&!failed){
+        loading=true
+        recording(name,ac).then(audio=>{buffer=audio}).catch(()=>{failed=true})
+      }
+      if(buffer&&!loop&&prefs.music&&(!track||track.level>0)){
+        loop=ac.createBufferSource()
+        loop.buffer=buffer
+        loop.loop=true
+        // One second of wrapped audio on either side keeps MP3 padding outside the loop.
+        loop.loopStart=buffer.duration>121?1:0
+        loop.loopEnd=loop.loopStart+120
+        loop.connect(music)
+        loop.start(now,loop.loopStart)
+        sources.push(loop)
+      }
+      const composed=prefs.music&&!!loop
+      const synthetic=!prefs.music||failed
+      const message=prefs.music&&failed?'Music unavailable · using generative sound':prefs.music&&!buffer?'Loading music…':''
+      if(active&&status.textContent!==message)status.textContent=message
+      background.gain.setTargetAtTime(synthetic?1:0,now,.14)
+      if(composed!==hearing){
+        hearing=composed
+        const level=music.gain.value
+        music.gain.cancelScheduledValues(now)
+        music.gain.setValueAtTime(level,now)
+        music.gain.linearRampToValueAtTime(composed ? .68 : 0,now+(composed ? 3 : .25))
+      }
+      if(prefs.ears&&!earTones){
+        const stereo=ac.createChannelMerger(2)
+        earGain=ac.createGain()
+        earGain.gain.value=0
+        stereo.connect(earGain).connect(master)
+        earTones=[0,1].map(i=>{
+          const osc=ac.createOscillator()
+          osc.frequency.value=rootFrequency+(i-.5)*prefs.difference
+          osc.connect(stereo,0,i)
+          osc.start()
+          sources.push(osc)
+          return osc
+        })
+      }
+      if(earTones){
+        earTones.forEach((osc,i)=>osc.frequency.setTargetAtTime(rootFrequency+(i-.5)*prefs.difference,now,.04))
+        earGain.gain.setTargetAtTime(prefs.ears?10**(prefs.level/20):0,now,.16)
+      }
+      return synthetic
+    }
     touchBus.connect(bus)
-    function voice(source,level,position,destination=bus){
+    function voice(source,level,position,destination=background){
       const gain=ac.createGain(),stereo=ac.createStereoPanner()
       gain.gain.value=level
       stereo.pan.value=position
@@ -288,7 +380,7 @@ if(parent!==window&&location.search==='?session'){
       const osc=ac.createOscillator()
       osc.frequency.value=score.root*ratio
       if(electric&&i>0)current.connect(osc.frequency)
-      const v=voice(osc,0,0)
+      const v=voice(osc,0,0,bus)
       osc.start()
       sources?.push(osc)
       return {...v,detune:osc.detune}
@@ -343,6 +435,7 @@ if(parent!==window&&location.search==='?session'){
     return (time,active)=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
+      const synthetic=soundtrack(now,active)
       const mix=canvas.mix
       const sustained=Math.min(1,2*mix.atmosphere)
       const response=active?force*mix.touch:0
@@ -354,7 +447,7 @@ if(parent!==window&&location.search==='?session'){
       bed.forEach((v,i)=>{
         const drift=Math.sin(time*(.077+.047*i)+i*2.38)
         const overtone=i===0 ? .68+.32*motion:(.27+.68*motion+.43*response)*(.57+.36*drift)
-        smooth(v.gain,sustained*bedLevel*swell*overtone/(1+i*.43))
+        smooth(v.gain,(synthetic?sustained:.42*response)*bedLevel*swell*overtone/(1+i*.43))
         smooth(v.pan,.39*drift+.38*response*pan)
         smooth(v.detune,(electric?6:2)*drift+response*(electric?24:4))
       })
@@ -373,7 +466,7 @@ if(parent!==window&&location.search==='?session'){
       lastNoteTick=now
       density+=(mix.density-density)*(1-Math.exp(-dt*2))
       untilNote-=dt*density
-      if(untilNote<=0&&mix.density>0){
+      if(synthetic&&untilNote<=0&&mix.density>0){
         const index=instrument ? Math.floor(2*motion+Math.random()*3):Math.floor(Math.random()*5)
         const ratio=notes[index]
         phrase(now,ratio,Math.random()*1.4-.7,false)
@@ -408,6 +501,7 @@ if(parent!==window&&location.search==='?session'){
   let away=false
   // A backgrounded mobile audio session can stay silent even after resume().
   function release(){
+    document.getElementById('soundStatus').textContent=''
     clearTimeout(stop)
     clearInterval(clock)
     accent=null
@@ -450,7 +544,7 @@ if(parent!==window&&location.search==='?session'){
   function toggle(){
     enabled=button.getAttribute('aria-pressed')!=='true'
     if(enabled&&slider.valueAsNumber===0)slider.value=40
-    if(enabled&&ctx&&ctx.state!=='running')release()
+    if(enabled&&ctx&&ctx.state!=='running'&&ctx.state!=='suspended')release()
     save()
     start()
     reveal()
