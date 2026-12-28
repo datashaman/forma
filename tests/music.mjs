@@ -48,16 +48,19 @@ assert.equal(played[0].y,.5)
 
 // Simulate an hour of playback, including solo passages and playing over the score.
 const audio=readFileSync('audio.js','utf8')
-const {arrangement:arrange,speakerPosition,irisBlink,cathedralImpulse}=runInNewContext(
-  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition,irisBlink,cathedralImpulse})')
+const {arrangement:arrange,speakerPosition,irisPhase,cathedralImpulse}=runInNewContext(
+  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition,irisPhase,cathedralImpulse})')
 const blink=(2*Math.PI-2)/.65
-const closing=irisBlink(blink-.16,0),opening=irisBlink(blink+.16,0)
-assert(!closing.opening&&closing.gain>.16)
-assert(opening.opening&&opening.gain>.3)
-assert.equal(irisBlink(0,0).gain,0)
-assert.equal(irisBlink(blink,0).lid,1)
-assert.equal(irisBlink(blink-.16,1.2).gain,0)
-assert.equal(irisBlink(blink+.16,.5).gain,opening.gain/2)
+for(const speed of [.05,.5,1,2]){
+  let previous=irisPhase(0),starts=[]
+  for(let t=0;t<blink+1;t+=.1*speed){
+    const phase=irisPhase(t)
+    for(const cue of [-.55,0])if(previous<cue&&phase>=cue)starts.push(cue)
+    previous=phase
+  }
+  assert.deepEqual(starts,[-.55,0])
+}
+assert(Math.abs(irisPhase(blink+2*Math.PI/.65))<1e-10)
 
 const ir=cathedralImpulse({sampleRate:48000,createBuffer:(n,size)=>{
   const channels=Array.from({length:n},()=>new Float32Array(size))

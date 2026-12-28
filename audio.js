@@ -61,13 +61,10 @@ function speakerPosition(name,side,time,motion,touch,depth){
   return [range*sin(angle),height*depth,-range*cos(angle)]
 }
 
-// Match the lid in iris.html. Touch holds it open.
-function irisBlink(time,alert){
-  const phase=.65*time+2
-  const lid=Math.max(0,Math.cos(phase))**90*Math.max(0,1-alert)
-  // Use the curve's slope in scene time so slow motion and journey updates retain the same level.
-  const slope=Math.sin(phase)*lid
-  return {lid,opening:slope>0,gain:Math.abs(slope)*(slope>0?5.2:2.9)}
+// Seconds from the nearest closed lid in iris.html.
+function irisPhase(time){
+  const angle=.65*time+2
+  return (angle-2*Math.PI*Math.round(angle/(2*Math.PI)))/.65
 }
 
 // Leave the attack clear, then let independent reflections ring for about eight seconds.
@@ -670,7 +667,7 @@ if(parent!==window&&location.search==='?session'){
     })
     const iris=name==='iris'
     let air,filter
-    if(score.air||iris){
+    if(score.air){
       const noise=ac.createBufferSource()
       noise.buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate)
       const samples=noise.buffer.getChannelData(0)
@@ -680,7 +677,7 @@ if(parent!==window&&location.search==='?session'){
       filter.type='bandpass'
       filter.Q.value=electric?4:1.1
       noise.connect(filter)
-      air=voice(filter,0,0,iris?stage:background)
+      air=voice(filter,0,0)
       noise.start()
       sources?.push(noise)
     }
@@ -717,12 +714,14 @@ if(parent!==window&&location.search==='?session'){
     touchBus.gain.value=canvas.mix.touch
     let birds,nextFlutter=0,nextPass=ac.currentTime+2
     let surf,ambience,nextBreak=0
-    if(flock||name==='tidal'){
-      const effect=flock?'flight':'surf'
-      const load=location.protocol==='file:'?localAudio(ac,'music/'+name+'/'+(flock?'Flight':'Surf')+'.loop.js'):
+    let blink,lastPhase
+    if(flock||iris||name==='tidal'){
+      const effect=flock?'flight':iris?'blink':'surf'
+      const load=location.protocol==='file:'?localAudio(ac,'music/'+name+'/'+(effect[0].toUpperCase()+effect.slice(1))+'.loop.js'):
         fetch('effects/'+effect+'.mp3').then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
       load.then(buffer=>{
-        if(flock)birds=buffer
+        if(iris)blink=buffer
+        else if(flock)birds=buffer
         else surf=buffer
       }).catch(()=>{}) // Keep the musical response if samples are unavailable.
     }
@@ -914,12 +913,23 @@ if(parent!==window&&location.search==='?session'){
           nextPass=now+3.6+Math.random()*3.2
         }
       }
-      if(iris){
-        const {lid,opening,gain}=irisBlink(time,track?track.alert??0:force*canvas.intensity)
-        // A soft downward brush, then a narrower, rising release.
-        filter.frequency.setTargetAtTime(opening?2400-1650*lid:1550-1040*lid,now,.022)
-        filter.Q.setTargetAtTime(opening?5:1.4,now,.018)
-        air.gain.setTargetAtTime(gain,now,.025)
+      if(blink){
+        const phase=irisPhase(time)
+        const alert=track?track.alert??0:force*canvas.intensity
+        // Trigger each half separately so a slow blink still opens on cue.
+        for(const offset of [0,.55]){
+          const elapsed=phase+.55-offset
+          if(lastPhase+.55-offset<0&&elapsed>=0&&elapsed<.55){
+            const lid=ac.createBufferSource()
+            lid.buffer=blink
+            const blinkGain=voice(lid,0,0,master).gain
+            blinkGain.setValueAtTime(0,now)
+            blinkGain.linearRampToValueAtTime(Math.max(0,1-alert),now+.012)
+            blinkGain.setTargetAtTime(0,now+Math.max(.013,.51-elapsed),.008)
+            lid.start(now,offset+elapsed,.55-elapsed)
+          }
+        }
+        lastPhase=phase
       }else if(air){
         smooth(filter.frequency,score.air*(.57+.74*motion+response*(.4+pitch)))
         smooth(air.gain,sustained*(stone ? .012:electric ? .064:.095)*(.38+motion+.89*response))
