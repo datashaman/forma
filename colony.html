@@ -55,14 +55,14 @@ void main(){
       float bead=fract(time*(.12+.12*h)+h+float(j)*.5);
       float worker=length(vec2(d,(u-reach*bead)*length(axis)));
       c+=tone*thread*(.48+.28*cos(68.*u-time*3.));
-      c+=vec3(1.,.68,.26)*exp(-50.*worker)*g*2.7*sin(3.14159*bead);
+      c+=vec3(1.,.68,.26)*exp(-(50.-13.*music.z)*worker)*g*2.7*sin(3.14159*bead);
     }
   }
   color=vec4(1.-exp(-1.53*c),1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

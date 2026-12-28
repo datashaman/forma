@@ -24,7 +24,7 @@ void main(){
     flow+=.11/k*sin(rotate(.57*k)*flow.yx*(k*3.)+t*vec2(1.,-1.)+k);
   }
   float tide=sin(flow.x*7.+t)+cos(flow.y*8.-t);
-  float line=exp(-7.*abs(tide));
+  float line=exp(-(7.-2.*music.y)*abs(tide));
   float light=texture(ink,uv+.16*(flow-p)*min(resolution.x,resolution.y)/resolution).r;
   light=max(0.,light-.075);
   light+=.67*contact();
@@ -100,8 +100,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

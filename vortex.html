@@ -24,6 +24,7 @@ void main(){
   gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 uniform vec2 resolution,view;
@@ -92,7 +93,7 @@ void main(){
   vec3 c=mix(vec3(.004,.031,.092),vec3(.026,.46,.51),swell*current*1.6);
   c+=vec3(.42,.77,.86)*sky*.53+vec3(.73,.94,.96)*foam;
   c*=.12+.88*funnel;
-  c+=vec3(.17,.72,.75)*foam*exp(-2.*r);
+  c+=vec3(.17,.72,.75)*foam*(1.+.45*music.y)*exp(-2.*r);
   // Advect flecks inward, increasing angular speed near the centre.
   for(int i=0;i<36;i++){
     float seed=hash(vec2(i,7));
@@ -163,7 +164,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

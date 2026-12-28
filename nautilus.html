@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex = `#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 scale, view;
 uniform int sides, rings, pass;
@@ -48,7 +49,7 @@ float radius(float u){
 void main(){
   int arm=gl_InstanceID%5, child=gl_InstanceID/5+(sides==12?1:0);
   phase=float(arm)*tau/5.;
-  breath=sin(.66*time+.32*sin(.27*time));
+  breath=.58*music.x+sin(.66*time+.32*sin(.27*time));
   beat=.94*time+phase+.6*sin(.31*time+phase);
   float reach=.5+.5*sin(.36*time+2.*phase+.85*sin(.19*time+phase));
   unfold=.32+.24*sin(.041*time+.3)+.45*reach*reach;
@@ -235,7 +236,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

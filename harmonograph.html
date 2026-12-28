@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex=`#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 resolution,view;
 out float side;
@@ -61,7 +62,7 @@ void main(){
   vec3 teal=vec3(.045,.81,.84),rose=vec3(1.,.18,.36);
   ink=mix(teal,rose,smoothstep(.12,.89,u));
   ink+=vec3(.28,.16,.38)*sin(3.14159*u);
-  ink*=.48+.24*cos(9.*u-.55*time)+.68*p.z;
+  ink*=.48+(.24+.12*music.y)*cos(9.*u-.55*time)+.68*p.z;
 }`
 const fragment=`#version 300 es
 precision highp float;
@@ -137,7 +138,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

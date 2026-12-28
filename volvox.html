@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex = `#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 scale, view;
 uniform int sides, rings, part;
@@ -41,7 +42,7 @@ void main(){
   vec3 right=vec3(-sin(az),cos(az),0);
   vec3 up=cross(axis,right);
   float distanceToCore=.78+.105*sin(.42*time+phase)+.075*sin(.26*time);
-  float radius=.32+.085*pulse+.034*sin(phase*3.);
+  float radius=.32+(.085+.045*music.y)*pulse+.034*sin(phase*3.);
   vec3 p,n;
   if(part==2){
     vec3 radial=right*cos(v)+up*sin(v);
@@ -252,7 +253,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

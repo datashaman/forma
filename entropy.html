@@ -26,7 +26,7 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
   float edge=.326+.055*sin(6.*a+t)+.032*cos(9.*a-1.8*t);
   float f=r/edge;
   float petal=sin(12.*a+4.*f+sin(t));
-  float ring=.48+.52*cos(62.*f+4.2*petal);
+  float ring=.48+.52*cos(62.*f+(4.2+.45*music.y)*petal);
   float line=pow(ring,8.)+.55*pow(.5+.5*cos(164.*f-3.*petal),14.);
   vec3 c=vec3(.034,.008,.05)+vec3(.55,.08,.03)*exp(-15.*abs(r-edge));
   vec3 dye=mix(vec3(1.,.12,.045),vec3(1.,.86,.32),.5+.5*cos(6.*a+9.*f));
@@ -35,8 +35,8 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

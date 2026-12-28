@@ -32,7 +32,7 @@ void main(){
     float edge=exp(-12.*abs(d));
     float sun=.5+.5*cos(a-id*2.4-2.2);
     vec3 skin=mix(vec3(.135,.014,.059),vec3(.93,.29,.19),.38+.32*fold+.22*sun);
-    skin*=.64+.4*ribs+.12*sin(149.*w)-.25*vein;
+    skin*=.64+(.4+.16*music.y)*ribs+.12*sin(149.*w)-.25*vein;
     skin+=vec3(1.,.55,.28)*edge*(.5+.45*sun);
     skin+=vec3(1.,.89,.73)*exp(-150.*abs(d-.028))*(.22+sun*ribs);
     skin+=vec3(.24,.06,.15)*pow(ribs,6.)*sun;
@@ -43,8 +43,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -8,6 +8,7 @@ const scene=document.querySelector('#scene').textContent
 const common=`#version 300 es
 precision highp float;
 uniform float time;
+uniform vec3 music;
 uniform vec2 resolution,view;
 uniform vec4 contacts[3];
 uniform float touchScale;

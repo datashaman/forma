@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex=`#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 resolution,view;
 out vec3 ink;
@@ -49,7 +50,7 @@ void main(){
     p-=wave.x*wave.yz*(.09+.65*seed)/(dot(wave.yz,wave.yz)+68.);
   }
   vec2 q=rotate(view.x+.09*sin(.17*time))*(p-.5)*1.79;
-  float z=.008*sin(2.*time+seed*31.)+.04*seed;
+  float z=(.008+.015*music.z)*sin(2.*time+seed*31.)+.04*seed;
   vec2 tilt=rotate(.95*sin(view.y)+.21*cos(.19*time))*vec2(q.y,z);
   float scale=min(resolution.x,resolution.y);
   gl_Position=vec4(vec2(q.x,tilt.x)*scale/resolution,0.,1.);
@@ -139,7 +140,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

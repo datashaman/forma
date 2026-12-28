@@ -44,15 +44,15 @@ void main(){
   float light=pow(max(0.,1.-length(q-vec2(-.14,.17))*3.),3.);
   vec3 c=mix(vec3(.025,.014,.052),vec3(.84,.21,.028),min(1.,pulse)*inside);
   c*=.46+.54*cos(lens*4.);
-  c+=vec3(.95,.49,.13)*rim*(.17+.48*pulse);
+  c+=vec3(.95,.49,.13)*rim*(.17+(.48+.29*music.z)*pulse);
   c+=vec3(1.,.76,.27)*exp(-13.*abs(lens-.09-.066*pulse))*pulse;
   c+=vec3(.29,.73,.97)*ripple*(inside+rim);
   c+=vec3(1.,.86,.69)*light*(.35+pulse);
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

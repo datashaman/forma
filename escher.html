@@ -55,6 +55,7 @@ void main(){
   gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.12/resolution,eye.z-.32,eye.z);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 in vec3 position,normal,local,extent;
 flat in float kind;
@@ -65,7 +66,7 @@ void main(){
   vec3 d=extent-abs(local);
   float edge=min(max(d.x,d.y),min(max(d.y,d.z),max(d.z,d.x)));
   float sun=dot(normal,normalize(vec3(-.5,.85,-.26)));
-  vec3 stone=mix(vec3(.055,.105,.185),vec3(1.,.86,.63),.50+.54*sun);
+  vec3 stone=mix(vec3(.055,.105,.185),vec3(1.,.86,.63),.50+(.54+.12*music.x)*sun);
   if(kind==1.)stone*=vec3(.51,.62,.75);
   if(kind==2.)stone=vec3(1.,.53,.23);
   stone+=.12*exp(-36.*edge);
@@ -194,7 +195,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

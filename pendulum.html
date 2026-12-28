@@ -67,6 +67,7 @@ void main(){
   gl_Position=vec4(position.xy*min(resolution.x*4.03,resolution.y*4.04)/resolution,w-.4,w);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 in vec3 normal,ink,position;
 out vec4 color;
@@ -76,7 +77,7 @@ void main(){
   float rim=pow(1.-abs(dot(n,ray)),2.);
   float gloss=pow(max(0.,dot(ref,normalize(vec3(-.44,.63,-.61)))),19.);
   float band=exp(-18.*abs(ref.y+.24));
-  color=vec4(ink*(.6+.34*n.y+.35*band)+.57*rim+gloss,1.);
+  color=vec4(ink*(.6+.34*n.y+(.35+.2*music.z)*band)+.57*rim+gloss,1.);
 }`
 function compile(vertex,fragment){
   const program=gl.createProgram()
@@ -151,7 +152,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

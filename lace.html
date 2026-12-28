@@ -39,7 +39,7 @@ void main(){
     float spoke=.145*r*sin(8.*a+.2*sin(16.*a+t));
     lace+=thread(spoke,.006)*smoothstep(.06,.12,r)*(1.-smoothstep(rose-.025,rose,r));
     lace+=thread(r-.396-.042*cos(16.*a),.007)*smoothstep(.44,.8,woven);
-    float reveal=smoothstep(.05,.26,woven+.14*cos(8.*a)-.47*r);
+    float reveal=smoothstep(.05,.26,woven+(.14+.065*music.y)*cos(8.*a)-.47*r);
     vec3 silk=mix(vec3(.71,.44,.21),vec3(1.,.93,.74),.5+.5*sin(27.*r+8.*a+t));
     c=mix(c,silk,clamp(lace,0.,1.)*reveal*smoothstep(.05,.075,r));
   }
@@ -48,8 +48,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

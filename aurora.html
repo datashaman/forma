@@ -48,6 +48,7 @@ void main(){
   ribbon=vec4(s,h,layer,slice);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform vec2 resolution,view;
 uniform float time;
@@ -88,7 +89,7 @@ void main(){
   vec3 tint=mix(mint,vec3(.65,.19,.94),smoothstep(.04,.93,v));
   float power=(.69+.24*cos(angle)+.1*sin(4.7*s-t))*(1.-.18*layer);
   float weight=exp(-ribbon.w*ribbon.w*.14)*.35;
-  float curtain=body*threads+.45*edge+.19*glow;
+  float curtain=body*threads+(.45+.21*music.y)*edge+(.19+.12*music.x)*glow;
   vec3 light=tint*curtain;
   for(int j=0;j<3;j++){
     vec4 tap=contacts[j];
@@ -165,7 +166,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -28,7 +28,7 @@ void main(){
   }
   float press=contact();
   float u=9.*p.x+2.4*sin(3.*p.y+t)+.61*sin(7.*p.y-2.*p.x+t*.7)+pull*5.;
-  float h=pull-.19*press+.017*sin(u)+.012*sin(2.3*u+sin(6.*p.x-t))+folds;
+  float h=pull-.19*press+(.017+.005*music.x)*sin(u)+.012*sin(2.3*u+sin(6.*p.x-t))+folds;
   vec3 n=normalize(vec3(-dFdx(h)*size,-dFdy(h)*size,1.));
   float diffuse=.5+.5*dot(n,normalize(vec3(-.72,.77,.21)));
   float sheen=pow(max(0.,dot(n,normalize(vec3(-.35,.49,.79)))),13.);
@@ -38,8 +38,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

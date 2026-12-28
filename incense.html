@@ -24,6 +24,7 @@ void main(){
   gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 uniform vec2 resolution,view;
@@ -89,7 +90,7 @@ void main(){
   for(int i=-3;i<=3;i++){
     float z=float(i)/3.;
     z*=.62+.38*z*z;
-    vec3 vapor=plume(p+vec2(.18,0),time,1.4,vec3(.09,.77,1.),z);
+    vec3 vapor=plume(p+vec2(.18+.034*music.x,0),time,1.4,vec3(.09,.77,1.),z);
     vapor+=plume(p-vec2(.18,0),time*.89,4.3,vec3(1.,.33,.17),z);
     c+=vapor*exp(-z*z)*.41;
   }
@@ -154,7 +155,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

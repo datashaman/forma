@@ -81,6 +81,7 @@ void main(){
   gl_Position=vec4(p.xy*scale,-p.z*.36,1.-.115*p.z);
 }`
 const fragment = `#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform highp int part;
 in vec3 normal,position;
@@ -102,7 +103,7 @@ void main(){
   vec3 c=base*(.19+.56*key+.94*softbox+.37*edge);
   c+=vec3(.39,.68,.98)*rim*.71+vec3(1.,.8,.58)*pow(max(ref.x,0.),9.);
   c+=.56*pow(max(0.,dot(ref,normalize(vec3(-.55,.6,.7)))),18.);
-  c*=.33+.72*smoothstep(-.89,.69,position.z);
+  c*=.33+.13*music.y*stripe+.72*smoothstep(-.89,.69,position.z);
   c=mix(c,vec3(.12,.88,1.)*(.46+.53*softbox+.39*key)+.29*rim,signalGlow);
   for(int j=0;j<3;j++){
     vec4 tap=contacts[j];
@@ -196,7 +197,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -42,7 +42,7 @@ void main(){
     vec2 uv=vec2(p.x*z,z+t*.54);
     float wave=terrain(uv*vec2(3.,4.7)+.42*sin(uv.yx*3.+t));
     float ripple=sin(uv.y*13.+wave*13.+sin(uv.x*9.-t));
-    float slope=wave+.136*ripple+.09*sin(uv.x*12.+uv.y*7.+t)+press*.36;
+    float slope=wave+(.136+.044*music.y)*ripple+.09*sin(uv.x*12.+uv.y*7.+t)+press*.36;
     float reflection=exp(-6.*abs(q.x+.32*(wave-.5)))*smoothstep(.42,.84,slope);
     vec3 sea=mix(vec3(.012,.022,.062),vec3(.34,.52,.7),smoothstep(.29,.69,slope));
     sea+=vec3(1.,.75,.49)*reflection+vec3(.48,.67,.82)*pow(.5+.5*ripple,8.)*wave;
@@ -54,8 +54,8 @@ void main(){
 }
 </script>
 <script src="landscape.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

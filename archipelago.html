@@ -47,7 +47,7 @@ void main(){
     if(abs(v)<.84&&y>top&&tree<canopy*(.61+h))
       c=mix(haze,vec3(.023,.14,.106)+.11*canopy,opacity);
     float stream=u+.54*(seed-.5)*r+.018*sin(y*4.+h*7.);
-    float width=.005+.016*h-.014*min(0.,y);
+    float width=(.005+.016*h)*(1.+.52*music.y)-.014*min(0.,y);
     float water=exp(-pow(abs(stream)/width,2.))*smoothstep(-1.01,-.28,y)*(1.-smoothstep(.0,.071,y));
     c=mix(c,vec3(.69,.94,1.),water*smoothstep(.16,.34,seed)*opacity*(.6+.4*noise(vec2(u*256.,y*19.+time*2.3))));
   }
@@ -64,8 +64,8 @@ void main(){
 }
 </script>
 <script src="landscape.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

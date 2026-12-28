@@ -42,15 +42,15 @@ void main(){
     float beat=pow(.5+.5*cos(9.*u-4.*t+7.*k),6.);
     float edge=exp(-10.*abs(d-.92));
     c=mix(c,dye*(.22+.27*filaments+.46*beat+.38*answer),.83*(1.-smoothstep(.65,1.05,d)));
-    c+=dye*(.59*edge+.64*exp(-4.*d)+.08*exp(-d));
+    c+=dye*((.59+.35*music.y)*edge+.64*exp(-4.*d)+.08*exp(-d));
   }
   float core=length(p*vec2(4.6,1.));
   c+=vec3(.98,.69,.43)*exp(-12.*core)*(.64+.36*cos(p.y*120.-t*4.))*(2.+answer);
   color=vec4(1.-exp(-1.6*c),1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

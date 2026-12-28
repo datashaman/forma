@@ -57,7 +57,7 @@ void main(){
     best=z;
     float side=local.x>local.y?.76:.39;
     float light=mix(.73+.23*sin(42.*dot(q,vec2(.3,.7))+phase),side,wall);
-    vec3 metal=.5+.5*cos(vec3(.2,2.4,4.6)+phase+level*.52+grow+side*.45);
+    vec3 metal=.5+.5*cos(vec3(.2,2.4,4.6)+phase+level*(.52+.065*music.y)+grow+side*.45);
     c=(.064+.93*metal)*light;
     c+=vec3(1.,.86,.68)*(.63*exp(-370.*abs(edge))+.22*exp(-210.*abs(.028-edge)))*(1.-wall);
     c*=1.-.06*level;
@@ -65,8 +65,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -47,7 +47,7 @@ void main(){
       y+=tap.z*.26*exp(-8.*pow(length(centre-delta-vec2(.31,.16)*tanh(view)),2.));
     }
     vec2 q=rotate(t+h*16.)*vec2((fract(x)-.5)/(8.-k),p.y-y);
-    float size=.003+.005*k*h;
+    float size=.003+(.005+.002*music.z)*k*h;
     float d=max(abs(q.x)+.46*abs(q.y),.69*abs(q.y));
     vec3 block=mix(vec3(.13,.089,.11),vec3(.71,.38,.19),smoothstep(-.001,.001,q.x-.36*q.y));
     c=mix(c,block,disc(d,size)*(.43+.17*k));
@@ -56,8 +56,8 @@ void main(){
 }
 </script>
 <script src="landscape.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

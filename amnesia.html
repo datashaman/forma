@@ -25,7 +25,7 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
     vec2 st=p*(53.+float(i)*21.)+float(i)+vec2(t*1.7,-t);
     sky+=vec3(.59,.98,1.)*exp(-19.*length(fract(st)-.5))*step(.95,hash(floor(st)));
   }
-  float shell=d-.277-.027*sin(5.*a-t*2.);
+  float shell=d-.277-.009*music.x-.027*sin(5.*a-t*2.);
   sky+=vec3(.05,.93,.88)*exp(-30.*abs(shell))*(.48+.52*cos(304.*shell+sin(13.*a)));
   sky+=vec3(.23,.57,1.)*exp(-8.*abs(shell))*pow(.5+.5*sin(75.*a+27.*d-t*5.),7.);
   vec2 v=rotate(.45)*p;
@@ -37,8 +37,8 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

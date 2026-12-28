@@ -42,14 +42,14 @@ void main(){
   float shine=pow(max(0.,dot(ref,normalize(vec3(.2,.7,-.6)))),12.);
   vec3 c=mix(vec3(.118,.046,.25),vec3(.11,.64,.82),band);
   c*=.16+.78*face+.36*ref.y;
-  c+=vec3(.67,.85,1.)*(shine+.36*pow(1.-min(face,1.),4.));
+  c+=vec3(.67,.85,1.)*(shine*(1.+.72*music.z)+.36*pow(1.-min(face,1.),4.));
   c+=vec3(.46,.24,.79)*pow(.5+.5*sin(4.*ref.z+p.z),3.)*(.31+contact());
   c+=contact()*vec3(.39,.69,.72)*face;
   color=vec4(mix(c,vec3(.02,.008,.065),smoothstep(3.,12.,d)),1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

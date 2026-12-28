@@ -45,8 +45,32 @@
     cancel()
   })
 
+  const music=gl.getUniformLocation(program,'music')
+  const response=new Float32Array(3)
+  let target,heard,last
+  canvas.hear=bands=>{
+    if(reduced.matches)return
+    target=bands
+    heard=performance.now()
+  }
+  function resonate(){
+    const now=performance.now(),dt=Math.min(.1,(now-(last??now))/1000)
+    last=now
+    const active=!reduced.matches&&now-heard<250
+    for(let i=0;i<3;i++){
+      const delta=(active?target[i]:0)-response[i]
+      const seconds=i===0 ? .75 : i===1 ? .38 : delta>0 ? .095 : .45
+      response[i]+=delta*(1-Math.exp(-dt/seconds))
+    }
+    if(!active&&response.every(v=>v<.001)){
+      response.fill(0)
+      target=null
+    }
+    gl.uniform3fv(music,response)
+  }
   let dirty=false
   canvas.react=()=>{
+    if(target)resonate()
     if(reduced.matches){
       finger=pending=null
       points.length=0

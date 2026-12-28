@@ -101,6 +101,7 @@ void main(){
   gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)*1.27/resolution,eye.z-.5,eye.z);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform highp int layer;
 uniform float time;
@@ -144,7 +145,7 @@ void main(){
   c*=.63+.37*light;
   if(layer==4)c*=.46+.68*pow(abs(cos(1.05*position.z+time*.64)),2.);
   vec3 glow=mix(vec3(.18,.82,1.),vec3(1.,.54,.15),smoothstep(.49,1.,tint));
-  c+=glow*lamp*(.52+.72*light);
+  c+=glow*lamp*(.52+.32*music.z+.72*light);
   if(layer==0)c+=glow*(.34*exp(-12.*abs(y-.048))+.075*(1.-x));
   c+=vec3(.04,.21,.27)*exp(-9.*y)*light;
   color=vec4(mix(c,vec3(.07,.32,.42),smoothstep(6.,23.,depth)),1.);
@@ -225,7 +226,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

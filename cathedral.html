@@ -83,6 +83,7 @@ in float flute;
 out vec4 color;
 uniform vec4 contacts[3];
 uniform float touchScale;
+uniform vec3 music;
 void main(){
   float depth=length(position);
   vec3 ray=position/depth,n=normalize(normal);
@@ -94,7 +95,7 @@ void main(){
   float diffuse=max(0.,dot(n,normalize(vec3(-.64,.75,.28))));
   float gloss=pow(max(0.,dot(reflect(ray,n),normalize(vec3(-.55,.8,-.29)))),16.);
   vec3 ivory=vec3(.15,.11,.105)+vec3(1.,.76,.47)*(.13+.84*diffuse+.07*flute);
-  ivory+=vec3(1.,.86,.6)*(.7*rim+gloss);
+  ivory+=vec3(1.,.86,.6)*((.7+.38*music.y)*rim+gloss);
   ivory*= (.41+.69*light)*smoothstep(-1.,6.,y)+.16;
   vec3 haze=vec3(.29,.39,.45)+vec3(.92,.63,.33)*pow(max(0.,ray.y),2.);
   float fog=1.-exp(-.0021*depth*depth);
@@ -233,7 +234,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

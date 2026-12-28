@@ -60,6 +60,7 @@ void main(){
   gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform vec2 resolution,view,span;
 uniform float time;
@@ -101,7 +102,7 @@ void main(){
   vec3 c=sand*(.59+.105*ripple+.21*grain+1.26*glow);
   c+=vec3(.41+sun,.99,.91)*(focused*2.4+glow*.41)*(.55+.62*depth);
   float angle=(uv.x-.25)/(1.66-uv.y);
-  float beam=.51+.3*sin(24.*angle+.36*time)+.17*cos(61.*angle-.19*time);
+  float beam=.51+.17*music.y+.3*sin(24.*angle+.36*time)+.17*cos(61.*angle-.19*time);
   c+=vec3(.28,.57,.56)*sun*beam;
   c+=vec3(.7,.95,.89)*(.41*dust(p*3.+time*vec2(.18,-.11))+.18*dust(p*7.-time*.08));
   color=vec4(1.-exp(-1.36*c),1.);
@@ -203,7 +204,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

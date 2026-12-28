@@ -47,15 +47,15 @@ void main(){
       c=mix(c,mix(mist,rock,.24+.75*k),disc(d*scale,0.));
     }
     float fog=noise(vec2(x*1.4+t*.53,p.y*14.+k*7.))+.59*cloud;
-    float veil=1.-smoothstep(base-.04,base+.18*scale+.09,p.y-.095*(fog-.7)+.16*wind);
+    float veil=1.-smoothstep(base-.04,base+.18*scale+.09,p.y-(.095+.053*music.x)*(fog-.7)+.16*wind);
     c=mix(c,mist*(1.-.52*k)+.14*(fog-.77),veil*.94);
   }
   color=vec4(c,1.);
 }
 </script>
 <script src="landscape.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -44,7 +44,7 @@ void main(){
     float shell=abs(r-.57-.12*(dust(q*3.+id+t*.24)-1.));
     float haze=exp(-3.7*r)*pow(f,3.)*(.34+.95*exp(-5.*abs(arm.y)));
     vec3 galaxy=mix(vec3(.18,.29,.97),vec3(1.,.45,.14),smoothstep(.7,1.6,f))*haze;
-    galaxy+=vec3(.98,.79,.56)*exp(-16.*r);
+    galaxy+=vec3(.98,.79,.56)*exp(-(16.-4.*music.x)*r);
     vec3 micro=vec3(.08,.67,.58)*(.53*exp(-9.*shell)+.83*exp(-96.*shell)+.32*exp(-3.*r))*f;
     micro+=vec3(.43,.97,.88)*exp(-48.*abs(r-.115))*f;
     vec2 grid=arm*26.;
@@ -59,8 +59,8 @@ void main(){
   color=vec4(1.-exp(-1.52*c),1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -29,6 +29,7 @@ void main(){
   point=p*resolution/min(resolution.x,resolution.y)+view;
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 in vec2 point;
@@ -52,7 +53,7 @@ void main(){
   }
   float beat=.5+.5*cos(a-b);
   float thread=.5+.25*(cos(a)*exp(-.05*pow(fwidth(a),2.))+cos(b)*exp(-.05*pow(fwidth(b),2.)));
-  float silk=pow(thread,3.)+.18*beat;
+  float silk=pow(thread,3.)+(.18+.11*music.x)*beat;
   float light=.5+.5*cos(2.*length(p)+p.y*2.-t);
   vec3 ink=mix(vec3(.42,.21,.89),vec3(.11,.92,.82),light);
   vec3 c=ink*silk+vec3(.48,.25,.13)*pow(beat,7.)*thread;
@@ -122,7 +123,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -29,7 +29,7 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
     else second=min(second,r);
   }
   float front=sin(length(p-.24*vec2(cos(t),sin(t)))*9.-t*3.+.42*sin(q.x+q.y));
-  float spread=max(smoothstep(-.52,.45,front+.45*(id-.5)),smoothstep(.08,.85,press));
+  float spread=max(smoothstep(-.52,.45,front+.17*music.y+.45*(id-.5)),smoothstep(.08,.85,press));
   velocity=spread*(.29*root.yx+.18*root+push*1.4);
   repair=mix(3.,.18,spread);
   float vein=exp(-23.*(second-first));
@@ -40,8 +40,8 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

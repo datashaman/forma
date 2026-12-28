@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex = `#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 scale, view;
 uniform int sides, rings, part;
@@ -31,7 +32,7 @@ float phase, bloom;
 vec3 petal(float u,float v){
   float wave=sin(8.*u-.79*time+phase);
   float a=(1.25-bloom)*u+.2*layer*u;
-  float reach=(1.14-.265*layer)*u;
+  float reach=(1.14+.045*music.y-.265*layer)*u;
   float r=.095+reach*cos(a);
   float z=.08*layer+reach*sin(a)-.25*u+.07*wave*u;
   float across=cos(v);
@@ -241,7 +242,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -34,7 +34,7 @@ void main(){
     vec2 q=vec2(u/(.15+.21*open),(y-.06)/(.26-.085*open));
     float a=atan(q.y,q.x+.000001),r=length(q);
     float lobe=.5+.5*cos(9.*a+t+.9*sin(3.*a+11.*h));
-    float d=r-.53-.46*lobe;
+    float d=r-.53-(.46+.09*music.x)*lobe;
     float vein=pow(.5+.5*cos(43.*a+2.*r),4.);
     vec3 petal=dye*(.23+.52*lobe+.23*vein)*(.49+.57*open);
     petal+=vec3(1.,.88,.53)*exp(-5.*r);
@@ -49,8 +49,8 @@ void main(){
 }
 </script>
 <script src="landscape.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

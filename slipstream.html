@@ -29,7 +29,7 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
     float k=float(i);
     float x=p.x*(13.-k*2.)+t*(1.5+k*.77);
     float seed=hash(vec2(floor(x),k+13.));
-    float h=(.06+.42*seed*seed)*(1.-.13*k);
+    float h=(.06+(.42+.036*music.x)*seed*seed)*(1.-.13*k);
     float u=fract(x);
     if(y>h||u>.96)continue;
     vec3 light=mix(vec3(.04,.9,1.),vec3(1.,.032,.4),step(.52,fract(seed*51.)));
@@ -44,8 +44,8 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -38,7 +38,7 @@ void main(){
   }
   float shine=pow(max(0.,napLight),3.);
   vec3 c=mix(vec3(.064,.004,.047),vec3(.69,.044,.173),napLight);
-  c+=vec3(.47,.26,.23)*shine;
+  c+=vec3(.47,.26,.23)*shine*(1.+.36*music.y);
   c*=.28+fibre+.18*hash(gl_FragCoord.xy);
   color=vec4(c,1.);
 }
@@ -96,8 +96,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

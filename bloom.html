@@ -32,7 +32,7 @@ void main(){
     float light=.5+.5*sin(a-id*2.39996+1.7);
     vec3 base=mix(vec3(.21,.045,.42),vec3(.84,.09,.31),.5+.5*sin(id*.72));
     vec3 petal=mix(base,vec3(1.,.68,.47),pow(clamp(v,0.,1.),3.)*.85);
-    petal*=.46+.44*light+.15*vein+.18*cos(9.*u);
+    petal*=.46+.44*light+(.15+.16*music.y)*vein+.18*cos(9.*u);
     petal+=vec3(1.,.75,.53)*(.46*exp(-55.*abs(d))+.25*exp(-32.*abs(u)));
     petal*=smoothstep(.14,.85,r);
     petal+=vec3(1.,.46,.07)*exp(-23.*abs(r-.28))*(.45+.55*pow(.5+.5*cos(17.*a+id),5.));
@@ -43,8 +43,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

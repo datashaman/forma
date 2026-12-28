@@ -46,7 +46,7 @@ void main(){
     if(r>=1.)continue;
     float z=sqrt(1.-r*r);
     q-=d*.71*z;
-    dispersion+=d*.065*z;
+    dispersion+=d*(.065+.024*music.y)*z;
     vec3 n=vec3(d/radius,z);
     float glint=pow(max(0.,dot(n,normalize(vec3(-.45,.61,.62)))),54.);
     shine+=vec3(.71,.91,1.)*(.8*glint+.54*pow(r,12.)+.41*exp(-85.*abs(r-.94)))*(1.-smoothstep(.985,1.,r));
@@ -55,8 +55,8 @@ void main(){
   color=vec4(c+shine,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

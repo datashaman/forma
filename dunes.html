@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex=`#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 resolution,view;
 uniform ivec2 grid;
@@ -64,7 +65,7 @@ void main(){
   float silver=pow(max(dot(ref,normalize(vec3(.65,.53,.48))),0.),5.);
   vec3 brass=vec3(1.,.59,.24);
   vec3 c=vec3(.038,.046,.08)+brass*(.45*diffuse+.13*terrain.y);
-  c+=vec3(.34,.64,.83)*silver+vec3(1.,.86,.62)*glint;
+  c+=vec3(.34,.64,.83)*silver*(1.+.4*music.y)+vec3(1.,.86,.62)*glint;
   c*=.29+.73*smoothstep(-.49,.43,h);
   metal=c*(.58+.86*seed.z)+vec3(1.,.78,.46)*(.78*lift+.37*pow(seed.z,16.)*diffuse);
   vec2 screen=p-view;
@@ -157,7 +158,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

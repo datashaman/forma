@@ -28,15 +28,15 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
     float fold=.5+.5*cos(wave*3.+t);
     float rib=pow(.5+.5*cos(495.*d+wave*8.),6.);
     vec3 dye=.51+.48*cos(vec3(2.2,.25,-1.1)+k*.81+wave+sin(t));
-    c+=dye*(.14+.74*fold+.64*rib)*exp(-34.*abs(d));
+    c+=dye*(.14+.74*fold+(.64+.34*music.z)*rib)*exp(-34.*abs(d));
     c+=vec3(.64,1.,.77)*exp(-330.*abs(d))*(.4+fold);
   }
   return 1.-exp(-c*1.65);
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

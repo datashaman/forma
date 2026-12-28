@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex=`#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 resolution,view;
 out vec3 normal,ink,position;
@@ -41,7 +42,7 @@ void main(){
   float r=sqrt(u);
   float a=mod(i*2.39996323,6.2831853)-floor(turn)*mod(610.*2.39996323,6.2831853)+time*.053+.17*sin(6.*r-time*.37);
   float bloom=.5+.5*sin(8.*r-.55*time);
-  float size=.043*smoothstep(0.,.004,u)*(1.-smoothstep(.84,1.,u));
+  float size=(.043+.004*music.y)*smoothstep(0.,.004,u)*(1.-smoothstep(.84,1.,u));
   for(int j=0;j<3;j++){
     vec4 tap=contacts[j];
     if(tap.z<=0.)continue;
@@ -151,7 +152,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

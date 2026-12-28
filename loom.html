@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 uniform vec2 resolution,view;
@@ -83,7 +84,7 @@ void main(){
   float pulse=pow(.5+.5*cos(3.7*x+phase-time*(warpThread?1.43:-1.28)+.71*s),14.);
   vec3 silk=warpThread?mix(vec3(.036,.28,.65),vec3(.16,1.,.86),sheen):
     mix(vec3(.54,.074,.27),vec3(1.,.61,.22),sheen);
-  dye=(silk*(.52+.54*seed)+pulse*vec3(.68,.8,.84))*(.52+.45*crossing+.17*sheen);
+  dye=(silk*(.52+.54*seed)+pulse*(1.+.48*music.z)*vec3(.68,.8,.84))*(.52+.45*crossing+.17*sheen);
   dye*=.68+.32*cos(1.43*s);
 }`
 const fragment=`#version 300 es
@@ -172,7 +173,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

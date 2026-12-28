@@ -24,6 +24,7 @@ void main(){
   gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 uniform vec2 resolution,view;
@@ -87,7 +88,7 @@ void main(){
     transmission*=1.-alpha*(1.+1.6*dust);
     if(transmission<.015)break;
   }
-  c+=sqrt(transmission)*star*vec3(1.,.77,.52);
+  c+=sqrt(transmission)*(1.+.5*music.z)*star*vec3(1.,.77,.52);
   c+=transmission*(vec3(.004,.008,.028)+stars(sky*42.)+.63*stars(sky*86.)+.75*stars(sky*18.));
   c+=stars((uv+pan)*26.)*.32;
   for(int j=0;j<3;j++){
@@ -169,7 +170,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

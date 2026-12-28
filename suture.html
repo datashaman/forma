@@ -43,13 +43,13 @@ void main(){
   float sewn=smoothstep(.12,.49,stitch+pull);
   float spark=exp(-22.*abs(stitch+pull-.41));
   c+=vec3(1.,.38,.095)*(.53*exp(-65.*abs(lip))+.68*exp(-105.*thread)*span*sewn);
-  c+=vec3(1.,.84,.47)*span*sewn*exp(-360.*thread)*(1.+spark*3.);
+  c+=vec3(1.,.84,.47)*span*sewn*exp(-360.*thread)*(1.+spark*(3.+2.*music.z));
   c+=vec3(1.,.56,.22)*spark*exp(-15.*abs(y));
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

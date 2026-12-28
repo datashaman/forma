@@ -81,6 +81,7 @@ void main(){
   gl_Position=vec4(position.xy*min(resolution.x,resolution.y)*1.91/resolution,position.z-.08,position.z);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform highp int layer;
 in vec3 normal,position,surface;
@@ -109,7 +110,7 @@ void main(){
   if(layer==0){
     float tick=pow(.5+.5*cos(452.38934*uv.x),12.);
     float inlay=smoothstep(.92,.99,cos(12.56637*uv.y));
-    c=mix(gold,hue,.32)*(.27+.68*diffuse+.37*rim+.26*tick);
+    c=mix(gold,hue,.32)*(.27+.68*diffuse+.37*rim+(.26+.22*music.z)*tick);
     c+=.82*glint+inlay*hue*.56;
   }else{
     vec3 p=normalize(surface);
@@ -214,7 +215,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

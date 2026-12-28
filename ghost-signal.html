@@ -37,15 +37,15 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
     vec2 a=p*(1.+k*.47)+vec2(.16*sin(t*1.7+k*.3),.046*k);
     a.x=mod(a.x+.32,.64)-.32;
     float d=length(vec2(a.x,max(0.,a.y-.04)))-.264;
-    arch+=vec3(.09,.88,.97)*(.46*exp(-85.*abs(d))+.074*exp(-13.*abs(d)))*(1.-k*.11);
+    arch+=vec3(.09,.88,.97)*((.46+.31*music.z)*exp(-85.*abs(d))+.074*exp(-13.*abs(d)))*(1.-k*.11);
     arch+=vec3(.56,.87,.96)*exp(-166.*abs(d-.04))*.6;
   }
   return mix(arch,dusk,swap)*(.9+.1*band);
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

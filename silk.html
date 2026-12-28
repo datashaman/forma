@@ -36,7 +36,7 @@ vec3 surface(float x,float v,float k){
   float t=time*.24+k*2.1;
   float y=(v-.5)*(.69+.17*sin(t))+.16*(k-1.5);
   float wave=x*4.+v*2.6+t;
-  y+=.22*sin(wave)+.14*sin(2.6*x-t+.71*v);
+  y+=(.22+.042*music.x)*sin(wave)+.14*sin(2.6*x-t+.71*v);
   float z=.21*cos(wave)+.064*sin(12.*x+5.*v-t)+.023*cos(x*22.-7.*v+t);
   vec2 p=vec2(x,y)+vec2(.16*z,.39*z)-.26*tanh(view);
   for(int i=0;i<3;i++){
@@ -72,8 +72,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

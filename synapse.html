@@ -23,14 +23,14 @@ void main(){
   float pulse=pow(.5+.5*cos(phase*3.6-time*2.7+hue*41.),18.);
   float rim=1.-abs(n.z);
   vec3 c=mix(vec3(.12,.17,.56),vec3(.54,.14,.59),hue)*(.42+rim);
-  c+=vec3(.21,.81,1.)*(.24*rim+bud*.35);
+  c+=vec3(.21,.81,1.)*(.24*rim+bud*(.35+.34*music.z));
   c+=vec3(1.,.66,.22)*(pulse+contact()*(.72+.58*sin(phase*6.-time*5.)))*(1.+bud);
   color=vec4(mix(mist,c,exp(-.12*depth)*(1.-smoothstep(13.,17.,depth))),1.);
 }
 </script>
 <script src="branches.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

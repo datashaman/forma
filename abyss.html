@@ -60,6 +60,7 @@ void main(){
   gl_Position=vec4(eye.xy*min(resolution.x,resolution.y)/resolution,eye.z-.08,eye.z);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 in vec4 tissue;
@@ -92,7 +93,7 @@ void main(){
   }
   float vein=pow(.5-.5*cos(ring),38.);
   float beads=pow(.5+.5*cos(57.*twist),5.);
-  c+=vec3(1.,.51,.19)*(.18+signal*signal)*(vein*(.29+1.3*beads)+.09);
+  c+=vec3(1.,.51,.19)*(.18+(1.+.5*music.z)*signal*signal)*(vein*(.29+1.3*beads)+.09);
   c*=.67+.33*smoothstep(-1.,.25,cos(ring));
   vec3 fog=vec3(.018,.054,.11)+vec3(.044,.22,.25)*exp(-.067*(depth-8.)*(depth-8.));
   color=vec4(mix(c,fog,smoothstep(2.,15.,depth)),1.);
@@ -169,7 +170,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

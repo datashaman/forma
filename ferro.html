@@ -24,6 +24,7 @@ void main(){
   gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,0.,1.);
 }`
 const fragment=`#version 300 es
+uniform highp vec3 music;
 precision highp float;
 uniform float time;
 uniform vec2 resolution,view;
@@ -41,7 +42,7 @@ float metal(vec3 p){
   float r=length(p);
   vec3 n=p/max(r,.0001);
   float flux=dot(field,n);
-  float radius=.84+.14*flux*flux+.07*sin(4.*n.x+time*.41)*cos(4.*n.y-time*.33)
+  float radius=.84+(.14+.054*music.x)*flux*flux+.07*sin(4.*n.x+time*.41)*cos(4.*n.y-time*.33)
               +.055*sin(4.*n.z+time*.54);
   vec3 lattice=cos(n*27.+.68*sin(n.yzx*4.+time*.37));
   float peak=dot(lattice,lattice.yzx)/3.;
@@ -207,7 +208,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

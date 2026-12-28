@@ -17,6 +17,7 @@ if(parent!==window&&location.search==='?session'){
   }
   addEventListener('message',e=>{
     if(e.source!==parent||(location.protocol!=='file:'&&e.origin!==location.origin))return
+    if(e.data?.bands)canvas.hear(e.data.bands)
     if(e.data?.capture&&!capturing&&playing&&window.createImageBitmap){
       capturing=true
       capture()
@@ -285,6 +286,30 @@ if(parent!==window&&location.search==='?session'){
     if(copy)cache.put(url,copy).catch(()=>{})
     return decoded
   }
+  // Follow sustained lows and mids, and pick out new attacks above the moving treble floor.
+  function listen(ac,music,track){
+    const analyser=ac.createAnalyser()
+    analyser.smoothingTimeConstant=.38
+    music.connect(analyser)
+    const bins=new Float32Array(analyser.frequencyBinCount)
+    const edges=[40,210,850,6500].map(hz=>Math.round(hz*analyser.fftSize/ac.sampleRate))
+    let floor=-90
+    return ()=>{
+      analyser.getFloatFrequencyData(bins)
+      function peak(i){
+        let db=-90
+        for(let j=edges[i];j<edges[i+1];j++)db=Math.max(db,bins[j])
+        return db
+      }
+      const high=peak(2),level=track?track.level:1
+      if(floor===-90)floor=high
+      const bands=[(peak(0)+46)/18,(peak(1)+48)/20,(high-floor)/15]
+        .map(v=>level*Math.min(1,Math.max(0,v)))
+      floor+=(high-floor)*.05
+      if(track)track.frame.contentWindow?.postMessage({bands},'*')
+      else canvas.hear(bands)
+    }
+  }
   function instrumentFor(name,ac,master,sources=[],track){
     const score=scores[name],instrument=score.voice
     const electric=name==='plasma',stone=name==='monolith',silk=name==='silk'
@@ -306,7 +331,7 @@ if(parent!==window&&location.search==='?session'){
     music.connect(master)
     notesBus.connect(background)
     const status=document.getElementById('soundStatus')
-    let loading=false,failed=false,buffer,loop,earTones,earGain,hearing=false
+    let loading=false,failed=false,buffer,loop,analyse,earTones,earGain,hearing=false
     let rootFrequency=score.root
     while(rootFrequency<150)rootFrequency*=2
     function soundtrack(now,active){
@@ -324,10 +349,12 @@ if(parent!==window&&location.search==='?session'){
         loop.loopStart=buffer.duration>121?1:0
         loop.loopEnd=loop.loopStart+120
         loop.connect(music)
+        analyse=listen(ac,music,track)
         loop.start(now,loop.loopStart)
         sources.push(loop)
       }
       const composed=prefs.music&&!!loop
+      if(composed)analyse()
       const synthetic=!prefs.music||failed
       const message=prefs.music&&failed?'Music unavailable · using generative sound':prefs.music&&!buffer?'Loading music…':''
       if(active&&status.textContent!==message)status.textContent=message

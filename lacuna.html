@@ -29,7 +29,7 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
     float crest=.035-.066*k+.088*sin(x*4.3)+.036*sin(x*13.+sin(x*7.)*1.9)+.012*sin(x*43.);
     float y=p.y-crest;
     vec3 rock=mix(vec3(.9,.25,.105),vec3(.026,.008,.067),pow(k/6.,.72));
-    rock+=vec3(.27,.1,.04)*exp(-32.*abs(y))*(.5+.5*cos(x*9.));
+    rock+=vec3(.27,.1,.04)*(1.+.65*music.y)*exp(-32.*abs(y))*(.5+.5*cos(x*9.));
     rock+=vec3(.065,.028,.02)*sin(165.*y+sin(x*32.))*exp(-16.*abs(y));
     c=mix(c,rock,1.-smoothstep(-.002,.002,y));
   }
@@ -37,8 +37,8 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

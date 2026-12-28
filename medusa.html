@@ -20,6 +20,7 @@ if (!gl) {
   throw Error('WebGL 2 unavailable')
 }
 const vertex = `#version 300 es
+uniform highp vec3 music;
 uniform float time;
 uniform vec2 scale, view;
 uniform int sides, rings, part;
@@ -35,7 +36,7 @@ float squeeze(float delay){
 vec3 bell(float u,float v){
   float a=1.94*u;
   float fold=cos(12.*v+1.2*sin(3.*u-.36*time));
-  float r=sin(a)*(.88-.23*squeeze(u))*(1.+u*u*(.055*fold+.012*cos(48.*v)));
+  float r=sin(a)*(.88-.045*music.x-.23*squeeze(u))*(1.+u*u*(.055*fold+.012*cos(48.*v)));
   float y=.26+.66*cos(a)+.12*squeeze(u)*cos(a)+.064*u*u*fold;
   return vec3(r*cos(v),y,r*sin(v));
 }
@@ -48,7 +49,7 @@ vec3 thread(float u){
   vec3 p=root;
   p.y-=u*len*(1.+.065*sin(delay*.5));
   // Let the contraction travel down the strands instead of moving them as a unit.
-  if(!ribbon)p.xz*=(.88-.23*squeeze(1.+5.*u))/(.88-.23*squeeze(1.));
+  if(!ribbon)p.xz*=(.88-.045*music.x-.23*squeeze(1.+5.*u))/(.88-.045*music.x-.23*squeeze(1.));
   p.xz*=1.-.57*sin(2.4*u);
   p.xz=rotate(u*(1.1+.63*sin(delay*.47)))*p.xz;
   p.xz+=u*vec2(.29*cos(.58*time-4.*u),.16*sin(.46*time-5.*u));
@@ -267,7 +268,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=9"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

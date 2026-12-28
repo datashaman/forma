@@ -40,7 +40,7 @@ void main(){
   vec3 water=mix(vec3(.04,.34,.39),vec3(.82,.94,1.),meadow);
   vec3 c=mix(water,land,bank);
   float cloud=terrain(q*vec2(3.,7.)+vec2(t*.49,1.));
-  float fog=smoothstep(.21,1.88,d)*(.34+.64*smoothstep(.24,.78,cloud));
+  float fog=smoothstep(.21,1.88,d)*(.34+(.64-.17*music.x)*smoothstep(.24,.78,cloud));
   c=mix(c,vec3(.64,.83,.94),fog);
   c+=vec3(1.,.78,.39)*contact()*(.22+.65*(1.-bank)+.33*light);
   float border=abs(hit.x)-.59-.34*ridges;
@@ -51,8 +51,8 @@ void main(){
 }
 </script>
 <script src="landscape.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -32,15 +32,15 @@ void main(){
   float wave=.5+.5*sin(phase*7.+hue*16.-time*1.2);
   vec3 base=mix(vec3(.91,.16,.12),vec3(.98,.63,.22),hue);
   if(hue<.4)base=mix(vec3(.05,.56,.58),vec3(.51,.84,.64),hue*2.);
-  vec3 c=base*(.24+.79*light)*(.76+.24*wave);
+  vec3 c=base*(.24+.79*light)*(.76+(.24+.2*music.y)*wave);
   c+=vec3(.94,.76,.49)*pow(light,14.)*.54;
   c+=vec3(.49,.88,.77)*(bud*(.22+.38*wave)+contact()*(bud+.32*light));
   color=vec4(mix(water,c,exp(-.14*depth)*(1.-smoothstep(13.,17.,depth))),1.);
 }
 </script>
 <script src="branches.js"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

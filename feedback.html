@@ -22,7 +22,7 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
   float k=abs(mod(a+t,1.0472)-.5236);
   vec2 q=vec2(cos(k),sin(k))*r;
   float d=abs(q.x-.365-.062*sin(2.*t));
-  float bead=abs(length(q-vec2(.33,.084+.051*sin(3.*t)))-.045);
+  float bead=abs(length(q-vec2(.33,.084+.017*music.z+.051*sin(3.*t)))-.045);
   float line=min(d,bead);
   repair=.095+14.*exp(-50.*line);
   vec3 c=vec3(.022,.006,.041)+vec3(.39,.022,.28)*exp(-16.*d);
@@ -32,8 +32,8 @@ vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec
 }
 </script>
 <script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -49,7 +49,7 @@ void main(){
     q+=.131/k*sin(q.yx*(4.+k)+t*vec2(1.,-1.)+2.*k);
   }
   float thickness=2.8*q.y+.74*sin(q.x*5.+t)+1.5*d+.34*pressure;
-  vec3 rainbow=.5+.5*cos(vec3(4.8,5.7,6.9)*(thickness+3.)+vec3(.2,2.,4.));
+  vec3 rainbow=.5+.5*cos(vec3(4.8,5.7,6.9)*(thickness+3.+.085*music.x)+vec3(.2,2.,4.));
   float edge=exp(-78.*abs(d));
   vec2 g=vec2(dFdx(d),dFdy(d))*s;
   float spec=pow(max(0.,dot(normalize(vec3(g,.26)),normalize(vec3(-.52,.81,.3)))),14.);
@@ -61,8 +61,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

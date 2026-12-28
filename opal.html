@@ -39,7 +39,7 @@ void main(){
     float k=float(i);
     vec2 uv=rotate(k*1.32)*q*(2.4+2.1*k)+warp+t*.12;
     float plate=noise(uv);
-    float glint=smoothstep(.48,.78,plate+.11*sin(t+k+q.x)+.18*fire);
+    float glint=smoothstep(.48,.78,plate+.11*sin(t+k+q.x)+.18*fire+.052*music.z);
     vec3 hue=.5+.5*cos(vec3(.3,2.4,4.4)+6.*noise(uv*.49)+k*3.+t+fire*2.);
     c=mix(c,hue*hue*1.23,glint*.48);
     c+=hue*glint*.14;
@@ -50,8 +50,8 @@ void main(){
   color=vec4(c,1.);
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>

@@ -63,7 +63,7 @@ void main(){
   int corner=(gl_VertexID-3)%6;
   float side=corner<3?-1.:1.;
   float flap=sin(10.*time+h*15.+a);
-  vec2 wing=corner%3==0?vec2(.72,0.):corner%3==1?vec2(-.33,0.):vec2(-.61+.5*flap,side*(.65+.5*flap));
+  vec2 wing=corner%3==0?vec2(.72,0.):corner%3==1?vec2(-.33,0.):vec2(-.61+.5*flap,side*(.65+(.5+.13*music.y)*flap));
   p+=mat2(dir,vec2(-dir.y,dir.x))*wing*(.003+.009*h*h);
   gl_Position=vec4(p*2.*min(resolution.x,resolution.y)/resolution,0.,1.);
   float shine=pow(max(0.,dir.y*side),7.)*(.5+.5*flap);
@@ -97,8 +97,8 @@ window.buildScene=function(){
   }
 }
 </script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
+<script src="journey.js?v=5"></script>
+<script src="touch.js?v=10"></script>
 <script src="settings.js?v=2"></script>
-<script src="audio.js?v=12"></script>
+<script src="audio.js?v=13"></script>
 </html>
