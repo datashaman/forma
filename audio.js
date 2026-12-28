@@ -431,10 +431,12 @@ if(parent!==window&&location.search==='?session'){
     if(location.protocol==='file:'){
       // File URLs cannot fetch adjacent audio. Use the listening room's lossless package.
       const title=name==='ghostsignal'?'Ghost Signal':name[0].toUpperCase()+name.slice(1)
-      return localAudio(ac,'music/'+slug+'/'+title+'.loop.js')
+      const folder=name==='nautilus'?'nautilus/production':slug
+      return localAudio(ac,'music/'+folder+'/'+title+'.loop.js')
     }
     const folder=isolated?'spatial/':'stems/'
-    const url=(layer==null?'scores/'+slug:folder+slug+'-'+layer)+'.mp3?v=1'
+    const version=name==='nautilus'?2:1
+    const url=(layer==null?'scores/'+slug:folder+slug+'-'+layer)+'.mp3?v='+version
     let cache,response
     try{
       cache=await caches.open('forma-music:'+new URL('.',location.href).href)
