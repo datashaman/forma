@@ -108,6 +108,7 @@ function end(asleep=false){
   find('#player').hidden=true
   find('main').hidden=false
   if(document.fullscreenElement)document.exitFullscreen()
+  if(mood)previewMood()
   find('#start').focus()
 }
 function render(now){
@@ -176,10 +177,7 @@ find('#start').onclick=()=>{
   document.body.classList.add('playing')
   canvas.style.opacity=1
   elapsed=0
-  if(mood){
-    sequence=generateJourney(mood,minutes===Infinity?10:Math.max(6,Math.ceil(minutes/2)))
-    nextPace=0
-  }
+  if(mood)nextPace=0
   interval=minutes===Infinity?120:Math.min(minutes*60/sequence.length,150)
   fade=custom?.fade??10
   total=minutes*60
