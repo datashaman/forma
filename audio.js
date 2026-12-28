@@ -62,8 +62,12 @@ function speakerPosition(name,side,time,motion,touch,depth){
 }
 
 // Match the lid in iris.html. Touch holds it open.
-function irisClosure(time,alert){
-  return Math.max(0,Math.cos(.65*time+2))**90*Math.max(0,1-alert)
+function irisBlink(time,alert){
+  const phase=.65*time+2
+  const lid=Math.max(0,Math.cos(phase))**90*Math.max(0,1-alert)
+  // Use the curve's slope in scene time so slow motion and journey updates retain the same level.
+  const slope=Math.sin(phase)*lid
+  return {lid,opening:slope>0,gain:Math.abs(slope)*(slope>0?5.2:2.9)}
 }
 
 // Leave the attack clear, then let independent reflections ring for about eight seconds.
@@ -665,7 +669,7 @@ if(parent!==window&&location.search==='?session'){
       return {...v,detune:osc.detune}
     })
     const iris=name==='iris'
-    let air,filter,previousLid
+    let air,filter
     if(score.air||iris){
       const noise=ac.createBufferSource()
       noise.buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate)
@@ -921,16 +925,11 @@ if(parent!==window&&location.search==='?session'){
         }
       }
       if(iris){
-        const lid=irisClosure(time,track?track.alert??0:force*canvas.intensity)
-        const travel=lid-(previousLid??lid)
-        previousLid=lid
+        const {lid,opening,gain}=irisBlink(time,track?track.alert??0:force*canvas.intensity)
         // A soft downward brush, then a narrower, rising release.
-        const opening=travel<0
-        if(travel){
-          filter.frequency.setTargetAtTime(opening?1350-920*lid:850-590*lid,now,.022)
-          filter.Q.setTargetAtTime(opening?6:1.4,now,.018)
-        }
-        air.gain.setTargetAtTime(Math.min(.34,Math.abs(travel))*(opening ? .46:.22),now,.027)
+        filter.frequency.setTargetAtTime(opening?2400-1650*lid:1550-1040*lid,now,.022)
+        filter.Q.setTargetAtTime(opening?5:1.4,now,.018)
+        air.gain.setTargetAtTime(gain,now,.025)
       }else if(air){
         smooth(filter.frequency,score.air*(.57+.74*motion+response*(.4+pitch)))
         smooth(air.gain,sustained*(stone ? .012:electric ? .064:.095)*(.38+motion+.89*response))
