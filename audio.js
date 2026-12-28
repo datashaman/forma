@@ -715,32 +715,33 @@ if(parent!==window&&location.search==='?session'){
     const held=electric||(!velvet&&[bow,reed,choir,hollow].includes(timbre))
     const target=track??canvas
     touchBus.gain.value=canvas.mix.touch
-    let birds,nextFlutter=0,nextCall=ac.currentTime+1,nextPass=ac.currentTime+5,lastCall=-1
-    let surf,shore,nextBreak=0
+    let birds,nextFlutter=0,nextPass=ac.currentTime+2
+    let surf,ambience,nextBreak=0
     if(flock||name==='tidal'){
-      const effect=flock?'flock':'surf'
-      const load=location.protocol==='file:'?localAudio(ac,'music/'+name+'/'+(flock?'Flock':'Surf')+'.loop.js'):
+      const effect=flock?'flight':'surf'
+      const load=location.protocol==='file:'?localAudio(ac,'music/'+name+'/'+(flock?'Flight':'Surf')+'.loop.js'):
         fetch('effects/'+effect+'.mp3').then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
       load.then(buffer=>{
         if(flock)birds=buffer
         else surf=buffer
       }).catch(()=>{}) // Keep the musical response if samples are unavailable.
     }
-    function flyby(at,pan,wings,close){
+    function flyby(at,pan,close){
+      if(close&&at<nextFlutter)return
+      if(close)nextFlutter=at+1.4
       const source=ac.createBufferSource()
       source.buffer=birds
-      const rate=.87+.22*Math.random()
+      const rate=.79+.33*Math.random()
       source.playbackRate.value=rate
-      const calls=[[.34,1.12],[.83,2.43],[4.9,5.77],[9.4,10.19],[11.75,12.55],[14.49,15.52]]
-      if(!wings)lastCall=(lastCall+1+Math.floor(Math.random()*(calls.length-1)))%calls.length
-      const [from,to]=wings?(close?[16.42,18.16]:[16.2,20.31]):calls[lastCall]
-      const end=at+(to-from)/rate
+      // The close wingbeats follow the guarded flock loop in flight.mp3.
+      const from=close?16.42:16.2
+      const end=at+((close?18.5:20.28)-from)/rate
       const v=voice(source,0,pan,close?touchBus:stage)
       v.pan.setValueAtTime(pan,at)
-      v.pan.linearRampToValueAtTime(pan*(wings?-.65:.75),end)
+      v.pan.linearRampToValueAtTime(-.72*pan,end)
       v.gain.setValueAtTime(0,at)
-      v.gain.linearRampToValueAtTime((close ? .22:.135)*(wings?1.4:1),at+.05)
-      v.gain.setTargetAtTime(0,end-.09,.015)
+      v.gain.linearRampToValueAtTime(close ? .32:.22,at+.18)
+      v.gain.setTargetAtTime(0,end-.42,.075)
       source.start(at,from)
       source.stop(end)
     }
@@ -828,12 +829,7 @@ if(parent!==window&&location.search==='?session'){
             hand.voices.push({...v,osc,ratio,weight})
           }
         }else if(birds){
-          if(now>=nextFlutter){
-            flyby(now,pan,true,true)
-            flyby(now+.14,pan,false,true)
-            nextFlutter=now+1.2
-            nextCall=now+3
-          }
+          flyby(now,pan,true)
         }else if(flock||velvet||name==='mycelium'){
           const count=flock?7:4
           for(let i=0;i<count;i++){
@@ -860,10 +856,7 @@ if(parent!==window&&location.search==='?session'){
           v.gain.setTargetAtTime(.038*v.weight,now+.1,.12)
         }
       }else if(birds){
-        if(now>=nextFlutter){
-          flyby(now,pan,true,true)
-          nextFlutter=now+1.5
-        }
+        flyby(now,pan,true)
       }else if(now-hand.last>(velvet ? .045:.16)&&(velvet||index!==hand.index)){
         strike(index,pan,now,velvet ? .46:.63)
         hand.last=now
@@ -896,32 +889,29 @@ if(parent!==window&&location.search==='?session'){
         smooth(v.pan,.39*drift+.38*response*pan)
         smooth(v.detune,(electric?6:2)*drift+response*(electric?24:4))
       })
-      if(surf){
-        if(!shore){
-          const sea=ac.createBufferSource()
-          sea.buffer=surf
-          sea.loop=true
-          sea.loopStart=1
-          sea.loopEnd=31
-          shore=voice(sea,0,0,stage)
-          sea.start(now,1)
-          sources.push(sea)
-        }
-        // Follow the moon and crest in tidal.html without pitching the water with scene speed.
-        shore.gain.setTargetAtTime(.12+.21*motion,now,.45)
-        smooth(shore.pan,.26*sin(.18*.42*time))
+      if((surf||birds)&&!ambience){
+        const loop=ac.createBufferSource()
+        loop.buffer=surf||birds
+        loop.loop=true
+        loop.loopStart=1
+        loop.loopEnd=flock?15:31
+        ambience=voice(loop,0,0,stage)
+        loop.start(now,1)
+        sources.push(loop)
       }
-      if(birds&&(!track||track.level>.1)){
+      if(surf){
+        // Follow the moon and crest in tidal.html without pitching the water with scene speed.
+        ambience.gain.setTargetAtTime(.12+.21*motion,now,.45)
+        smooth(ambience.pan,.26*sin(.18*.42*time))
+      }
+      if(birds){
         const centre=target.flockPan??0
-        if(now>=nextCall){
-          const side=.62*sin(time*.48)
-          flyby(now,centre+side*(1-Math.abs(centre)),false,false)
-          if(Math.random()<.52)flyby(now+.52+Math.random()*.7,centre-side*(1-Math.abs(centre)),false,false)
-          nextCall=now+3.5+Math.random()*6
-        }
-        if(now>=nextPass){
-          flyby(now,centre||.8*sin(.31*time),true,false)
-          nextPass=now+12+Math.random()*15
+        const sweep=centre+.64*(1-Math.abs(centre))*sin(.48*time)
+        smooth(ambience.pan,sweep)
+        smooth(ambience.gain,.26+.22*(1-Math.abs(sweep)))
+        if(now>=nextPass&&(!track||track.level>.1)){
+          flyby(now,sweep,false)
+          nextPass=now+3.6+Math.random()*3.2
         }
       }
       if(iris){
