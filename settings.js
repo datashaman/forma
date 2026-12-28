@@ -114,7 +114,15 @@
     const spatial=dialog.querySelector('#spatial')
     spatial.disabled=!window.PannerNode||!('positionX' in PannerNode.prototype)||!window.IIRFilterNode
     if(spatial.disabled)spatial.options[0].text='Unavailable'
+    const prototype=typeof nautilusSpace==='function'&&location.protocol!=='file:'&&!spatial.disabled
+    if(prototype)spatial.add(new Option('Instruments','instruments'))
+    let stereoMode='off'
     function soundtrack(){
+      if(prototype){
+        spatial.lastElementChild.disabled=mode.value==='synth'
+        if(mode.value==='synth'&&spatial.value==='instruments')spatial.value='immersive'
+      }
+      if(spatial.value!=='instruments')stereoMode=spatial.value
       canvas.soundtrack={spatial:spatial.value,music:mode.value!=='synth',evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
       for(const input of sliders.slice(2,4)){
         input.hidden=input.previousElementSibling.hidden=canvas.soundtrack.music
@@ -129,6 +137,8 @@
       try{saved=JSON.parse(localStorage.getItem('forma.soundtrack'))}catch{}
       mode.value=saved?.music===false?'synth':saved?.evolving?'evolving':'music'
       spatial.value=!spatial.disabled&&['subtle','immersive'].includes(saved?.spatial)?saved.spatial:'off'
+      stereoMode=spatial.value
+      if(prototype&&saved?.nautilus===true)spatial.value='instruments'
       ears.checked=saved?.ears===true
       difference.value=saved?.difference??3
       level.value=saved?.level??-42
@@ -138,7 +148,10 @@
     for(const control of [mode,spatial,ears,difference,level])control.oninput=()=>{
       soundtrack()
       dialog.querySelector('#soundStatus').textContent=''
-      try{localStorage.setItem('forma.soundtrack',JSON.stringify(canvas.soundtrack))}catch{}
+      try{
+        const saved={...canvas.soundtrack,spatial:stereoMode,nautilus:spatial.value==='instruments'}
+        localStorage.setItem('forma.soundtrack',JSON.stringify(saved))
+      }catch{}
     }
     addEventListener('storage',e=>{if(e.key==='forma.soundtrack')restoreSoundtrack()})
     function renderSettings(){

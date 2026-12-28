@@ -77,3 +77,29 @@ for(const file of readdirSync('scores')){
     assert(position.every(Number.isFinite)&&Math.hypot(...position)>.8)
   }
 }
+
+// The Nautilus prototype has a stationary ground and three independent moving voices.
+const spatial=runInNewContext(readFileSync('nautilus-space.js','utf8')+'\nnautilusSpace')
+const param=()=>({setTargetAtTime(value){this.value=value}})
+const node=()=>({connect(next){return next},gain:param(),frequency:param(),pan:param(),Q:param()})
+const panners=[]
+const route=spatial({
+  currentTime:0,sampleRate:24000,createConvolver:node,createGain:node,createBiquadFilter:node,
+  createStereoPanner:node,createBuffer:()=>({getChannelData:()=>new Float32Array(67200)}),
+  createPanner(){
+    const p={...node(),positionX:param(),positionY:param(),positionZ:param()}
+    panners.push(p)
+    return p
+  }
+},node())
+assert.equal(route(node(),0),undefined)
+const moves=[1,2,3].map(i=>route(node(),i))
+moves.forEach(move=>move(0))
+assert(panners.every(p=>p.panningModel==='HRTF'))
+assert(panners[0].positionZ.value<0&&panners[1].positionY.value>1)
+moves[0](18.5)
+assert(panners[0].positionZ.value>0)
+moves[2](.6)
+assert(panners[2].positionX.value>.8)
+moves[2](2)
+assert(panners[2].positionX.value<-.8)

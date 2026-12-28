@@ -70,6 +70,8 @@ Choose a soundtrack under **Motion and sound** beside the speaker.
 
 With stereo headphones, try **Spatial audio** in the same panel. **Off** keeps the stereo mix as recorded. **Subtle** adds gentle movement and **Immersive** gives sounds more room to move around you. Both use the browser’s HRTF panning for the upper frequencies and centre the bass. The score and touch instruments move separately in each scene.
 
+On the standalone [Nautilus](https://datashaman.github.io/forma/nautilus) page, choose **Original** or **Evolving**, then compare **Immersive** with **Instruments** using headphones. This prototype positions dry recordings separately. Undertow stays centred, Pearl orbits every 37 seconds, Chambers plays from above and Bubbles passes close by. Switching keeps your place in the score.
+
 Optional **Binaural tones** add two quiet tones tuned to the scene, one per ear. Use stereo headphones and adjust the frequency difference and level to taste. They start off by default.
 
 For the recorded scores, use the hosted app or serve the project over HTTP. Evolving needs the hosted app or a local HTTP server for its first download. Opening HTML directly from disk uses local listening room packages if present and otherwise uses generative sound.

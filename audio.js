@@ -385,7 +385,7 @@ if(parent!==window&&location.search==='?session'){
       }
     }
   }
-  async function recording(name,ac,layer){
+  async function recording(name,ac,layer,isolated=false){
     const slug=name==='ghostsignal'?'ghost-signal':name
     if(location.protocol==='file:'){
       // File URLs cannot fetch adjacent audio. Use the listening room's lossless package.
@@ -404,7 +404,8 @@ if(parent!==window&&location.search==='?session'){
       })
       return ac.decodeAudioData(bytes)
     }
-    const url=(layer==null?'scores/'+slug:'stems/'+slug+'-'+layer)+'.mp3?v=1'
+    const folder=isolated?'spatial/':'stems/'
+    const url=(layer==null?'scores/'+slug:folder+slug+'-'+layer)+'.mp3?v=1'
     let cache,response
     try{
       cache=await caches.open('forma-music:'+new URL('.',location.href).href)
@@ -415,7 +416,7 @@ if(parent!==window&&location.search==='?session'){
     if(!response.ok)throw Error('Music unavailable')
     const copy=fresh&&cache?response.clone():null
     const decoded=await ac.decodeAudioData(await response.arrayBuffer())
-    if(decoded.numberOfChannels!==2||Math.abs(decoded.duration-122)>.1)throw Error('Incomplete music')
+    if(decoded.numberOfChannels!==(isolated?1:2)||Math.abs(decoded.duration-122)>.1)throw Error('Incomplete music')
     if(copy)cache.put(url,copy).catch(()=>{})
     return decoded
   }
@@ -464,16 +465,18 @@ if(parent!==window&&location.search==='?session'){
     background.gain.value=0
     background.connect(bus)
     music.connect(stage)
+    const meter=ac.createGain()
+    music.connect(meter)
     notesBus.connect(background)
     const status=document.getElementById('soundStatus')
     let request,bank,analyse,earTones,earGain,hearing=false,duckUntil=0
     async function loadScore(job){
-      if(job.evolving){
+      if(job.evolving||job.isolated){
         try{
           if(location.protocol==='file:')throw Error('Layers require HTTP')
           // Decode at the stems' native rate to halve memory during journey crossfades.
           const decoder=new OfflineAudioContext(2,1,24000)
-          job.buffers=await Promise.all([0,1,2,3].map(i=>recording(name,decoder,i)))
+          job.buffers=await Promise.all([0,1,2,3].map(i=>recording(name,decoder,i,job.isolated)))
           return
         }catch{
           job.fallback=true
@@ -493,11 +496,17 @@ if(parent!==window&&location.search==='?session'){
     function startScore(buffers,now){
       const bus=ac.createGain()
       bus.gain.value=0
-      bus.connect(music)
-      analyse??=listen(ac,music,track)
+      const isolated=request.isolated&&!request.fallback
+      const position=isolated?nautilusSpace(ac,bus):null
+      if(isolated){
+        bus.connect(master)
+        bus.connect(meter)
+      }else bus.connect(music)
+      analyse??=listen(ac,meter,track)
       const start=now+.04,origin=bank?.origin??start
-      const evolve=buffers.length===4?arrangement():null
-      const initial=evolve?.(0,false)
+      const evolve=request.evolving&&buffers.length===4?(bank?.evolve??arrangement()):null
+      const epoch=evolve&&bank?.evolve?bank.epoch:start
+      const initial=evolve?.(start-epoch,false)
       const layers=buffers.map((buffer,i)=>{
         const loop=ac.createBufferSource()
         loop.buffer=buffer
@@ -505,22 +514,21 @@ if(parent!==window&&location.search==='?session'){
         // One second of wrapped audio on either side keeps MP3 padding outside the loop.
         loop.loopStart=buffer.duration>121?1:0
         loop.loopEnd=loop.loopStart+120
-        const layer=evolve?ac.createGain():bus
-        if(evolve){
-          layer.gain.value=initial[i]
-          layer.connect(bus)
-        }
+        const layer=buffers.length===4?ac.createGain():bus
+        const move=position?.(layer,i)
+        if(initial)layer.gain.value=initial[i]
+        if(evolve&&!isolated)layer.connect(bus)
         loop.connect(layer)
         loop.start(start,loop.loopStart+(start-origin)%120)
         sources.push(loop)
         loop.onended=()=>sources.splice(sources.indexOf(loop),1)
-        return {loop,gain:layer.gain}
+        return {loop,gain:layer.gain,move}
       })
       if(bank){
         fadeScore(bank,start,0,1.5)
         for(const {loop} of bank.layers)loop.stop(start+1.6)
       }
-      bank={gain:bus.gain,layers,evolve,start,origin}
+      bank={gain:bus.gain,layers,evolve,epoch,origin,isolated}
       fadeScore(bank,start,.68,hearing?1.5:3)
       hearing=true
     }
@@ -528,10 +536,11 @@ if(parent!==window&&location.search==='?session'){
     while(rootFrequency<150)rootFrequency*=2
     function soundtrack(now,active){
       const prefs=canvas.soundtrack
+      const isolated=prefs.spatial==='instruments'
       if(!prefs.music)request=null
-      else if(request?.evolving!==prefs.evolving){
-        request={evolving:prefs.evolving}
-        if(!bank||!!bank.evolve!==prefs.evolving)loadScore(request)
+      else if(request?.evolving!==prefs.evolving||request.isolated!==isolated){
+        request={evolving:prefs.evolving,isolated}
+        if(!bank||!!bank.evolve!==prefs.evolving||bank.isolated!==isolated)loadScore(request)
       }
       if(request?.buffers&&(!track||track.level>0)){
         startScore(request.buffers,now)
@@ -544,9 +553,10 @@ if(parent!==window&&location.search==='?session'){
         fadeScore(bank,now,composed ? .68:0,composed?3:.25)
       }
       if(composed){
+        if(bank.isolated)for(const layer of bank.layers)layer.move?.(now-bank.origin)
         if(bank.evolve){
           const playingNotes=hands.size>0||now<duckUntil
-          const levels=bank.evolve(now-bank.start,playingNotes)
+          const levels=bank.evolve(now-bank.epoch,playingNotes)
           bank.layers.forEach(({gain},i)=>gain.setTargetAtTime(levels[i],now,playingNotes ? .18:1.6))
         }
         analyse()
@@ -555,7 +565,7 @@ if(parent!==window&&location.search==='?session'){
       if(prefs.music){
         if(request.failed)message=bank?'Music unavailable · keeping current mix':'Music unavailable · using generative sound'
         else if(request.fallback&&bank)message='Layers unavailable · playing Original'
-        else if(!bank||!!bank.evolve!==prefs.evolving)message=prefs.evolving?'Loading layers…':'Loading music…'
+        else if(!bank||!!bank.evolve!==prefs.evolving||bank.isolated!==isolated)message=isolated?'Loading instruments…':prefs.evolving?'Loading layers…':'Loading music…'
       }
       if(active&&status.textContent!==message)status.textContent=message
       background.gain.setTargetAtTime(synthetic?1:0,now,.14)
@@ -762,8 +772,9 @@ if(parent!==window&&location.search==='?session'){
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
       const synthetic=soundtrack(now,active)
-      moveScore(canvas.soundtrack.spatial,time,2*motion-1)
-      moveTouch(canvas.soundtrack.spatial,time,2*motion-1)
+      const spatial=canvas.soundtrack.spatial==='instruments'?'immersive':canvas.soundtrack.spatial
+      moveScore(spatial,time,2*motion-1)
+      moveTouch(spatial,time,2*motion-1)
       const mix=canvas.mix
       const sustained=Math.min(1,2*mix.atmosphere)
       const response=active?force*mix.touch:0
