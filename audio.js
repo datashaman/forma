@@ -712,10 +712,15 @@ if(parent!==window&&location.search==='?session'){
     const target=track??canvas
     touchBus.gain.value=canvas.mix.touch
     let birds,nextFlutter=0,nextCall=ac.currentTime+1,nextPass=ac.currentTime+5,lastCall=-1
-    if(flock){
-      const load=location.protocol==='file:'?localAudio(ac,'music/murmuration/Flock.loop.js'):
-        fetch('effects/flock.mp3').then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
-      load.then(buffer=>{birds=buffer}).catch(()=>{}) // Keep the musical response if samples are unavailable.
+    let surf,shore,nextBreak=0
+    if(flock||name==='tidal'){
+      const effect=flock?'flock':'surf'
+      const load=location.protocol==='file:'?localAudio(ac,'music/'+name+'/'+(flock?'Flock':'Surf')+'.loop.js'):
+        fetch('effects/'+effect+'.mp3').then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
+      load.then(buffer=>{
+        if(flock)birds=buffer
+        else surf=buffer
+      }).catch(()=>{}) // Keep the musical response if samples are unavailable.
     }
     function flyby(at,pan,wings,close){
       const source=ac.createBufferSource()
@@ -793,6 +798,18 @@ if(parent!==window&&location.search==='?session'){
         hand={voices:[],start:now,last:now,index,x,y}
         hands.set(id,hand)
         duckUntil=now+.75
+        if(surf&&now>=nextBreak){
+          const wave=ac.createBufferSource()
+          wave.buffer=surf
+          wave.playbackRate.value=.94+.18*Math.random()
+          const v=voice(wave,0,pan,touchBus)
+          v.gain.setValueAtTime(0,now)
+          v.gain.linearRampToValueAtTime(.32,now+.38)
+          v.gain.setTargetAtTime(0,now+1.65,.48)
+          wave.start(now,13.84)
+          wave.stop(now+5)
+          nextBreak=now+2.7
+        }
         if(held){
           for(const [ratio,weight] of timbre?.tones??tones){
             const osc=ac.createOscillator()
@@ -875,6 +892,21 @@ if(parent!==window&&location.search==='?session'){
         smooth(v.pan,.39*drift+.38*response*pan)
         smooth(v.detune,(electric?6:2)*drift+response*(electric?24:4))
       })
+      if(surf){
+        if(!shore){
+          const sea=ac.createBufferSource()
+          sea.buffer=surf
+          sea.loop=true
+          sea.loopStart=1
+          sea.loopEnd=31
+          shore=voice(sea,0,0,stage)
+          sea.start(now,1)
+          sources.push(sea)
+        }
+        // Follow the moon and crest in tidal.html without pitching the water with scene speed.
+        shore.gain.setTargetAtTime(.12+.21*motion,now,.45)
+        smooth(shore.pan,.26*sin(.18*.42*time))
+      }
       if(birds&&(!track||track.level>.1)){
         const centre=target.flockPan??0
         if(now>=nextCall){
