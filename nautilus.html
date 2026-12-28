@@ -186,6 +186,32 @@ function tubes(sides,rings,instances){
 }
 const horns=tubes(64,600,5), branches=tubes(12,72,240)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+// Sample the five projected spines so each arm keeps its pitch as the shell turns.
+canvas.armAt=(x,y)=>{
+  const {sin,cos,PI}=Math,t=canvas.motionTime??time
+  const scale=.295*Math.min(innerWidth,innerHeight)
+  let best=Infinity,note
+  for(let i=0;i<5;i++){
+    const phase=i*2*PI/5
+    const beat=.94*t+phase+.6*sin(.31*t+phase)
+    const reach=.5+.5*sin(.36*t+2*phase+.85*sin(.19*t+phase))
+    const unfold=.32+.24*sin(.041*t+.3)+.45*reach*reach
+    for(let j=0;j<=20;j++){
+      const u=j/20,lift=sin(beat*.61-4*u+phase)
+      const wave=(.5+.5*cos(beat-7.2*u))**4
+      const a=phase+2*PI*t/480-.55+2.3*u+(1.35-2.25*unfold)*u*u+.12*sin(6*u-t*.22+phase)
+      const r=.215+.054*sin(.66*t+.32*sin(.27*t))*(1-u)+1.28*u-(.72-.32*unfold)*u**4+u*(.105*lift+.07*wave)
+      const z=.18*sin(5*u+t*.14+phase)-.09*cos(9*u+t*.1)+.24*u*lift+.08*wave
+      const py=r*sin(a)*cos(.28+pitch)-z*sin(.28+pitch)
+      const pz=r*sin(a)*sin(.28+pitch)+z*cos(.28+pitch)
+      const px=r*cos(a)*cos(yaw)-pz*sin(yaw)
+      const fit=scale/(1-.13*(r*cos(a)*sin(yaw)+pz*cos(yaw)))
+      const d=Math.hypot((x-.5)*innerWidth-px*fit,(.5-y)*innerHeight-py*fit)
+      if(d<best){best=d;note=i}
+    }
+  }
+  return note
+}
 function draw(){
   canvas.tune?.()
   canvas.react?.()
@@ -236,7 +262,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=10"></script>
-<script src="settings.js?v=2"></script>
-<script src="audio.js?v=13"></script>
+<script src="touch.js?v=11"></script>
+<script src="settings.js?v=3"></script>
+<script src="audio.js?v=14"></script>
 </html>

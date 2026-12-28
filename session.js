@@ -239,10 +239,11 @@ addEventListener('message',e=>{
   if(data.key)key(data.key)
   if(!track.active)return
   if(data.reveal)reveal()
+  if(data.gesture)track.perform?.(data.gesture)
   if(data.contact){
     canvas.width=data.width
     canvas.height=data.height
-    canvas.soundContact(data.contact,data.accent)
+    canvas.soundContact(data.contact)
   }
 })
 document.addEventListener('visibilitychange',()=>{if(tracks.length)playback()})

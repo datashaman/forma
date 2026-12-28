@@ -32,11 +32,8 @@ if(parent!==window&&location.search==='?session'){
       if(!e.repeat)send({key:e.code})
     }
   },true)
-  let latest
-  canvas.soundContact=(data,point)=>{
-    send({contact:data,width:canvas.width,height:canvas.height,accent:point!==latest&&point?{x:point.x,y:point.y}:null})
-    latest=point
-  }
+  canvas.perform=gesture=>send({gesture})
+  canvas.soundContact=data=>send({contact:data,width:canvas.width,height:canvas.height})
   canvas.addEventListener('pointerdown',()=>send({reveal:true}))
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)send({reveal:true})})
   setInterval(()=>{if(playing)send({time:canvas.motionTime??time})},100)
@@ -216,7 +213,16 @@ if(parent!==window&&location.search==='?session'){
       panel.classList.add('idle')
     },3200)
   }
-  let latest,accent
+  // The recordings use different modes even where the generative voices share a root.
+  const minor=new Set('abyss aperture chromatophore chrysalis cortex cytoplasm eclipse entropy ferro ghostsignal glacier gorgonia hive incense inversion iris lenticular magma medusa mercury mimic mobius monolith murmuration mycelium nautilus nebula opal parasite plasma shroud slipstream suture synapse tidal timefall vault velvet vortex'.split(' '))
+  function playable(name,root){
+    const steps=minor.has(name)?[0,3,5,7,10]:[0,2,4,7,9]
+    while(root<120)root*=2
+    return steps.map(step=>root*2**(step/12))
+  }
+  function silenceHands(){
+    for(const target of canvas.tracks??[canvas])target.perform?.({type:'reset'})
+  }
   function build(){
     const ac=ctx,master=ac.createGain()
     master.gain.value=0
@@ -242,6 +248,7 @@ if(parent!==window&&location.search==='?session'){
           gain.connect(master)
           const tick=instrumentFor(track.name,ac,gain,sources,track)
           voices.set(track,{gain,tick,stop(){
+            track.perform({type:'reset'})
             for(const source of sources)source.stop()
             gain.disconnect()
           }})
@@ -432,9 +439,9 @@ if(parent!==window&&location.search==='?session'){
     const tones=instrument?.tones??[[1,1],[stone?2.71:2.004,.24],[electric?5.02:3.01,.09]]
     // Keep the stone drone low, but place its strikes above tablet bass roll-off.
     const notes=score.notes??score.partials.map(ratio=>ratio*2)
-    function chime(now,ratio,position,touch,level=1,interactive=touch){
+    function chime(now,ratio,position,level=1){
       const duration=score.decay*(.76+.45*Math.random())
-      const peak=touch ? (instrument ? .068:.094):(stone ? .078:instrument ? .047:.045)
+      const peak=stone ? .078:instrument ? .047:.045
       for(const [multiple,gain] of tones){
         const osc=ac.createOscillator()
         osc.frequency.value=score.root*ratio*multiple
@@ -443,7 +450,7 @@ if(parent!==window&&location.search==='?session'){
           osc.frequency.setValueAtTime(start*(instrument?.bend??(electric?1.46:.84)),now)
           osc.frequency.exponentialRampToValueAtTime(start,now+attack*1.65)
         }
-        const v=voice(osc,0,position,interactive?touchBus:notesBus)
+        const v=voice(osc,0,position,notesBus)
         v.gain.setValueAtTime(0,now)
         v.gain.linearRampToValueAtTime(level*gain*peak,now+attack)
         v.gain.exponentialRampToValueAtTime(.00001,now+duration)
@@ -451,13 +458,111 @@ if(parent!==window&&location.search==='?session'){
         osc.stop(now+duration+.02)
       }
     }
-    function phrase(now,ratio,position,touch){
-      chime(now,ratio,position,touch)
-      if(instrument&&(touch||Math.random()<.58)){
-        chime(now+score.delay,ratio*score.answer,-position,false,.49,touch)
+    const scale=playable(name,score.root)
+    const hands=new Map()
+    const flock=name==='murmuration',velvet=name==='velvet',bell=name==='cathedral'
+    const timbre=bell?bronze:name==='nautilus'?harp:silk?bow:flock?drop:instrument
+    const held=electric||(!velvet&&[bow,reed,choir,hollow].includes(timbre))
+    const target=track??canvas
+    touchBus.gain.value=canvas.mix.touch
+    function strike(index,pan,at,level){
+      const length=velvet ? .19:flock ? .48:bell?8:timbre?.decay??score.decay
+      const rise=velvet ? .036:flock ? .018:Math.min(.09,timbre?.attack??attack)
+      const hz=scale[index]*(flock?2:1)
+      for(const [ratio,weight] of velvet||flock?[[1,1]]:timbre?.tones??tones){
+        const osc=ac.createOscillator()
+        osc.frequency.value=hz*ratio
+        const v=voice(osc,0,pan,touchBus)
+        v.gain.setValueAtTime(0,at)
+        v.gain.linearRampToValueAtTime(.071*weight*level,at+rise)
+        v.gain.exponentialRampToValueAtTime(.00001,at+length)
+        osc.start(at)
+        osc.stop(at+length+.02)
       }
     }
-    let untilNote=stone||instrument ? .48:0,lastNoteTick=ac.currentTime,lastTouch=-1
+    function lift(hand,now){
+      const end=Math.max(now,hand.start+.1)
+      for(const {osc,gain} of hand.voices){
+        gain.cancelScheduledValues(end)
+        gain.setTargetAtTime(0,end,.19)
+        osc.stop(now+1.4)
+      }
+    }
+    target.perform=({id,type,x,y,arm})=>{
+      const now=ac.currentTime
+      if(type==='reset'){
+        for(const hand of hands.values())lift(hand,now)
+        hands.clear()
+        return
+      }
+      let hand=hands.get(id)
+      if(type==='up'){
+        if(hand)lift(hand,now)
+        hands.delete(id)
+        return
+      }
+      if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1)return
+      if(arm!=null&&(!Number.isInteger(arm)||arm<0||arm>4))return
+      if(!enabled||!playing||ac.state!=='running'||!canvas.mix.touch)return
+      const pan=(2*x-1)*.8
+      let index=arm??Math.round((1-y)*4)
+      // Fingers landing in the same pitch band form a chord.
+      if(arm==null){
+        for(let i=0;i<2&&Array.from(hands.values()).some(h=>h!==hand&&h.index===index);i++)
+          index=(index+2)%5
+      }
+      const hz=scale[index]*(electric?2**((x-.5)/12):1)
+      if(type==='down'){
+        if(hand||hands.size>=3)return
+        hand={voices:[],start:now,last:now,index,x,y}
+        hands.set(id,hand)
+        if(held){
+          for(const [ratio,weight] of timbre?.tones??tones){
+            const osc=ac.createOscillator()
+            osc.frequency.value=hz*ratio
+            if(electric&&ratio>1){
+              current.connect(osc.frequency)
+              osc.onended=()=>current.disconnect(osc.frequency)
+            }
+            const v=voice(osc,0,pan,touchBus)
+            v.gain.setTargetAtTime(.045*weight,now,electric ? .022:.075)
+            osc.start()
+            hand.voices.push({...v,osc,ratio,weight})
+          }
+        }else if(flock||velvet||name==='mycelium'){
+          const count=flock?7:4
+          for(let i=0;i<count;i++){
+            const delay=flock ? .074:velvet ? .05:.24
+            const pos=pan*.72+(flock ? .4:.2)*sin(i*2.4)
+            strike((index+i*(velvet?2:1))%5,pos,now+i*delay,(flock||velvet ? .5:1)*.78**i)
+          }
+        }else{
+          strike(index,pan,now,1)
+          if(instrument&&!bell)strike((index+2)%5,-pan,now+score.delay,.32)
+        }
+        return
+      }
+      if(!hand)return
+      const distance=Math.hypot(x-hand.x,y-hand.y)
+      if(distance<.008)return
+      if(held){
+        hand.index=index
+        for(const v of hand.voices){
+          v.pan.setTargetAtTime(pan,now,.06)
+          v.osc.frequency.setTargetAtTime(hz*v.ratio,now,electric ? .095:.14)
+          v.gain.cancelScheduledValues(now)
+          v.gain.setTargetAtTime(v.weight*(.045+Math.min(.026,distance*.45)),now,.04)
+          v.gain.setTargetAtTime(.038*v.weight,now+.1,.12)
+        }
+      }else if(now-hand.last>(velvet ? .045:.16)&&(velvet||index!==hand.index)){
+        strike(index,pan,now,velvet ? .46:.63)
+        hand.last=now
+        hand.index=index
+      }
+      hand.x=x
+      hand.y=y
+    }
+    let untilNote=stone||instrument ? .48:0,lastNoteTick=ac.currentTime
     let density=canvas.mix.density
     return (time,active)=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
@@ -483,12 +588,7 @@ if(parent!==window&&location.search==='?session'){
         smooth(air.gain,sustained*(stone ? .012:electric ? .064:.095)*(.38+motion+.89*response))
         smooth(air.pan,.48*Math.sin(time*.17)+.47*response*pan)
       }
-      if(active&&accent&&now-lastTouch>.24){
-        const ratio=notes[Math.max(0,Math.min(4,Math.round((1-accent.y/innerHeight)*4)))]
-        phrase(now,ratio,Math.max(-1,Math.min(1,2*accent.x/innerWidth-1)),true)
-        lastTouch=now
-      }
-      if(active)accent=null
+      if(hands.size&&(!active||!mix.touch))target.perform({type:'reset'})
       const dt=now-lastNoteTick
       lastNoteTick=now
       density+=(mix.density-density)*(1-Math.exp(-dt*2))
@@ -496,17 +596,15 @@ if(parent!==window&&location.search==='?session'){
       if(synthetic&&untilNote<=0&&mix.density>0){
         const index=instrument ? Math.floor(2*motion+Math.random()*3):Math.floor(Math.random()*5)
         const ratio=notes[index]
-        phrase(now,ratio,Math.random()*1.4-.7,false)
-        if(silk&&Math.random()<.63)chime(now+.74+Math.random(),ratio*1.5,.6*Math.sin(time),false)
+        const position=Math.random()*1.4-.7
+        chime(now,ratio,position)
+        if(instrument&&Math.random()<.58)chime(now+score.delay,ratio*score.answer,-position,.49)
+        if(silk&&Math.random()<.63)chime(now+.74+Math.random(),ratio*1.5,.6*Math.sin(time))
         untilNote=score.interval*(.53+Math.random()*1.35)
       }
     }
   }
-  canvas.soundContact=(data,newest)=>{
-    if(newest!==latest){
-      latest=newest
-      if(enabled&&ctx?.state==='running')accent=newest
-    }
+  canvas.soundContact=data=>{
     force=0
     for(let i=0;i<data.length;i+=4){
       if(data[i+2]<=force)continue
@@ -515,29 +613,20 @@ if(parent!==window&&location.search==='?session'){
       pitch=data[i+1]/canvas.height
     }
   }
-  if(['velvet','mimic','afterglow'].includes(name)){
-    let lastStroke=-1
-    canvas.addEventListener('pointermove',e=>{
-      if(!e.isPrimary||!canvas.hasPointerCapture(e.pointerId)||!enabled||!playing||
-        ctx?.state!=='running'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
-      if(time-lastStroke<.52)return
-      lastStroke=time
-      accent={x:e.clientX,y:e.clientY}
-    })
-  }
   let away=false
   // A backgrounded mobile audio session can stay silent even after resume().
   function release(){
     document.getElementById('soundStatus').textContent=''
     clearTimeout(stop)
     clearInterval(clock)
-    accent=null
+    silenceHands()
     if(!ctx)return
     ctx.onstatechange=null
     output.cancelScheduledValues(ctx.currentTime)
     output.value=0
     if(ctx.state!=='closed')ctx.close().catch(()=>{})
     ctx=output=update=null
+    for(const target of canvas.tracks??[canvas])target.perform=null
   }
   function sync(){
     clearTimeout(stop)
@@ -546,7 +635,7 @@ if(parent!==window&&location.search==='?session'){
     button.setAttribute('aria-pressed',String(enabled&&(!playing||ctx?.state==='running')))
     if(!ctx)return
     if(!active){
-      accent=null
+      silenceHands()
       output.setTargetAtTime(0,ctx.currentTime,.025)
       if(ctx.state==='running')stop=setTimeout(()=>ctx.suspend(),170)
       return

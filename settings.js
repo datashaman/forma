@@ -7,7 +7,7 @@
   }
   const fields=[
     ['Speed',5,200],['Touch intensity',5,150],['Musical density',0,200],
-    ['Atmosphere',0,100],['Touch volume',0,150]
+    ['Atmosphere',0,100],['Interaction volume',0,150]
   ]
   const key='forma.settings'
   function valid(values){

@@ -111,6 +111,8 @@ void main(){
     vec2 delta=(gl_FragCoord.xy-tap.xy)*touchScale;
     float distToTap=length(delta);
     float force=tap.z*exp(-18.*distToTap*distToTap);
+    float ripple=distToTap-.41*tap.w;
+    force+=tap.z*1.6*exp(-510.*ripple*ripple);
     c+=vec3(.58,1.,.73)*force*glow*(.85+.55*pulse);
   }
   color=vec4(c*light,1.);
@@ -229,7 +231,7 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=10"></script>
-<script src="settings.js?v=2"></script>
-<script src="audio.js?v=13"></script>
+<script src="touch.js?v=11"></script>
+<script src="settings.js?v=3"></script>
+<script src="audio.js?v=14"></script>
 </html>

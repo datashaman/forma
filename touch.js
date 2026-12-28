@@ -15,13 +15,37 @@
     if(finger || e.pointerType==='touch')e.preventDefault()
   })
 
-  function cancel(){
+  // Keep musical gestures independent of the primary pointer's camera and brush controls.
+  const fingers=new Set()
+  function gesture(e,type){
+    const x=Math.max(0,Math.min(1,e.clientX/innerWidth))
+    const y=Math.max(0,Math.min(1,e.clientY/innerHeight))
+    canvas.perform?.({id:e.pointerId,type,x,y,arm:canvas.armAt?.(x,y)})
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!playing||reduced.matches||e.button!==0||fingers.size>=3)return
+    fingers.add(e.pointerId)
+    gesture(e,'down')
+  })
+  canvas.addEventListener('pointermove',e=>{
+    if(fingers.has(e.pointerId))gesture(e,'move')
+    if(!e.isPrimary&&e.pointerType==='touch')e.stopImmediatePropagation()
+  },true)
+  for(const event of ['pointerup','pointercancel','lostpointercapture']){
+    canvas.addEventListener(event,e=>{
+      if(fingers.delete(e.pointerId))canvas.perform?.({id:e.pointerId,type:'up'})
+    })
+  }
+
+  function cancel(e){
+    if(e&&!e.isPrimary)return
     if(finger?.active)finger.release=time
     finger=null
   }
   canvas.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary)return
     cancel()
-    if(e.button===0 && e.isPrimary && playing && !reduced.matches){
+    if(e.button===0 && playing && !reduced.matches){
       finger={id:e.pointerId,x:e.clientX,y:e.clientY,start:time}
     }
   })
@@ -40,6 +64,7 @@
   canvas.addEventListener('pointercancel',cancel)
   canvas.addEventListener('lostpointercapture',cancel)
   canvas.addEventListener('pointerup',e=>{
+    if(!e.isPrimary)return
     check(e)
     if(finger && !finger.active && playing && !reduced.matches)activate()
     cancel()
@@ -98,7 +123,7 @@
     }
     dirty=points.length>0
     canvas.contact=pending??points.at(-1)
-    canvas.soundContact?.(data,canvas.contact)
+    canvas.soundContact?.(data)
     // Keep visual strength bounded without changing touch audio.
     for(let i=2;i<data.length;i+=4)data[i]=Math.min(1,data[i]*(canvas.intensity??1))
     gl.uniform1f(scale,1/Math.min(canvas.width,canvas.height))
