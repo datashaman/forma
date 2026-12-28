@@ -67,6 +67,10 @@ function irisPhase(time){
   return (angle-2*Math.PI*Math.round(angle/(2*Math.PI)))/.65
 }
 
+function irisContact(previous,phase,alert){
+  return previous<-.15&&phase>=-.15&&phase<.15&&alert<1
+}
+
 // Leave the attack clear, then let independent reflections ring for about eight seconds.
 function cathedralImpulse(ac){
   const rate=ac.sampleRate,ir=ac.createBuffer(2,Math.round(rate*8.5),rate)
@@ -714,9 +718,9 @@ if(parent!==window&&location.search==='?session'){
     touchBus.gain.value=canvas.mix.touch
     let birds,nextFlutter=0,nextPass=ac.currentTime+2
     let surf,ambience,nextBreak=0
-    let blink,lastPhase
+    let blink,lastPhase,take=0
     if(flock||iris||name==='tidal'){
-      const effect=flock?'flight':iris?'blink':'surf'
+      const effect=flock?'flight':iris?'lids':'surf'
       const load=location.protocol==='file:'?localAudio(ac,'music/'+name+'/'+(effect[0].toUpperCase()+effect.slice(1))+'.loop.js'):
         fetch('effects/'+effect+'.mp3').then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
       load.then(buffer=>{
@@ -916,18 +920,13 @@ if(parent!==window&&location.search==='?session'){
       if(blink){
         const phase=irisPhase(time)
         const alert=track?track.alert??0:force*canvas.intensity
-        // Trigger each half separately so a slow blink still opens on cue.
-        for(const offset of [0,.55]){
-          const elapsed=phase+.55-offset
-          if(lastPhase+.55-offset<0&&elapsed>=0&&elapsed<.55){
-            const lid=ac.createBufferSource()
-            lid.buffer=blink
-            const blinkGain=voice(lid,0,0,master).gain
-            blinkGain.setValueAtTime(0,now)
-            blinkGain.linearRampToValueAtTime(Math.max(0,1-alert),now+.012)
-            blinkGain.setTargetAtTime(0,now+Math.max(.013,.51-elapsed),.008)
-            lid.start(now,offset+elapsed,.55-elapsed)
-          }
+        // One quiet contact as the lids meet. Leave the reopening silent.
+        if(irisContact(lastPhase,phase,alert)){
+          const lid=ac.createBufferSource()
+          lid.buffer=blink
+          voice(lid,1-alert,0,master)
+          lid.start(now,take*.4,.4)
+          take=(take+1+Math.floor(Math.random()*2))%3
         }
         lastPhase=phase
       }else if(air){
