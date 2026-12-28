@@ -183,7 +183,7 @@ if(parent!==window&&location.search==='?session'){
   canvas.soundContact=data=>send({contact:data,width:canvas.width,height:canvas.height,intensity:canvas.intensity})
   canvas.addEventListener('pointerdown',()=>send({reveal:true}))
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)send({reveal:true})})
-  setInterval(()=>{if(playing)send({time:canvas.motionTime??time})},100)
+  setInterval(()=>{if(playing)send({time:canvas.motionTime??time,flockPan:canvas.flockPan})},100)
   send({ready:true})
 }else{
   // Attack and decay in seconds. Each partial has a frequency ratio and relative level.
@@ -406,24 +406,27 @@ if(parent!==window&&location.search==='?session'){
       }
     }
   }
+  async function localAudio(ac,path){
+    const bytes=await new Promise((resolve,reject)=>{
+      const script=document.createElement('script')
+      script.src=path
+      script.loadLoop=data=>{
+        const raw=atob(data),bytes=new Uint8Array(raw.length)
+        for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+        resolve(bytes.buffer)
+      }
+      script.onerror=()=>{script.remove();reject()}
+      script.onload=()=>script.remove()
+      document.head.append(script)
+    })
+    return ac.decodeAudioData(bytes)
+  }
   async function recording(name,ac,layer,isolated=false){
     const slug=name==='ghostsignal'?'ghost-signal':name
     if(location.protocol==='file:'){
       // File URLs cannot fetch adjacent audio. Use the listening room's lossless package.
       const title=name==='ghostsignal'?'Ghost Signal':name[0].toUpperCase()+name.slice(1)
-      const bytes=await new Promise((resolve,reject)=>{
-        const script=document.createElement('script')
-        script.src='music/'+slug+'/'+title+'.loop.js'
-        script.loadLoop=data=>{
-          const raw=atob(data),bytes=new Uint8Array(raw.length)
-          for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-          resolve(bytes.buffer)
-        }
-        script.onerror=()=>{script.remove();reject()}
-        script.onload=()=>script.remove()
-        document.head.append(script)
-      })
-      return ac.decodeAudioData(bytes)
+      return localAudio(ac,'music/'+slug+'/'+title+'.loop.js')
     }
     const folder=isolated?'spatial/':'stems/'
     const url=(layer==null?'scores/'+slug:folder+slug+'-'+layer)+'.mp3?v=1'
@@ -708,6 +711,30 @@ if(parent!==window&&location.search==='?session'){
     const held=electric||(!velvet&&[bow,reed,choir,hollow].includes(timbre))
     const target=track??canvas
     touchBus.gain.value=canvas.mix.touch
+    let birds,nextFlutter=0,nextCall=ac.currentTime+1,nextPass=ac.currentTime+5,lastCall=-1
+    if(flock){
+      const load=location.protocol==='file:'?localAudio(ac,'music/murmuration/Flock.loop.js'):
+        fetch('effects/flock.mp3').then(r=>r.arrayBuffer()).then(bytes=>ac.decodeAudioData(bytes))
+      load.then(buffer=>{birds=buffer}).catch(()=>{}) // Keep the musical response if samples are unavailable.
+    }
+    function flyby(at,pan,wings,close){
+      const source=ac.createBufferSource()
+      source.buffer=birds
+      const rate=.87+.22*Math.random()
+      source.playbackRate.value=rate
+      const calls=[[.34,1.12],[.83,2.43],[4.9,5.77],[9.4,10.19],[11.75,12.55],[14.49,15.52]]
+      if(!wings)lastCall=(lastCall+1+Math.floor(Math.random()*(calls.length-1)))%calls.length
+      const [from,to]=wings?(close?[16.42,18.16]:[16.2,20.31]):calls[lastCall]
+      const end=at+(to-from)/rate
+      const v=voice(source,0,pan,close?touchBus:stage)
+      v.pan.setValueAtTime(pan,at)
+      v.pan.linearRampToValueAtTime(pan*(wings?-.65:.75),end)
+      v.gain.setValueAtTime(0,at)
+      v.gain.linearRampToValueAtTime((close ? .22:.135)*(wings?1.4:1),at+.05)
+      v.gain.setTargetAtTime(0,end-.09,.015)
+      source.start(at,from)
+      source.stop(end)
+    }
     function strike(index,pan,at,level){
       const length=velvet ? .19:flock ? .48:bell?8:timbre?.decay??score.decay
       const rise=velvet ? .036:flock ? .018:Math.min(.09,timbre?.attack??attack)
@@ -779,6 +806,13 @@ if(parent!==window&&location.search==='?session'){
             osc.start()
             hand.voices.push({...v,osc,ratio,weight})
           }
+        }else if(birds){
+          if(now>=nextFlutter){
+            flyby(now,pan,true,true)
+            flyby(now+.14,pan,false,true)
+            nextFlutter=now+1.2
+            nextCall=now+3
+          }
         }else if(flock||velvet||name==='mycelium'){
           const count=flock?7:4
           for(let i=0;i<count;i++){
@@ -803,6 +837,11 @@ if(parent!==window&&location.search==='?session'){
           v.gain.cancelScheduledValues(now)
           v.gain.setTargetAtTime(v.weight*(.045+Math.min(.026,distance*.45)),now,.04)
           v.gain.setTargetAtTime(.038*v.weight,now+.1,.12)
+        }
+      }else if(birds){
+        if(now>=nextFlutter){
+          flyby(now,pan,true,true)
+          nextFlutter=now+1.5
         }
       }else if(now-hand.last>(velvet ? .045:.16)&&(velvet||index!==hand.index)){
         strike(index,pan,now,velvet ? .46:.63)
@@ -836,6 +875,19 @@ if(parent!==window&&location.search==='?session'){
         smooth(v.pan,.39*drift+.38*response*pan)
         smooth(v.detune,(electric?6:2)*drift+response*(electric?24:4))
       })
+      if(birds&&(!track||track.level>.1)){
+        const centre=target.flockPan??0
+        if(now>=nextCall){
+          const side=.62*sin(time*.48)
+          flyby(now,centre+side*(1-Math.abs(centre)),false,false)
+          if(Math.random()<.52)flyby(now+.52+Math.random()*.7,centre-side*(1-Math.abs(centre)),false,false)
+          nextCall=now+3.5+Math.random()*6
+        }
+        if(now>=nextPass){
+          flyby(now,centre||.8*sin(.31*time),true,false)
+          nextPass=now+12+Math.random()*15
+        }
+      }
       if(iris){
         const lid=irisClosure(time,track?track.alert??0:force*canvas.intensity)
         const travel=lid-(previousLid??lid)

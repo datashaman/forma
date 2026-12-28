@@ -236,6 +236,7 @@ addEventListener('message',e=>{
     track.frame.contentWindow.postMessage({play:playing&&!document.hidden},'*')
   }
   if(data.time!=null)track.time=data.time
+  if(Number.isFinite(data.flockPan))track.flockPan=Math.max(-1,Math.min(1,data.flockPan))
   if(data.key)key(data.key)
   if(track.name==='iris'&&data.contact){
     const taps=data.contact

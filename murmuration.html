@@ -91,6 +91,7 @@ window.buildScene=function(){
       pull[i]=reduced.matches?0:goal[i]+(offset+slope*dt)*decay
       velocity[i]=reduced.matches?0:(velocity[i]-rate*slope*dt)*decay
     }
+    canvas.flockPan=2*pull[0]*size/innerWidth
     gl.uniform3fv(gathering,pull)
     gl.uniform3fv(drift,velocity)
     gl.drawArrays(gl.TRIANGLES,0,3+6*6200)
@@ -101,5 +102,5 @@ window.buildScene=function(){
 <script src="touch.js?v=11"></script>
 <script src="instruments.js?v=1"></script>
 <script src="settings.js?v=7"></script>
-<script src="audio.js?v=20"></script>
+<script src="audio.js?v=21"></script>
 </html>

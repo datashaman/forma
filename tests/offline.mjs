@@ -25,3 +25,5 @@ assert.deepEqual(readdirSync('scores').filter(f=>f.endsWith('.mp3')).sort(),
 const stems=readdirSync('scores').flatMap(file=>[0,1,2,3].map(i=>file.replace('.mp3','-'+i+'.mp3')))
 for(const folder of ['stems','spatial'])assert.deepEqual(readdirSync(folder).filter(f=>f.endsWith('.mp3')).sort(),stems.sort())
 for(const file of files)assert(!/^(scores|stems|spatial)\//.test(file),'Music should load on demand')
+
+assert(files.has('effects/flock.mp3'))
