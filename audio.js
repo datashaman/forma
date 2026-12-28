@@ -497,7 +497,7 @@ if(parent!==window&&location.search==='?session'){
       const bus=ac.createGain()
       bus.gain.value=0
       const isolated=request.isolated&&!request.fallback
-      const position=isolated?nautilusSpace(ac,bus):null
+      const position=isolated?instrumentSpace(ac,bus,name):null
       if(isolated){
         bus.connect(master)
         bus.connect(meter)
@@ -540,7 +540,12 @@ if(parent!==window&&location.search==='?session'){
       if(!prefs.music)request=null
       else if(request?.evolving!==prefs.evolving||request.isolated!==isolated){
         request={evolving:prefs.evolving,isolated}
-        if(!bank||!!bank.evolve!==prefs.evolving||bank.isolated!==isolated)loadScore(request)
+        if(bank?.isolated&&isolated&&!!bank.evolve!==prefs.evolving){
+          // Both recorded modes use the same dry parts. Keep their clocks and room tails.
+          bank.evolve=prefs.evolving?arrangement():null
+          bank.epoch=now
+          if(!bank.evolve)for(const {gain} of bank.layers)gain.setTargetAtTime(1,now,.5)
+        }else if(!bank||!!bank.evolve!==prefs.evolving||bank.isolated!==isolated)loadScore(request)
       }
       if(request?.buffers&&(!track||track.level>0)){
         startScore(request.buffers,now)

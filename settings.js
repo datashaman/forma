@@ -114,15 +114,12 @@
     const spatial=dialog.querySelector('#spatial')
     spatial.disabled=!window.PannerNode||!('positionX' in PannerNode.prototype)||!window.IIRFilterNode
     if(spatial.disabled)spatial.options[0].text='Unavailable'
-    const prototype=typeof nautilusSpace==='function'&&location.protocol!=='file:'&&!spatial.disabled
-    if(prototype)spatial.add(new Option('Instruments','instruments'))
-    let stereoMode='off'
+    const instruments=location.protocol!=='file:'&&!spatial.disabled&&typeof instrumentSpace==='function'
+    if(instruments)spatial.add(new Option('Instruments','instruments'))
+    let preferred='off'
     function soundtrack(){
-      if(prototype){
-        spatial.lastElementChild.disabled=mode.value==='synth'
-        if(mode.value==='synth'&&spatial.value==='instruments')spatial.value='immersive'
-      }
-      if(spatial.value!=='instruments')stereoMode=spatial.value
+      if(instruments)spatial.lastElementChild.disabled=mode.value==='synth'
+      spatial.value=mode.value==='synth'&&preferred==='instruments'?'immersive':preferred
       canvas.soundtrack={spatial:spatial.value,music:mode.value!=='synth',evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
       for(const input of sliders.slice(2,4)){
         input.hidden=input.previousElementSibling.hidden=canvas.soundtrack.music
@@ -136,9 +133,8 @@
       let saved
       try{saved=JSON.parse(localStorage.getItem('forma.soundtrack'))}catch{}
       mode.value=saved?.music===false?'synth':saved?.evolving?'evolving':'music'
-      spatial.value=!spatial.disabled&&['subtle','immersive'].includes(saved?.spatial)?saved.spatial:'off'
-      stereoMode=spatial.value
-      if(prototype&&saved?.nautilus===true)spatial.value='instruments'
+      preferred=!spatial.disabled&&['subtle','immersive'].includes(saved?.spatial)?saved.spatial:'off'
+      if(instruments&&(saved?.spatial==='instruments'||saved?.nautilus===true))preferred='instruments'
       ears.checked=saved?.ears===true
       difference.value=saved?.difference??3
       level.value=saved?.level??-42
@@ -146,10 +142,11 @@
     }
     restoreSoundtrack()
     for(const control of [mode,spatial,ears,difference,level])control.oninput=()=>{
+      if(control===spatial)preferred=spatial.value
       soundtrack()
       dialog.querySelector('#soundStatus').textContent=''
       try{
-        const saved={...canvas.soundtrack,spatial:stereoMode,nautilus:spatial.value==='instruments'}
+        const saved={...canvas.soundtrack,spatial:preferred}
         localStorage.setItem('forma.soundtrack',JSON.stringify(saved))
       }catch{}
     }

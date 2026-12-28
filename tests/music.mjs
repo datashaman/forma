@@ -78,12 +78,25 @@ for(const file of readdirSync('scores')){
   }
 }
 
-// The Nautilus prototype has a stationary ground and three independent moving voices.
-const spatial=runInNewContext(readFileSync('nautilus-space.js','utf8')+'\nnautilusSpace')
+// Every recorded score has a centred ground and three independent moving parts.
+const {instrumentSpace,placements,instrumentPosition}=runInNewContext(
+  readFileSync('instruments.js','utf8')+'\n;({instrumentSpace,placements,instrumentPosition})')
+assert.deepEqual(Object.keys(placements).sort(),readdirSync('scores').map(f=>f.slice(0,-4).replace('-','')).sort())
+for(const [tempo,trim,...paths] of Object.values(placements)){
+  assert(tempo>0&&trim>0&&trim<=1&&paths.length===3&&new Set(paths).size===3)
+  for(const path of paths){
+    const origin=instrumentPosition(path,0)
+    assert.notDeepEqual(origin,instrumentPosition(path,1))
+    for(let t=0;t<120;t+=.25){
+      const point=instrumentPosition(path,t*tempo/60)
+      assert(point.every(Number.isFinite)&&Math.hypot(...point)>.05,path)
+    }
+  }
+}
 const param=()=>({setTargetAtTime(value){this.value=value}})
 const node=()=>({connect(next){return next},gain:param(),frequency:param(),pan:param(),Q:param()})
 const panners=[]
-const route=spatial({
+const route=instrumentSpace({
   currentTime:0,sampleRate:24000,createConvolver:node,createGain:node,createBiquadFilter:node,
   createStereoPanner:node,createBuffer:()=>({getChannelData:()=>new Float32Array(67200)}),
   createPanner(){
@@ -91,7 +104,7 @@ const route=spatial({
     panners.push(p)
     return p
   }
-},node())
+},node(),'nautilus')
 assert.equal(route(node(),0),undefined)
 const moves=[1,2,3].map(i=>route(node(),i))
 moves.forEach(move=>move(0))
