@@ -100,7 +100,7 @@
       return input
     })
     dialog.insertAdjacentHTML('beforeend',`
-      <label>Soundtrack <select id="soundtrack"><option value="music">Music</option><option value="synth">Generative</option></select></label>
+      <label>Soundtrack <select id="soundtrack"><option value="music">Original</option><option value="evolving">Evolving</option><option value="synth">Generative</option></select></label>
       <div id="soundStatus" role="status"></div>
       <label>Binaural tones · headphones <input type="checkbox" id="ears"></label>
       <div id="earControls" hidden>
@@ -111,7 +111,7 @@
       </div>`)
     const [mode,ears,difference,level]=dialog.querySelectorAll('#soundtrack,#ears,#difference,#toneLevel')
     function soundtrack(){
-      canvas.soundtrack={music:mode.value==='music',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
+      canvas.soundtrack={music:mode.value!=='synth',evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
       for(const input of sliders.slice(2,4)){
         input.hidden=input.previousElementSibling.hidden=canvas.soundtrack.music
       }
@@ -123,7 +123,7 @@
     function restoreSoundtrack(){
       let saved
       try{saved=JSON.parse(localStorage.getItem('forma.soundtrack'))}catch{}
-      mode.value=saved?.music===false?'synth':'music'
+      mode.value=saved?.music===false?'synth':saved?.evolving?'evolving':'music'
       ears.checked=saved?.ears===true
       difference.value=saved?.difference??3
       level.value=saved?.level??-42

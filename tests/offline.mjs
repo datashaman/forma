@@ -22,4 +22,6 @@ for(const icon of JSON.parse(read('manifest.webmanifest')).icons)assert(files.ha
 const {catalogue}=runInNewContext(read('library.js')+'\n;({catalogue})')
 assert.deepEqual(readdirSync('scores').filter(f=>f.endsWith('.mp3')).sort(),
   Array.from(catalogue,({name})=>name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll(' ','-')+'.mp3').sort())
-for(const file of files)assert(!file.startsWith('scores/'),'Music should load on demand')
+const stems=readdirSync('scores').flatMap(file=>[0,1,2,3].map(i=>file.replace('.mp3','-'+i+'.mp3')))
+assert.deepEqual(readdirSync('stems').filter(f=>f.endsWith('.mp3')).sort(),stems.sort())
+for(const file of files)assert(!/^(scores|stems)\//.test(file),'Music should load on demand')

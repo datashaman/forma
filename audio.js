@@ -1,3 +1,25 @@
+// Each layer has a different period. Keep the ground audible through the solo passages.
+function arrangement(){
+  const cycle=600+600*Math.random()
+  const periods=[83,317,149,71].map(seconds=>seconds*(.8+.4*Math.random()))
+  const phases=periods.map(()=>Math.random()*2*Math.PI)
+  function ease(x){
+    x=Math.max(0,Math.min(1,x))
+    return x*x*(3-2*x)
+  }
+  return (time,playingNotes)=>{
+    const arc=Math.cos(2*Math.PI*(time/cycle-.15))
+    const ensemble=ease((arc+.98)*5)
+    return periods.map((period,i)=>{
+      const wave=Math.sin(2*Math.PI*time/period+phases[i])
+      if(!i)return .91+.09*wave
+      const activity=ease(.68+.37*arc+.58*wave)
+      const space=playingNotes?(i===1 ? .42:.7):1
+      return ensemble*space*(i===2 ? .27+.73*activity:activity)
+    })
+  }
+}
+
 // Each score uses the scene clock, including its pauses and slow frames.
 if(parent!==window&&location.search==='?session'){
   // File URLs have opaque origins. Keep the same bridge for offline and hosted sessions.
@@ -259,7 +281,7 @@ if(parent!==window&&location.search==='?session'){
       }
     }
   }
-  async function recording(name,ac){
+  async function recording(name,ac,layer){
     const slug=name==='ghostsignal'?'ghost-signal':name
     if(location.protocol==='file:'){
       // File URLs cannot fetch adjacent audio. Use the listening room's lossless package.
@@ -278,7 +300,7 @@ if(parent!==window&&location.search==='?session'){
       })
       return ac.decodeAudioData(bytes)
     }
-    const url='scores/'+slug+'.mp3?v=1'
+    const url=(layer==null?'scores/'+slug:'stems/'+slug+'-'+layer)+'.mp3?v=1'
     let cache,response
     try{
       cache=await caches.open('forma-music:'+new URL('.',location.href).href)
@@ -289,7 +311,7 @@ if(parent!==window&&location.search==='?session'){
     if(!response.ok)throw Error('Music unavailable')
     const copy=fresh&&cache?response.clone():null
     const decoded=await ac.decodeAudioData(await response.arrayBuffer())
-    if(Math.abs(decoded.duration-122)>.1)throw Error('Incomplete music')
+    if(decoded.numberOfChannels!==2||Math.abs(decoded.duration-122)>.1)throw Error('Incomplete music')
     if(copy)cache.put(url,copy).catch(()=>{})
     return decoded
   }
@@ -333,46 +355,104 @@ if(parent!==window&&location.search==='?session'){
     bus.connect(room).connect(wet).connect(master)
     const notesBus=ac.createGain(),touchBus=ac.createGain()
     const background=ac.createGain(),music=ac.createGain()
-    background.gain.value=music.gain.value=0
+    background.gain.value=0
     background.connect(bus)
     music.connect(master)
     notesBus.connect(background)
     const status=document.getElementById('soundStatus')
-    let loading=false,failed=false,buffer,loop,analyse,earTones,earGain,hearing=false
-    let rootFrequency=score.root
-    while(rootFrequency<150)rootFrequency*=2
-    function soundtrack(now,active){
-      const prefs=canvas.soundtrack
-      if(!prefs.music&&failed)loading=failed=false
-      if(prefs.music&&!buffer&&!loading&&!failed){
-        loading=true
-        recording(name,ac).then(audio=>{buffer=audio}).catch(()=>{failed=true})
+    let request,bank,analyse,earTones,earGain,hearing=false,duckUntil=0
+    async function loadScore(job){
+      if(job.evolving){
+        try{
+          if(location.protocol==='file:')throw Error('Layers require HTTP')
+          // Decode at the stems' native rate to halve memory during journey crossfades.
+          const decoder=new OfflineAudioContext(2,1,24000)
+          job.buffers=await Promise.all([0,1,2,3].map(i=>recording(name,decoder,i)))
+          return
+        }catch{
+          job.fallback=true
+          if(job!==request||bank?.layers.length===1)return
+        }
       }
-      if(buffer&&!loop&&prefs.music&&(!track||track.level>0)){
-        loop=ac.createBufferSource()
+      try{job.buffers=[await recording(name,ac)]}
+      catch{job.failed=true}
+    }
+    function fadeScore(group,now,level,seconds){
+      const param=group.gain
+      const current=param.value
+      param.cancelScheduledValues(now)
+      param.setValueAtTime(current,now)
+      param.linearRampToValueAtTime(level,now+seconds)
+    }
+    function startScore(buffers,now){
+      const bus=ac.createGain()
+      bus.gain.value=0
+      bus.connect(music)
+      analyse??=listen(ac,music,track)
+      const start=now+.04,origin=bank?.origin??start
+      const evolve=buffers.length===4?arrangement():null
+      const initial=evolve?.(0,false)
+      const layers=buffers.map((buffer,i)=>{
+        const loop=ac.createBufferSource()
         loop.buffer=buffer
         loop.loop=true
         // One second of wrapped audio on either side keeps MP3 padding outside the loop.
         loop.loopStart=buffer.duration>121?1:0
         loop.loopEnd=loop.loopStart+120
-        loop.connect(music)
-        analyse=listen(ac,music,track)
-        loop.start(now,loop.loopStart)
+        const layer=evolve?ac.createGain():bus
+        if(evolve){
+          layer.gain.value=initial[i]
+          layer.connect(bus)
+        }
+        loop.connect(layer)
+        loop.start(start,loop.loopStart+(start-origin)%120)
         sources.push(loop)
+        loop.onended=()=>sources.splice(sources.indexOf(loop),1)
+        return {loop,gain:layer.gain}
+      })
+      if(bank){
+        fadeScore(bank,start,0,1.5)
+        for(const {loop} of bank.layers)loop.stop(start+1.6)
       }
-      const composed=prefs.music&&!!loop
-      if(composed)analyse()
-      const synthetic=!prefs.music||failed
-      const message=prefs.music&&failed?'Music unavailable · using generative sound':prefs.music&&!buffer?'Loading music…':''
+      bank={gain:bus.gain,layers,evolve,start,origin}
+      fadeScore(bank,start,.68,hearing?1.5:3)
+      hearing=true
+    }
+    let rootFrequency=score.root
+    while(rootFrequency<150)rootFrequency*=2
+    function soundtrack(now,active){
+      const prefs=canvas.soundtrack
+      if(!prefs.music)request=null
+      else if(request?.evolving!==prefs.evolving){
+        request={evolving:prefs.evolving}
+        if(!bank||!!bank.evolve!==prefs.evolving)loadScore(request)
+      }
+      if(request?.buffers&&(!track||track.level>0)){
+        startScore(request.buffers,now)
+        request.buffers=null
+      }
+      const composed=prefs.music&&!!bank
+      const synthetic=!prefs.music||(!bank&&request.failed)
+      if(bank&&hearing!==composed){
+        hearing=composed
+        fadeScore(bank,now,composed ? .68:0,composed?3:.25)
+      }
+      if(composed){
+        if(bank.evolve){
+          const playingNotes=hands.size>0||now<duckUntil
+          const levels=bank.evolve(now-bank.start,playingNotes)
+          bank.layers.forEach(({gain},i)=>gain.setTargetAtTime(levels[i],now,playingNotes ? .18:1.6))
+        }
+        analyse()
+      }
+      let message=''
+      if(prefs.music){
+        if(request.failed)message=bank?'Music unavailable · keeping current mix':'Music unavailable · using generative sound'
+        else if(request.fallback&&bank)message='Layers unavailable · playing Original'
+        else if(!bank||!!bank.evolve!==prefs.evolving)message=prefs.evolving?'Loading layers…':'Loading music…'
+      }
       if(active&&status.textContent!==message)status.textContent=message
       background.gain.setTargetAtTime(synthetic?1:0,now,.14)
-      if(composed!==hearing){
-        hearing=composed
-        const level=music.gain.value
-        music.gain.cancelScheduledValues(now)
-        music.gain.setValueAtTime(level,now)
-        music.gain.linearRampToValueAtTime(composed ? .68 : 0,now+(composed ? 3 : .25))
-      }
       if(prefs.ears&&!earTones){
         const stereo=ac.createChannelMerger(2)
         earGain=ac.createGain()
@@ -516,6 +596,7 @@ if(parent!==window&&location.search==='?session'){
         if(hand||hands.size>=3)return
         hand={voices:[],start:now,last:now,index,x,y}
         hands.set(id,hand)
+        duckUntil=now+.75
         if(held){
           for(const [ratio,weight] of timbre?.tones??tones){
             const osc=ac.createOscillator()

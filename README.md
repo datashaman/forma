@@ -56,15 +56,21 @@ Favourites and journeys stay in this browser’s local storage. Clearing site da
 
 Open the sliders beside the speaker during playback. Choose Still (0.05×), Dream (0.5×), Natural (1×) or Vivid (1.5×), or tune the five controls independently. Natural restores the original settings. Changes apply across scenes and journeys and are saved in this browser when storage is available.
 
-Speed changes visual motion without changing the journey timer or gesture timing. Touch intensity adjusts the visual response. In Generative mode, Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Touch volume adjusts interaction sounds separately from the master volume.
+Speed changes visual motion without changing the journey timer or gesture timing. Touch intensity adjusts the visual response. In Generative mode, Musical density sets how often new notes emerge, with zero stopping automatic notes. Atmosphere blends from individual notes to sustained tones. Interaction volume adjusts interaction sounds separately from the master volume.
 
 ## Sound
 
 Each of the 76 scenes has an original two-minute score. Tap the speaker to hear it. Music fades in once, loops continuously and crossfades between journey scenes. The browser loads tracks on demand (about 1 MB each) and caches them for offline listening where storage permits. If a track is unavailable, Forma plays its generative soundscape.
 
-Open **Motion and sound** beside the speaker to switch between **Music** and **Generative**. Optional **Binaural tones** add two quiet tones tuned to the scene, one per ear. Use stereo headphones and adjust the frequency difference and level to taste. They start off by default.
+Choose a soundtrack under **Motion and sound** beside the speaker.
 
-For the recorded scores, use the hosted app or serve the project over HTTP. Opening HTML directly from disk uses local listening room packages if present and otherwise uses generative sound.
+- **Original** plays the studio mix and is the default.
+- **Evolving** mixes four synchronised stereo layers (about 2 MB per scene). They rise and recede independently over a 10–20 minute arc. The ground plays alone at intervals, and the other parts soften while you play. The notes still follow the same two-minute score. If the layers are unavailable Forma tries Original.
+- **Generative** synthesises a live soundscape on your device.
+
+Optional **Binaural tones** add two quiet tones tuned to the scene, one per ear. Use stereo headphones and adjust the frequency difference and level to taste. They start off by default.
+
+For the recorded scores, use the hosted app or serve the project over HTTP. Evolving needs the hosted app or a local HTTP server for its first download. Opening HTML directly from disk uses local listening room packages if present and otherwise uses generative sound.
 
 Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
 

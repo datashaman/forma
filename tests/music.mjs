@@ -45,3 +45,22 @@ point('pointerup',1)
 assert.deepEqual(played.map(g=>g.type+g.id),['down1','down2','down3','move2','up2','up3','up1'])
 assert.equal(played[0].x,.25)
 assert.equal(played[0].y,.5)
+
+// Simulate an hour of playback, including solo passages and playing over the score.
+const audio=readFileSync('audio.js','utf8')
+const arrange=runInNewContext(audio.slice(0,audio.indexOf('if(parent!==window'))+'\narrangement')
+const levels=arrange()
+let solos=0,full=0
+for(let t=0;t<3600;t++){
+  const mix=levels(t,false),softer=levels(t,true)
+  assert.equal(mix.length,4)
+  assert(mix[0]>.8&&mix[0]===softer[0])
+  assert(mix.every((v,i)=>v>=0&&v<=1&&softer[i]<=v))
+  if(mix.slice(1).every(v=>v===0))solos++
+  if(mix[1]>.7&&mix[2]>.7){
+    full++
+    assert(softer[1]<mix[1]/2)
+  }
+}
+assert(solos>0&&full>0)
+assert.notDeepEqual(levels(0,false),levels(120,false))
