@@ -48,8 +48,18 @@ assert.equal(played[0].y,.5)
 
 // Simulate an hour of playback, including solo passages and playing over the score.
 const audio=readFileSync('audio.js','utf8')
-const {arrangement:arrange,speakerPosition}=runInNewContext(
-  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition})')
+const {arrangement:arrange,speakerPosition,cathedralImpulse}=runInNewContext(
+  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition,cathedralImpulse})')
+const ir=cathedralImpulse({sampleRate:48000,createBuffer:(n,size)=>{
+  const channels=Array.from({length:n},()=>new Float32Array(size))
+  return {getChannelData:i=>channels[i]}
+}})
+const left=ir.getChannelData(0),right=ir.getChannelData(1)
+assert(left.slice(0,3600).every(v=>v===0))
+assert.notEqual(left[12000],right[12000])
+const energy=t=>left.slice(t*48000,(t+1)*48000).reduce((sum,x)=>sum+x*x,0)
+assert(energy(0)>.4&&energy(4)>.0003&&energy(7)<.00002)
+
 const levels=arrange()
 let solos=0,full=0
 for(let t=0;t<3600;t++){

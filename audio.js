@@ -61,6 +61,22 @@ function speakerPosition(name,side,time,motion,touch,depth){
   return [range*sin(angle),height*depth,-range*cos(angle)]
 }
 
+// Leave the attack clear, then let independent reflections ring for about eight seconds.
+function cathedralImpulse(ac){
+  const rate=ac.sampleRate,ir=ac.createBuffer(2,Math.round(rate*8.5),rate)
+  let seed=48
+  const scale=Math.sqrt(5/rate)
+  for(let ch=0;ch<2;ch++){
+    const data=ir.getChannelData(ch)
+    for(let i=Math.round(rate*.078);i<data.length;i++){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0
+      const t=i/rate-.078
+      data[i]=(seed/2147483648-1)*scale*Math.min(1,t*8)*Math.exp(-t/1.2)
+    }
+  }
+  return ir
+}
+
 // Build HRTF nodes only while enabled. The dry path remains a stereo bypass.
 function spatialMix(ac,input,output,name,touch){
   const dry=ac.createGain()
@@ -450,22 +466,41 @@ if(parent!==window&&location.search==='?session'){
     const bus=ac.createGain(),room=ac.createConvolver()
     const stage=ac.createGain()
     bus.connect(stage)
-    const moveScore=spatialMix(ac,stage,master,name,false)
-    const impulse=ac.createBuffer(2,Math.floor(ac.sampleRate*score.decay*.64),ac.sampleRate)
-    for(let channel=0;channel<2;channel++){
-      const data=impulse.getChannelData(channel)
-      for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length)**3
+    const hall=name==='cathedral'
+    const scoreOut=hall?ac.createGain():master
+    if(hall){
+      scoreOut.gain.value=.75
+      scoreOut.connect(master)
     }
-    room.buffer=impulse
-    const wet=ac.createGain()
-    wet.gain.value=stone||instrument ? .16:.29
-    bus.connect(room).connect(wet).connect(master)
+    const moveScore=spatialMix(ac,stage,scoreOut,name,false)
+    const meter=ac.createGain(),wet=ac.createGain()
+    if(hall){
+      room.normalize=false
+      room.buffer=cathedralImpulse(ac)
+      const bass=ac.createBiquadFilter(),air=ac.createBiquadFilter()
+      bass.type='highpass'
+      bass.frequency.value=145
+      air.frequency.value=5200
+      wet.gain.value=.85
+      meter.connect(room)
+      room.connect(bass).connect(air).connect(wet)
+    }else{
+      const impulse=ac.createBuffer(2,Math.floor(ac.sampleRate*score.decay*.64),ac.sampleRate)
+      for(let channel=0;channel<2;channel++){
+        const data=impulse.getChannelData(channel)
+        for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length)**3
+      }
+      room.buffer=impulse
+      wet.gain.value=stone||instrument ? .16:.29
+      room.connect(wet)
+    }
+    bus.connect(room)
+    wet.connect(scoreOut)
     const notesBus=ac.createGain(),touchBus=ac.createGain()
     const background=ac.createGain(),music=ac.createGain()
     background.gain.value=0
     background.connect(bus)
     music.connect(stage)
-    const meter=ac.createGain()
     music.connect(meter)
     notesBus.connect(background)
     const status=document.getElementById('soundStatus')
@@ -499,7 +534,7 @@ if(parent!==window&&location.search==='?session'){
       const isolated=request.isolated&&!request.fallback
       const position=isolated?instrumentSpace(ac,bus,name):null
       if(isolated){
-        bus.connect(master)
+        bus.connect(scoreOut)
         bus.connect(meter)
       }else bus.connect(music)
       analyse??=listen(ac,meter,track)
@@ -595,7 +630,7 @@ if(parent!==window&&location.search==='?session'){
       return synthetic
     }
     touchBus.connect(room)
-    const moveTouch=spatialMix(ac,touchBus,master,name,true)
+    const moveTouch=spatialMix(ac,touchBus,scoreOut,name,true)
     function voice(source,level,position,destination=background){
       const gain=ac.createGain(),stereo=ac.createStereoPanner()
       gain.gain.value=level
