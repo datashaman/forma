@@ -60,19 +60,19 @@ Speed changes visual motion without changing the journey timer or gesture timing
 
 ## Sound
 
-Each of the 76 scenes has an original two-minute score. Tap the speaker to hear it. Music fades in once, loops continuously and crossfades between journey scenes. The browser loads tracks on demand (about 1 MB each) and caches them for offline listening where storage permits. If a track is unavailable, Forma plays its generative soundscape.
+Each of the 76 scenes has an original two-minute score. The four parts were recorded with Arturia Audio Units, including Pigments, DX7 V, CS-80 V4, Jup-8 V4, Solina V2, Stage-73 V2, SQ80 V and MiniFreak V. Playback needs no plug-ins. Tap the speaker to hear it. Music fades in once, loops continuously and crossfades between journey scenes. The browser loads tracks on demand (about 2 MB each) and caches them for offline listening where storage permits. If a track is unavailable, Forma plays its generative soundscape.
 
 Choose a soundtrack under **Motion and sound** beside the speaker.
 
 - **Original** plays the studio mix and is the default.
-- **Evolving** mixes four synchronised stereo layers (about 2 MB per scene). They rise and recede independently over a 10–20 minute arc. The ground plays alone at intervals, and the other parts soften while you play. The notes still follow the same two-minute score. If the layers are unavailable Forma tries Original.
+- **Evolving** mixes four synchronised stereo layers (about 5 MB per scene). They rise and recede independently over a 10–20 minute arc. The ground plays alone at intervals, and the other parts soften while you play. The notes still follow the same two-minute score. If the layers are unavailable Forma tries Original.
 - **Generative** synthesises a live soundscape on your device.
 
 With stereo headphones, try **Spatial audio** in the same panel. **Off** keeps the stereo mix as recorded. **Subtle** adds gentle movement and **Immersive** gives sounds more room to move around you. Both use the browser’s HRTF panning for the upper frequencies and centre the bass. The score and touch instruments move separately in each scene.
 
 Choose **Instruments** with Original or Evolving to place each recorded part separately in headphones. The ground stays centred. In [Nautilus](https://datashaman.github.io/forma/nautilus), Pearl orbits you, Chambers plays from above and Bubbles passes close by. In Cathedral, the bells sound high in a larger room. Switching between Immersive and Instruments keeps your place in the score.
 
-Instruments works in scenes and journeys. It downloads four dry mono tracks per scene on demand and caches them where possible. Generative uses Immersive while selected and restores Instruments when you return to a recorded score.
+Instruments works in scenes and journeys. It downloads four separate mono instrument recordings per scene on demand and caches them where possible. Generative uses Immersive while selected and restores Instruments when you return to a recorded score.
 
 Optional **Binaural tones** add two quiet tones tuned to the scene, one per ear. Use stereo headphones and adjust the frequency difference and level to taste. They start off by default.
 
