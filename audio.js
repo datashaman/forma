@@ -20,6 +20,110 @@ function arrangement(){
   }
 }
 
+// Virtual left and right speakers. Positive Y is up, negative Z is ahead.
+function speakerPosition(name,side,time,motion,touch,depth){
+  const {sin,cos}=Math
+  let turn=.47*sin(time*.09)+.32*motion
+  let height=.35*motion,range=1.18+.14*cos(time*.12),width=.79
+  switch(name){
+    case 'nautilus':
+      turn=-time*2*Math.PI/480
+      height=.32*sin(time*.11+side)
+      break
+    case 'mycelium':
+      range=1.45+.43*sin(time*.36+side)
+      height=.55*sin(time*.42+side)
+      break
+    case 'cathedral':
+      turn=.19*sin(time*.07)
+      range=touch?2.8:1.8
+      height=.85+.24*motion
+      break
+    case 'murmuration':
+      turn=(touch?1.12:.64)*sin(time*(touch?1.25:.31))
+      height=.58+.43*cos(time*.48+side*.5)
+      break
+    case 'abyss':
+      height=2.4*sin(time*.16)
+      width=.58
+      break
+    case 'plasma':
+      width=touch?1.45:1
+      turn=(touch ? .7:.22)*sin(time*(touch?4:.64))
+      break
+    case 'silk':
+      range=.85
+      turn=.82*sin(time*.24)
+      height=.21*cos(time*.33+side)
+      break
+  }
+  const angle=side*width+turn*depth
+  return [range*sin(angle),height*depth,-range*cos(angle)]
+}
+
+// Build HRTF nodes only while enabled. The dry path remains a stereo bypass.
+function spatialMix(ac,input,output,name,touch){
+  const dry=ac.createGain()
+  input.connect(dry).connect(output)
+  let path,previous='off',retire
+  function create(){
+    const wet=ac.createGain(),centre=ac.createGain(),stereo=ac.createGain()
+    for(const send of [wet,centre,stereo]){
+      send.gain.value=0
+      send.connect(output)
+    }
+    // Complementary first-order filters at 150 Hz keep the low end out of the moving pair.
+    const k=Math.tan(Math.PI*150/ac.sampleRate),a=1/(1+k),den=[1,(k-1)*a]
+    const low=ac.createIIRFilter([k*a,k*a],den)
+    low.channelCount=1
+    low.channelCountMode='explicit'
+    input.connect(low).connect(centre)
+    const high=ac.createIIRFilter([a,-a],den)
+    const split=ac.createChannelSplitter(2)
+    input.connect(high).connect(split)
+    high.connect(stereo)
+    const speakers=[0,1].map(i=>{
+      const p=ac.createPanner()
+      p.panningModel='HRTF'
+      p.rolloffFactor=.45
+      split.connect(p,i)
+      p.connect(wet)
+      return p
+    })
+    return {low,high,wet,centre,stereo,speakers}
+  }
+  return (mode,time,motion)=>{
+    const now=ac.currentTime
+    if(mode!==previous){
+      previous=mode
+      path??=create()
+      const amount=mode==='immersive' ? .84:mode==='subtle' ? .32:0
+      const enabled=mode==='off'?0:1
+      dry.gain.setTargetAtTime(1-enabled,now,.12)
+      path.centre.gain.setTargetAtTime(enabled,now,.12)
+      path.stereo.gain.setTargetAtTime(enabled-amount,now,.12)
+      path.wet.gain.setTargetAtTime(amount,now,.12)
+      retire=now+1.2
+    }
+    if(mode==='off'){
+      if(path&&now>=retire){
+        input.disconnect(path.low)
+        input.disconnect(path.high)
+        for(const send of [path.wet,path.centre,path.stereo])send.disconnect()
+        path=null
+      }
+      return
+    }
+    path.speakers.forEach((p,i)=>{
+      const [x,y,z]=speakerPosition(name,i?1:-1,time,motion,touch,mode==='immersive'?1:.38)
+      const ease=touch&&name==='plasma' ? .045:.12
+      p.positionX.setTargetAtTime(x,now,ease)
+      p.positionY.setTargetAtTime(y,now,ease)
+      p.positionZ.setTargetAtTime(z,now,ease)
+    })
+  }
+}
+
 // Each score uses the scene clock, including its pauses and slow frames.
 if(parent!==window&&location.search==='?session'){
   // File URLs have opaque origins. Keep the same bridge for offline and hosted sessions.
@@ -343,7 +447,9 @@ if(parent!==window&&location.search==='?session'){
     const score=scores[name],instrument=score.voice
     const electric=name==='plasma',stone=name==='monolith',silk=name==='silk'
     const bus=ac.createGain(),room=ac.createConvolver()
-    bus.connect(master)
+    const stage=ac.createGain()
+    bus.connect(stage)
+    const moveScore=spatialMix(ac,stage,master,name,false)
     const impulse=ac.createBuffer(2,Math.floor(ac.sampleRate*score.decay*.64),ac.sampleRate)
     for(let channel=0;channel<2;channel++){
       const data=impulse.getChannelData(channel)
@@ -357,7 +463,7 @@ if(parent!==window&&location.search==='?session'){
     const background=ac.createGain(),music=ac.createGain()
     background.gain.value=0
     background.connect(bus)
-    music.connect(master)
+    music.connect(stage)
     notesBus.connect(background)
     const status=document.getElementById('soundStatus')
     let request,bank,analyse,earTones,earGain,hearing=false,duckUntil=0
@@ -473,7 +579,8 @@ if(parent!==window&&location.search==='?session'){
       }
       return synthetic
     }
-    touchBus.connect(bus)
+    touchBus.connect(room)
+    const moveTouch=spatialMix(ac,touchBus,master,name,true)
     function voice(source,level,position,destination=background){
       const gain=ac.createGain(),stereo=ac.createStereoPanner()
       gain.gain.value=level
@@ -553,6 +660,12 @@ if(parent!==window&&location.search==='?session'){
         const osc=ac.createOscillator()
         osc.frequency.value=hz*ratio
         const v=voice(osc,0,pan,touchBus)
+        if(canvas.soundtrack.spatial!=='off'&&(flock||name==='mycelium')){
+          const spread=canvas.soundtrack.spatial==='immersive'?1:.45
+          v.pan.setValueAtTime(pan,at)
+          const end=(pan<0?-1:1)*(flock ? -.85:1)
+          v.pan.linearRampToValueAtTime(pan+spread*(end-pan),at+(flock ? .24:.57))
+        }
         v.gain.setValueAtTime(0,at)
         v.gain.linearRampToValueAtTime(.071*weight*level,at+rise)
         v.gain.exponentialRampToValueAtTime(.00001,at+length)
@@ -649,6 +762,8 @@ if(parent!==window&&location.search==='?session'){
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
       const synthetic=soundtrack(now,active)
+      moveScore(canvas.soundtrack.spatial,time,2*motion-1)
+      moveTouch(canvas.soundtrack.spatial,time,2*motion-1)
       const mix=canvas.mix
       const sustained=Math.min(1,2*mix.atmosphere)
       const response=active?force*mix.touch:0

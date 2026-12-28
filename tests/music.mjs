@@ -48,7 +48,8 @@ assert.equal(played[0].y,.5)
 
 // Simulate an hour of playback, including solo passages and playing over the score.
 const audio=readFileSync('audio.js','utf8')
-const arrange=runInNewContext(audio.slice(0,audio.indexOf('if(parent!==window'))+'\narrangement')
+const {arrangement:arrange,speakerPosition}=runInNewContext(
+  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition})')
 const levels=arrange()
 let solos=0,full=0
 for(let t=0;t<3600;t++){
@@ -64,3 +65,15 @@ for(let t=0;t<3600;t++){
 }
 assert(solos>0&&full>0)
 assert.notDeepEqual(levels(0,false),levels(120,false))
+
+// An orbit follows the shell's eight-minute turn, and Abyss crosses ear level.
+const at=(name,t,touch=false)=>speakerPosition(name,1,t,0,touch,1)
+assert(at('nautilus',0)[2]<0&&at('nautilus',240)[2]>0)
+assert(at('abyss',10)[1]>0&&at('abyss',30)[1]<0)
+assert(Math.hypot(...at('cathedral',0,true))>Math.hypot(...at('silk',0,true)))
+for(const file of readdirSync('scores')){
+  for(const side of [-1,1]){
+    const position=speakerPosition(file.slice(0,-4),side,42,.5,false,.38)
+    assert(position.every(Number.isFinite)&&Math.hypot(...position)>.8)
+  }
+}

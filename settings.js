@@ -69,7 +69,7 @@
       #adjustments{box-sizing:border-box;position:fixed;margin:auto 12px 12px auto;inset:0;width:min(370px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:16px 20px 12px;border:1px solid #ffffff30;border-radius:22px;background:#101018ee;backdrop-filter:blur(18px);color:#f7f5f1;font:15px/1.35 system-ui;color-scheme:dark}
       #adjustments [hidden]{display:none!important}
       #adjustments #ears{width:22px;height:22px;margin:11px 5px}
-      #soundtrack{font:inherit;background:#282431;color:inherit;border:1px solid #ffffff32;border-radius:10px;padding:9px}
+      #adjustments select{font:inherit;background:#282431;color:inherit;border:1px solid #ffffff32;border-radius:10px;padding:9px}
       #soundStatus{font-size:13px;color:#cec1eb}
       #adjustments::backdrop{background:transparent}
       #adjustments header,#adjustments section,#adjustments label{display:flex;align-items:center;justify-content:space-between}
@@ -102,6 +102,7 @@
     dialog.insertAdjacentHTML('beforeend',`
       <label>Soundtrack <select id="soundtrack"><option value="music">Original</option><option value="evolving">Evolving</option><option value="synth">Generative</option></select></label>
       <div id="soundStatus" role="status"></div>
+      <label>Spatial audio <select id="spatial"><option value="off">Off</option><option value="subtle">Subtle</option><option value="immersive">Immersive</option></select></label>
       <label>Binaural tones · headphones <input type="checkbox" id="ears"></label>
       <div id="earControls" hidden>
         <label for="difference">Difference <output></output></label>
@@ -110,8 +111,11 @@
         <input type="range" id="toneLevel" min="-54" max="-30">
       </div>`)
     const [mode,ears,difference,level]=dialog.querySelectorAll('#soundtrack,#ears,#difference,#toneLevel')
+    const spatial=dialog.querySelector('#spatial')
+    spatial.disabled=!window.PannerNode||!('positionX' in PannerNode.prototype)||!window.IIRFilterNode
+    if(spatial.disabled)spatial.options[0].text='Unavailable'
     function soundtrack(){
-      canvas.soundtrack={music:mode.value!=='synth',evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
+      canvas.soundtrack={spatial:spatial.value,music:mode.value!=='synth',evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
       for(const input of sliders.slice(2,4)){
         input.hidden=input.previousElementSibling.hidden=canvas.soundtrack.music
       }
@@ -124,13 +128,14 @@
       let saved
       try{saved=JSON.parse(localStorage.getItem('forma.soundtrack'))}catch{}
       mode.value=saved?.music===false?'synth':saved?.evolving?'evolving':'music'
+      spatial.value=!spatial.disabled&&['subtle','immersive'].includes(saved?.spatial)?saved.spatial:'off'
       ears.checked=saved?.ears===true
       difference.value=saved?.difference??3
       level.value=saved?.level??-42
       soundtrack()
     }
     restoreSoundtrack()
-    for(const control of [mode,ears,difference,level])control.oninput=()=>{
+    for(const control of [mode,spatial,ears,difference,level])control.oninput=()=>{
       soundtrack()
       dialog.querySelector('#soundStatus').textContent=''
       try{localStorage.setItem('forma.soundtrack',JSON.stringify(canvas.soundtrack))}catch{}
