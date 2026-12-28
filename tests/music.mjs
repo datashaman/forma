@@ -48,8 +48,15 @@ assert.equal(played[0].y,.5)
 
 // Simulate an hour of playback, including solo passages and playing over the score.
 const audio=readFileSync('audio.js','utf8')
-const {arrangement:arrange,speakerPosition,cathedralImpulse}=runInNewContext(
-  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition,cathedralImpulse})')
+const {arrangement:arrange,speakerPosition,irisClosure,cathedralImpulse}=runInNewContext(
+  audio.slice(0,audio.indexOf('if(parent!==window'))+'\n;({arrangement,speakerPosition,irisClosure,cathedralImpulse})')
+const blink=(2*Math.PI-2)/.65
+assert.equal(irisClosure(0,0),0)
+assert.equal(irisClosure(blink,0),1)
+assert.equal(irisClosure(blink,1.2),0)
+assert.equal(irisClosure(blink,.5),.5)
+assert(irisClosure(blink-.15,0)>.5&&irisClosure(blink+.15,0)<1)
+
 const ir=cathedralImpulse({sampleRate:48000,createBuffer:(n,size)=>{
   const channels=Array.from({length:n},()=>new Float32Array(size))
   return {getChannelData:i=>channels[i]}

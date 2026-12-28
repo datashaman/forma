@@ -61,6 +61,11 @@ function speakerPosition(name,side,time,motion,touch,depth){
   return [range*sin(angle),height*depth,-range*cos(angle)]
 }
 
+// Match the lid in iris.html. Touch holds it open.
+function irisClosure(time,alert){
+  return Math.max(0,Math.cos(.65*time+2))**90*Math.max(0,1-alert)
+}
+
 // Leave the attack clear, then let independent reflections ring for about eight seconds.
 function cathedralImpulse(ac){
   const rate=ac.sampleRate,ir=ac.createBuffer(2,Math.round(rate*8.5),rate)
@@ -175,7 +180,7 @@ if(parent!==window&&location.search==='?session'){
     }
   },true)
   canvas.perform=gesture=>send({gesture})
-  canvas.soundContact=data=>send({contact:data,width:canvas.width,height:canvas.height})
+  canvas.soundContact=data=>send({contact:data,width:canvas.width,height:canvas.height,intensity:canvas.intensity})
   canvas.addEventListener('pointerdown',()=>send({reveal:true}))
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)send({reveal:true})})
   setInterval(()=>{if(playing)send({time:canvas.motionTime??time})},100)
@@ -656,8 +661,9 @@ if(parent!==window&&location.search==='?session'){
       sources?.push(osc)
       return {...v,detune:osc.detune}
     })
-    let air,filter
-    if(score.air){
+    const iris=name==='iris'
+    let air,filter,previousLid
+    if(score.air||iris){
       const noise=ac.createBufferSource()
       noise.buffer=ac.createBuffer(1,ac.sampleRate*5,ac.sampleRate)
       const samples=noise.buffer.getChannelData(0)
@@ -667,7 +673,7 @@ if(parent!==window&&location.search==='?session'){
       filter.type='bandpass'
       filter.Q.value=electric?4:1.1
       noise.connect(filter)
-      air=voice(filter,0,0)
+      air=voice(filter,0,0,iris?stage:background)
       noise.start()
       sources?.push(noise)
     }
@@ -830,7 +836,18 @@ if(parent!==window&&location.search==='?session'){
         smooth(v.pan,.39*drift+.38*response*pan)
         smooth(v.detune,(electric?6:2)*drift+response*(electric?24:4))
       })
-      if(air){
+      if(iris){
+        const lid=irisClosure(time,track?track.alert??0:force*canvas.intensity)
+        const travel=lid-(previousLid??lid)
+        previousLid=lid
+        // A soft downward brush, then a narrower, rising release.
+        const opening=travel<0
+        if(travel){
+          filter.frequency.setTargetAtTime(opening?1350-920*lid:850-590*lid,now,.022)
+          filter.Q.setTargetAtTime(opening?6:1.4,now,.018)
+        }
+        air.gain.setTargetAtTime(Math.min(.34,Math.abs(travel))*(opening ? .46:.22),now,.027)
+      }else if(air){
         smooth(filter.frequency,score.air*(.57+.74*motion+response*(.4+pitch)))
         smooth(air.gain,sustained*(stone ? .012:electric ? .064:.095)*(.38+motion+.89*response))
         smooth(air.pan,.48*Math.sin(time*.17)+.47*response*pan)

@@ -237,6 +237,10 @@ addEventListener('message',e=>{
   }
   if(data.time!=null)track.time=data.time
   if(data.key)key(data.key)
+  if(track.name==='iris'&&data.contact){
+    const taps=data.contact
+    track.alert=Math.max(taps[2],taps[6],taps[10])*(data.intensity??1)
+  }
   if(!track.active)return
   if(data.reveal)reveal()
   if(data.gesture)track.perform?.(data.gesture)
