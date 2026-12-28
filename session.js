@@ -109,6 +109,7 @@ function end(asleep=false){
   find('main').hidden=false
   if(document.fullscreenElement)document.exitFullscreen()
   if(mood)previewMood()
+  if(shuffle)personal(-1)
   find('#start').focus()
 }
 function render(now){
@@ -184,7 +185,6 @@ find('#start').onclick=()=>{
   if(custom)total=loop?Infinity:journeySeconds()
   if(shuffle){
     total=Infinity
-    randomOrder()
     interval=120
   }
   change=custom?custom.items[0].seconds:interval

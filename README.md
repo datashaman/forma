@@ -32,7 +32,7 @@ When publishing changes, bump the cache version in `sw.js` and keep its scene an
 
 ## Journeys
 
-Open [Journeys](session.html) from the library. Open Preset journeys and choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed journeys dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
+Open [Journeys](session.html) from the library. Open Presets and choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed journeys dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
 
 Choose Datamosh under Transition to carry strips of the outgoing image into the next scene. Forma remembers this choice locally. Dissolve is the default and remains in use with reduced motion or when frame capture is unavailable. Both transitions use the same audio crossfade.
 
@@ -40,7 +40,7 @@ Tap the scene or move the mouse to reveal the controls. Space pauses both layers
 
 ### Generated journeys
 
-Select Drift, Dream, Focus, Wonder or Sleep in Journeys. Forma builds a fresh sequence on your device using each scene’s colour, brightness, movement, detail, musical pitch and note spacing. Timed journeys up to 30 minutes use each scene at most once. Longer journeys and Endless avoid the last ten scenes, including across newly generated sequences.
+Select Drift, Dream, Focus, Wonder or Sleep under Moods. Use New mix to refresh the preview. Forma builds a fresh sequence on your device using each scene’s colour, brightness, movement, detail, musical pitch and note spacing. Timed journeys up to 30 minutes use each scene at most once. Longer journeys and Endless avoid the last ten scenes, including across newly generated sequences.
 
 Drift favours flowing movement, Dream builds toward luminous colours, Focus explores geometric rhythms and Wonder moves between living forms. Each builds gently and eases back. Sleep progressively dims the screen, quiets the mix and slows the animation. Endless Sleep settles after 30 minutes and stays subdued. Other endless moods repeat a 20-minute arc with new scenes. Motion and note density scale relative to your chosen settings without replacing them.
 
@@ -48,7 +48,7 @@ Drift favours flowing movement, Dream builds toward luminous colours, Focus expl
 
 Tap a heart in the library to save a scene. Choose Favourites to filter the library, or Shuffle favourites to mix two or more saved scenes in an endless journey. Each scene plays for two minutes and every favourite appears before the order is shuffled again.
 
-In Journeys, choose New journey and name your sequence. Add scenes from any collection, including repeats. Drag the handles or use the arrows to reorder them. Each scene lasts 30 to 300 seconds, including the transition to the next scene. Choose a 3, 5, 10 or 20 second crossfade for the journey. Save it, then play once or loop endlessly. Use My journeys to reopen saved sequences.
+Under My journeys, choose New journey and name your sequence. Add scenes from any collection, including repeats. Drag the handles or use the arrows to reorder them. Each scene lasts 30 to 300 seconds, including the transition to the next scene. Choose a 3, 5, 10 or 20 second crossfade for the journey. Save it, then play once or loop endlessly. Reopen saved sequences from the same tab.
 
 Favourites and journeys stay in this browser’s local storage. Clearing site data removes them. An installed app may have separate storage from the browser.
 

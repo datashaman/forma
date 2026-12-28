@@ -18,20 +18,30 @@ body{margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:no
 button,a{color:inherit;font:inherit;cursor:pointer;border:none;background:none;text-decoration:none}
 button:hover,a:hover{color:#ded1ff}
 :focus-visible{outline:2px solid #ded1ff;outline-offset:3px}
-main{max-width:1400px;margin:auto;padding:4vh 6vw}
-a{color:#c6b8e8;font-size:15px;padding:12px 0;display:inline-block}
-h1{font:normal clamp(48px,6vw,88px)/1.1 Georgia,serif;letter-spacing:-.05em;margin:4vh 0 12px}
-p{color:#c4c0ce;margin:0 0 26px}
-#journeys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-#journeys button{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;text-align:left;padding:20px;min-height:clamp(145px,21vh,260px);display:flex;flex-direction:column;justify-content:end;box-shadow:inset 0 0 0 1px #ffffff26}
-#journeys img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
-#journeys button:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent,#05050adb)}
-#journeys button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #ded1ff}
-strong{font:normal clamp(25px,2.4vw,38px) Georgia,serif;letter-spacing:-.035em}
-small{color:#e0dfe9;font-size:14px;margin-top:4px}
-footer,#duration,nav{display:flex;align-items:center;gap:8px}
-footer{justify-content:space-between;flex-wrap:wrap;margin-top:26px;gap:18px}
-#duration button,#start{padding:12px 18px;border-radius:32px;background:#1a1a22}
+main{max-width:1200px;margin:auto;padding:clamp(10px,2vh,28px) 4vw}
+header,#tabs,.options,#description,footer label{display:flex;align-items:center}
+header{justify-content:space-between}
+a{color:#c6b8e8;font-size:15px;padding:12px 0}
+h1,#mix{font:normal clamp(36px,5vh,58px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
+#tabs{gap:26px;border-bottom:1px solid #ffffff26;margin-top:1vh}
+#tabs button{color:#bdb9cc;padding:12px 0;border-bottom:2px solid transparent}
+#tabs [aria-selected=true]{color:#ded1ff;border-color:currentColor}
+.options{gap:6px;margin:1.8vh 0;min-height:46px;flex-wrap:wrap}
+.options button,#remix{padding:10px 16px;border-radius:26px;background:#1a1a22}
+.options [aria-pressed=true]{background:#ded1ff;color:#18141f}
+#description{gap:4vw;background:#111117;border-radius:16px;overflow:hidden}
+#cover{flex:none;width:54%;object-fit:contain;background:black}
+#description div{min-width:0;padding-right:2vw}
+#mix{overflow-wrap:anywhere}
+#mix.long{font-size:clamp(20px,2.5vw,30px)}
+#detail{color:#c9c0dd;margin:10px 0 0}
+#remix{color:#ded1ff;margin-top:14px;background:#30293f}
+#lineup{display:flex;gap:10px;overflow-x:auto;padding:0 0 4px;margin:1.8vh 0;list-style:none;scroll-snap-type:x proximity}
+#lineup li{flex:1 0 max(104px,calc((100% - 70px)/8));max-width:190px;scroll-snap-align:start;color:#d6d1df;font-size:14px}
+#lineup img{display:block;width:100%;height:clamp(54px,10vh,110px);object-fit:contain;background:black;border-radius:8px;margin-bottom:5px}
+#duration,nav{display:flex;align-items:center;gap:8px}
+footer{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;border-top:1px solid #ffffff26;padding-top:1.8vh;gap:12px}
+#duration button,#start{padding:11px 13px;border-radius:32px;background:#1a1a22}
 #duration button[aria-pressed=true]{background:#413854;color:#eee7ff}
 #start{background:#f7f5f1;color:#111;padding:14px 26px;font-weight:500}
 #start:hover{background:#ded1ff}
@@ -45,25 +55,44 @@ body.idle nav:not(:has(:focus-visible)),body.idle #sound:not(:has(:focus-visible
 nav{transition:opacity .4s}
 body:not(.idle) #sound.idle{opacity:1!important}
 #message{position:fixed;inset:0;margin:auto;background:#181820;color:white;border:1px solid #ffffff30;border-radius:18px}
-@media(max-width:850px){#journeys{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:610px){
- main{padding:14px 4vw 32px}h1{margin-top:18px}p{font-size:14px;margin-bottom:18px}
- #journeys{gap:10px}#journeys button{padding:12px;min-height:125px}small{font-size:12px}
- #duration{width:100%;gap:4px}#duration button{padding:12px 0;font-size:13px;flex:1}
- footer{gap:12px}
- footer #sound input{width:clamp(60px,22vw,110px);margin-left:9px}
- #start{padding:13px 15px;font-size:14px}
+footer label{gap:10px;color:#c9c0dd}
+@media(max-width:1100px){
+ footer{grid-template-columns:1fr auto}
+ footer label,#start{justify-self:end}
+ #sound{justify-self:start}
+}
+@media(min-width:761px){
+ #lineup:empty{height:calc(clamp(54px,10vh,110px) + 29px)}
+ #timing{min-height:46px}
+ #cover{height:clamp(124px,calc(66vh - 255px),355px)}
+}
+@media(max-width:760px){
+ main{padding:12px 4vw}
+ #tabs{gap:20px}
+ .options button,#repeat button{padding:11px 10px;font-size:14px}
+ #description{gap:3vw}
+ #cover{flex:none;width:44%;height:180px}
+ #moods,#journeys{min-height:90px;align-content:center}
+ #mix{font-size:27px}
+ #detail,#remix{font-size:14px}
+ #remix{margin-top:8px}
+ #timing{grid-column:1/-1}
+ #duration{gap:4px}
+ #duration button{padding:12px 0;font-size:13px;flex:1}
+ footer label{grid-column:1/-1;justify-self:start}
+ footer #sound input{width:clamp(48px,17vw,110px);margin-left:4px}
+ #start{padding:13px 12px;font-size:14px}
  #title{display:none}body.playing #sound{bottom:calc(68px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){nav{transition:none}}
-#offline{margin-top:24px;color:#bdb9cc;font-size:14px}
-#offline button:not([hidden]){display:inline-block;color:#ded1ff;padding:12px;text-decoration:underline}
+#offline{margin-top:1vh;color:#bdb9cc;font-size:14px}
+#offline button:not([hidden]){display:inline-block;color:#ded1ff;padding:0 12px;text-decoration:underline}
 #offline [hidden]{display:none}
-#personal,#actions,.step,#repeat{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#personal{margin:22px 0}
-#personal button,#actions button,#repeat button{padding:11px 16px;background:#22222c;border-radius:30px}
-#personal button[aria-pressed=true],#repeat button[aria-pressed=true]{background:#413854;color:#eee7ff}
-#personal select{max-width:100%;min-width:0}
+#actions,.step,#repeat{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+#actions button,#repeat button{padding:11px 16px;background:#22222c;border-radius:30px}
+#repeat button[aria-pressed=true]{background:#413854;color:#eee7ff}
+#personal select{max-width:min(100%,320px);min-width:0}
 #personal select.chosen{border-color:#ded1ff;background:#30293f}
 #editor{background:#16161e;color:white;border:1px solid #ffffff30;border-radius:20px;width:min(560px,96vw);max-width:96vw;padding:clamp(12px,3vw,26px)}
 #editor::backdrop{background:#040409cb}
@@ -84,36 +113,28 @@ select,#editor input{color:white;font:inherit;border:1px solid #ffffff32;border-
 #actions #save{background:#f7f5f1;color:#111}
 button:disabled{opacity:.4;cursor:default}
 @media(max-width:505px){.step img{display:none}.step button,.grip{width:32px}.step span{font-size:14px}#actions button{padding:11px}}
-#moods{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-#moods button{padding:11px 19px;border-radius:24px;background:#1a1a22}
-#moods button[aria-pressed=true]{color:#18141f;background:#ded1ff}
-#description{font-size:14px;color:#c9c0dd;margin:18px 0 8px}
-#lineup{display:flex;gap:10px;overflow-x:auto;padding:0 0 8px;list-style:none;scroll-snap-type:x proximity}
-#lineup li{flex:0 0 clamp(126px,16vw,200px);scroll-snap-align:start}
-#lineup img{display:block;width:100%;object-fit:contain;background:black;aspect-ratio:16/9;border-radius:10px;margin-bottom:7px}
-summary{cursor:pointer;color:#ded1ff;padding:12px 0}
-@media(max-width:540px){#moods button{flex:1;padding:12px 5px;font-size:14px}#moods{gap:4px}}
 </style>
 <main>
-<a href="index.html">← Scene library</a>
-<h1>Journeys</h1>
-<p>Choose a mood or a preset journey. Tap the same mood again for a new mix.</p>
-<div id="moods" role="group" aria-label="Generate by mood"></div>
-<div id="description" hidden>
-<span id="mix" aria-live="polite"></span>
-<ol id="lineup" aria-label="Scene order"></ol>
+<header><h1>Journeys</h1><a href="index.html">← Scene library</a></header>
+<div id="tabs" role="tablist" aria-label="Journey type">
+<button role="tab" id="moodTab" aria-controls="moods">Moods</button>
+<button role="tab" id="presetTab" aria-controls="journeys">Presets</button>
+<button role="tab" id="myTab" aria-controls="personal">My journeys</button>
 </div>
-<details id="presets">
-<summary>Preset journeys</summary>
-<div id="journeys" role="group" aria-label="Journey"></div>
-</details>
-<div id="personal">
-<label>Transition <select id="transition"><option value="dissolve">Dissolve</option><option value="mosh">Datamosh</option></select></label>
-<button id="new">＋ New journey</button>
-<select id="saved" aria-label="My journeys" hidden></select>
+<div class="options" id="moods" role="tabpanel" aria-labelledby="moodTab"></div>
+<div class="options" id="journeys" role="tabpanel" aria-labelledby="presetTab" hidden></div>
+<div class="options" id="personal" role="tabpanel" aria-labelledby="myTab" hidden>
+<select id="saved" aria-label="Saved journeys" hidden></select>
 <button id="edit" hidden>Edit</button>
 <button id="shuffle" hidden>Shuffle favourites</button>
+<button id="new">＋ New journey</button>
 </div>
+<section id="description" aria-labelledby="mix">
+<img id="cover" alt="">
+<div aria-live="polite"><h2 id="mix"></h2><p id="detail"></p>
+<button id="remix" hidden>↻ New mix</button></div>
+</section>
+<ol id="lineup" aria-label="Scene order"></ol>
 <dialog id="editor" aria-labelledby="heading">
 <form id="builder">
 <h2 id="heading">New journey</h2>
@@ -125,8 +146,11 @@ summary{cursor:pointer;color:#ded1ff;padding:12px 0}
 </form>
 </dialog>
 <footer>
+<div id="timing">
 <div id="repeat" role="group" aria-label="Custom duration" hidden></div>
 <div id="duration" role="group" aria-label="Duration"></div>
+</div>
+<label>Transition <select id="transition"><option value="dissolve">Dissolve</option><option value="mosh">Datamosh</option></select></label>
 <button id="start">Begin journey</button>
 </footer>
 <div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
@@ -167,30 +191,28 @@ function choices(group,items,select){
     group.append(button)
   }
 }
-choices(find('#journeys'),journeys.map(([title,detail,list])=>{
-  const scenes=list.split(' ')
-  return ['<img alt="" src="previews/'+scenes[0]+'.webp"><strong>'+title+'</strong><small>'+detail+'</small>',[title,detail,scenes]]
-}),([title,detail,scenes])=>{
+choices(find('#journeys'),journeys.map(j=>[j[0],j]),([title,detail,list])=>{
   selectPreset()
-  sequence=scenes
-  if(find('#presets').open)find('#presets summary').focus({preventScroll:true})
+  sequence=list.split(' ')
   previewJourney(title,detail)
 })
 choices(find('#moods'),Object.keys(moods).map(name=>[name,name]),name=>{
   selectPreset()
-  for(const button of find('#journeys').children)button.setAttribute('aria-pressed','false')
   mood=name
   previewMood()
 })
+find('#remix').onclick=previewMood
 function previewMood(){
   sequence=generateJourney(mood,minutes===Infinity?10:Math.max(6,Math.ceil(minutes/2)))
   previewJourney(mood,moods[mood][0])
 }
 function previewJourney(name,detail){
-  find('#start').textContent='Begin '+name
-  find('#description').hidden=false
-  find('#presets').open=false
-  find('#mix').textContent=name+' · '+detail
+  find('#start').disabled=!sequence.length
+  find('#cover').src='previews/'+(sequence[0]||'nautilus')+'.webp'
+  find('#mix').textContent=name
+  find('#mix').classList.toggle('long',name.length>18)
+  find('#detail').textContent=detail
+  find('#remix').hidden=!mood
   const lineup=find('#lineup')
   lineup.replaceChildren(...sequence.map(file=>{
     const item=document.createElement('li'),image=new Image()
@@ -210,6 +232,6 @@ find('#duration').children[1].click()
 </script>
 <script src="settings.js"></script>
 <script src="audio.js?v=10"></script>
-<script src="custom.js?v=3"></script>
-<script src="session.js?v=7"></script>
+<script src="custom.js?v=4"></script>
+<script src="session.js?v=8"></script>
 </html>

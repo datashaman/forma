@@ -5,13 +5,9 @@ const savedJourneys=readList('journeys').filter(j=>typeof j?.name==='string'&&
   [3,5,10,20].includes(j.fade)&&Array.isArray(j.items)&&j.items.length&&
   j.items.every(item=>byFile.has(item?.file)&&durations.includes(item.seconds)))
 let custom,shuffle=false,loop=false,editing
-find('#journeys').firstChild.click()
 choices(find('#repeat'),[['Play once',false],['Endless',true]],value=>loop=value)
 function selectPreset(){
   mood=null
-  find('#start').textContent='Begin journey'
-  find('#description').hidden=true
-  for(const button of find('#moods').children)button.setAttribute('aria-pressed','false')
   custom=null
   shuffle=false
   saved.value=''
@@ -25,11 +21,12 @@ function journeySeconds(){
 }
 function personal(index){
   selectPreset()
-  for(const button of find('#journeys').children)button.setAttribute('aria-pressed','false')
   shuffle=index===-1
   find('#duration').hidden=true
   if(shuffle){
     sequence=favourites.slice()
+    randomOrder()
+    previewJourney('Favourites','Endless shuffle · 2 minutes per scene')
     find('#shuffle').setAttribute('aria-pressed','true')
     return
   }
@@ -38,6 +35,7 @@ function personal(index){
   saved.classList.add('chosen')
   find('#edit').hidden=find('#repeat').hidden=false
   sequence=custom.items.map(item=>item.file)
+  previewJourney(custom.name,sequence.length+' scene'+(sequence.length===1?'':'s')+' · '+custom.fade+' second crossfade')
   find('#repeat').firstChild.click()
   find('#repeat').firstChild.textContent='Play once · '+journeySeconds()/60+' min'
 }
@@ -51,7 +49,45 @@ listJourneys()
 saved.onchange=()=>personal(Number(saved.value))
 find('#shuffle').hidden=favourites.length<2
 find('#shuffle').onclick=()=>personal(-1)
-if(location.search==='?shuffle'&&favourites.length>=2)personal(-1)
+function showPersonal(){
+  if(savedJourneys.length)personal(0)
+  else if(favourites.length>=2)personal(-1)
+  else{
+    selectPreset()
+    sequence=[]
+    find('#duration').hidden=true
+    previewJourney('Your first journey','Choose New journey to arrange scenes, or save two favourites in the library to shuffle them.')
+  }
+}
+const tabs=[...find('#tabs').children]
+for(const [i,tab] of tabs.entries()){
+  tab.onclick=()=>{
+    if(tab.getAttribute('aria-selected')==='true')return
+    for(const button of tabs){
+      const active=button===tab
+      button.setAttribute('aria-selected',active)
+      button.tabIndex=active?0:-1
+      document.getElementById(button.getAttribute('aria-controls')).hidden=!active
+    }
+    if(tab.id==='myTab')showPersonal()
+    else{
+      const panel=document.getElementById(tab.getAttribute('aria-controls'))
+      const choice=panel.querySelector('[aria-pressed=true]')||panel.firstChild
+      choice.click()
+    }
+  }
+  tab.onkeydown=e=>{
+    const next={ArrowRight:(i+1)%tabs.length,ArrowLeft:(i+tabs.length-1)%tabs.length,Home:0,End:tabs.length-1}[e.key]
+    if(next===undefined)return
+    e.preventDefault()
+    tabs[next].focus()
+    tabs[next].click()
+  }
+}
+if(location.search==='?shuffle'&&favourites.length>=2){
+  find('#myTab').click()
+  if(!shuffle)personal(-1)
+}else find('#moodTab').click()
 
 function randomOrder(previous){
   for(let i=sequence.length-1;i>0;i--){
@@ -149,6 +185,6 @@ find('#delete').onclick=()=>{
   if(!storeList('journeys',updated))return
   savedJourneys.splice(savedJourneys.indexOf(editing),1)
   listJourneys()
-  find('#journeys').firstChild.click()
+  showPersonal()
   editor.close()
 }
