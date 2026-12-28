@@ -1,49 +1,8 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="forma-192.png">
-<title>Ghost Signal · Visual prototype</title>
-<style>
-html,body,canvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-body{margin:0;background:black;color:white;font:16px system-ui}
-canvas{display:block;width:100%;height:100dvh;touch-action:none}
-</style>
-<canvas data-score="ghostsignal" data-decay="4" aria-label="Ghost Signal. Touch to hold a trace of the last transmission. Space to pause or resume, F for fullscreen. Drag to pan."></canvas>
-<script id="scene" type="x-shader/x-fragment">
-vec3 source(vec2 p,vec2 grid,float id,float damage,float press,vec2 push,out vec2 velocity){
-  float t=time*.21;
-  float band=hash(vec2(grid.y,1.));
-  velocity=vec2((.015+.23*damage*damage)*(.4+band),.014*sin(t+id*7.));
-  velocity.x-=press*.54;
-  float swap=smoothstep(-.1,.1,sin(t-.55)+.43*(id-.5)-.63*p.x);
-  repair=mix(.14,2.8,smoothstep(.05,.83,abs(sin(t-.55))))*(1.-.96*press);
-  vec2 q=p+vec2(.21*sin(t),.04*sin(2.*t));
-  float moon=length(q-vec2(.17,.13));
-  vec3 dusk=mix(vec3(.95,.16,.41),vec3(.08,.04,.21),smoothstep(-.1,.4,p.y));
-  dusk+=vec3(.94,.58,.81)*(1.-smoothstep(.135,.138,moon));
-  for(int i=0;i<5;i++){
-    float k=float(i);
-    float x=p.x*5.+k*1.3-t*(k+.4);
-    float h=.02-.077*k+.073*sin(x)+.026*cos(3.*x+sin(4.*x));
-    dusk=mix(dusk,vec3(.24,.055,.23)*exp(-.54*k)+.02,1.-smoothstep(h,h+.004,p.y));
-    dusk+=vec3(.88,.19,.41)*exp(-235.*abs(p.y-h));
-  }
-  vec3 arch=vec3(.008,.032,.07);
-  for(int i=0;i<6;i++){
-    float k=float(i);
-    vec2 a=p*(1.+k*.47)+vec2(.16*sin(t*1.7+k*.3),.046*k);
-    a.x=mod(a.x+.32,.64)-.32;
-    float d=length(vec2(a.x,max(0.,a.y-.04)))-.264;
-    arch+=vec3(.09,.88,.97)*(.46*exp(-85.*abs(d))+.074*exp(-13.*abs(d)))*(1.-k*.11);
-    arch+=vec3(.56,.87,.96)*exp(-166.*abs(d-.04))*.6;
-  }
-  return mix(arch,dusk,swap)*(.9+.1*band);
-}
-</script>
-<script src="mosh.js?v=2"></script>
-<script src="journey.js?v=4"></script>
-<script src="touch.js?v=9"></script>
-<script src="settings.js"></script>
-<script src="audio.js?v=10"></script>
+<title>Forma</title>
+<link rel="canonical" href="https://datashaman.github.io/forma/ghost-signal">
+<script src="routes.js"></script>
+<a href="ghost-signal">Continue to Forma</a>
 </html>

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="canonical" href="https://datashaman.github.io/forma/">
+<script src="routes.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#09090c">
 <link rel="manifest" href="manifest.webmanifest">
@@ -103,7 +105,7 @@ dialog p{color:#c2beca;font-size:14px}
 <body>
 <header>
  <div class="brand"><svg id="mark" viewBox="-22 -22 44 44" aria-hidden="true"></svg>Forma</div>
- <a href="session.html" style="margin-left:auto;margin-right:24px;color:#ded1ff">Journeys</a>
+ <a href="journeys" style="margin-left:auto;margin-right:24px;color:#ded1ff">Journeys</a>
  <button id="help"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M5 9h.2M8.5 9h.2M12 9h.2M15.5 9h.2M19 9h.2M5 12h.2M8.5 12h.2M12 12h.2M15.5 12h.2M19 12h.2M8 15.3h8"/></svg>Controls</button>
 </header>
 <main>
@@ -122,7 +124,7 @@ dialog p{color:#c2beca;font-size:14px}
 <div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
  <section aria-labelledby="library">
   <div class="toolbar"><h2 id="library">Scene library</h2>
-   <div id="saved"><button id="favourites">♡ Favourites <small></small></button><a hidden href="session.html?shuffle">Shuffle favourites</a></div>
+   <div id="saved"><button id="favourites">♡ Favourites <small></small></button><a hidden href="journeys?shuffle">Shuffle favourites</a></div>
    <div class="filters" role="group" aria-label="Filter scenes">
    </div>
   </div>
@@ -138,6 +140,7 @@ dialog p{color:#c2beca;font-size:14px}
 </dialog>
 <script src="library.js"></script>
 <script>
+if(localFiles)for(const link of document.querySelectorAll('a[href^="journeys"]'))link.href=pageUrl('journeys')+link.search
 const find=selector=>document.querySelector(selector)
 for(let i=0;i<12;i++){
   find('#mark').insertAdjacentHTML('beforeend','<ellipse rx="8" ry="13" cy="-7" transform="rotate('+i*30+')"/>')
@@ -148,7 +151,7 @@ const scenes=catalogue.map(scene=>{
   const {name,file,type}=scene
   const link=document.createElement('a')
   link.className='card'
-  link.href=file+'.html'
+  link.href=pageUrl(file)
   link.innerHTML='<div class="thumb"><img alt="" src="previews/'+file+'.webp"></div><div class="caption">'+name+'<small>'+type+'</small></div>'
   const tile=document.createElement('div'),heart=document.createElement('button')
   heart.className='heart'

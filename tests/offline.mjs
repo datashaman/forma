@@ -9,7 +9,10 @@ const files=new Set(runInNewContext(read('sw.js')+'\nfiles',{self}))
 for(const url of files)assert(existsSync(url.split('?')[0]),'Missing file '+url)
 for(const page of readdirSync('.').filter(file=>file.endsWith('.html'))){
   assert(files.has(page),'Uncached page '+page)
-  for(const [,url] of read(page).matchAll(/<(?:script|link) [^>]*?(?:src|href)="([^"]+)"/g)){
+  const slug=({index:'',session:'journeys',ghostsignal:'ghost-signal'})[page.slice(0,-5)]??page.slice(0,-5)
+  assert(read(page).includes('rel="canonical" href="https://datashaman.github.io/forma/'+slug+'"'),page)
+  assert(files.has((slug||'index')+'.html'),slug)
+  for(const [,url] of read(page).matchAll(/<(?:script|link(?! rel="canonical")) [^>]*?(?:src|href)="([^"]+)"/g)){
     assert(files.has(url),'Uncached '+url+' in '+page)
   }
 }

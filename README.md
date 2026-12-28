@@ -32,7 +32,7 @@ When publishing changes, bump the cache version in `sw.js` and keep its scene an
 
 ## Journeys
 
-Open [Journeys](session.html) from the library. Open Presets and choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed journeys dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
+Open [Journeys](https://datashaman.github.io/forma/journeys) from the library. Open Presets and choose Deep Water, Reverie, Stillness, Hypnosis, Alien Garden or Descent. Each journey cycles through six scenes with ten-second visual and audio crossfades. Select 5, 15, 30 or 60 minutes, or Endless. Timed journeys dim to black and silence over the final 15 seconds. Tap the black screen to return to the picker.
 
 Choose Datamosh under Transition to carry strips of the outgoing image into the next scene. Forma remembers this choice locally. Dissolve is the default and remains in use with reduced motion or when frame capture is unavailable. Both transitions use the same audio crossfade.
 

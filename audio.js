@@ -192,7 +192,7 @@ if(parent!==window&&location.search==='?session'){
   document.body.append(panel)
   if(!canvas.tracks){
     panel.classList.add('scene')
-    panel.insertAdjacentHTML('afterend','<a id="libraryBack" href="index.html" aria-label="Scene library"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>')
+    panel.insertAdjacentHTML('afterend','<a id="libraryBack" href="'+pageUrl('')+'" aria-label="Scene library"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5l-7 7 7 7M4 12h16"/></svg></a>')
     canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)reveal()})
   }
   let enabled=false,ctx,output,update,activity,stop,clock,force=0,pan=0,pitch=0

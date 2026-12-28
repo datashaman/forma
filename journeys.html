@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<link rel="canonical" href="https://datashaman.github.io/forma/journeys">
+<script src="routes.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="forma-180.png">
+<script defer src="offline.js"></script>
+<link rel="icon" href="forma-192.png">
+<title>Forma · Journeys</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+footer #sound{position:static;background:#16161f}
+body:not(.idle) #sound.idle input{display:block!important}
+:root{color-scheme:dark;background:#09090c;color:#f7f5f1;font:16px/1.45 "Helvetica Neue",Arial,sans-serif}
+body{margin:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,a{color:inherit;font:inherit;cursor:pointer;border:none;background:none;text-decoration:none}
+button:hover,a:hover{color:#ded1ff}
+:focus-visible{outline:2px solid #ded1ff;outline-offset:3px}
+main{max-width:1200px;margin:auto;padding:clamp(10px,2vh,28px) 4vw}
+header,#tabs,.options,#description,footer label{display:flex;align-items:center}
+header{justify-content:space-between}
+a{color:#c6b8e8;font-size:15px;padding:12px 0}
+h1,#mix{font:normal clamp(36px,5vh,58px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}
+#tabs{gap:26px;border-bottom:1px solid #ffffff26;margin-top:1vh}
+#tabs button{color:#bdb9cc;padding:12px 0;border-bottom:2px solid transparent}
+#tabs [aria-selected=true]{color:#ded1ff;border-color:currentColor}
+.options{gap:6px;margin:1.8vh 0;min-height:46px;flex-wrap:wrap}
+.options button,#remix{padding:10px 16px;border-radius:26px;background:#1a1a22}
+.options [aria-pressed=true]{background:#ded1ff;color:#18141f}
+#description{gap:4vw;background:#111117;border-radius:16px;overflow:hidden}
+#cover{flex:none;width:54%;object-fit:contain;background:black}
+#description div{min-width:0;padding-right:2vw}
+#mix{overflow-wrap:anywhere}
+#mix.long{font-size:clamp(20px,2.5vw,30px)}
+#detail{color:#c9c0dd;margin:10px 0 0}
+#remix{color:#ded1ff;margin-top:14px;background:#30293f}
+#lineup{display:flex;gap:10px;overflow-x:auto;padding:0 0 4px;margin:1.8vh 0;list-style:none;scroll-snap-type:x proximity}
+#lineup li{flex:1 0 max(104px,calc((100% - 70px)/8));max-width:190px;scroll-snap-align:start;color:#d6d1df;font-size:14px}
+#lineup img{display:block;width:100%;height:clamp(54px,10vh,110px);object-fit:contain;background:black;border-radius:8px;margin-bottom:5px}
+#duration,nav{display:flex;align-items:center;gap:8px}
+footer{display:grid;grid-template-columns:1fr auto auto auto;align-items:center;border-top:1px solid #ffffff26;padding-top:1.8vh;gap:12px}
+#duration button,#start{padding:11px 13px;border-radius:32px;background:#1a1a22}
+#duration button[aria-pressed=true]{background:#413854;color:#eee7ff}
+#start{background:#f7f5f1;color:#111;padding:14px 26px;font-weight:500}
+#start:hover{background:#ded1ff}
+#player,iframe,#stage{position:fixed;inset:0;width:100%;height:100%;border:0;background:#000}
+iframe{opacity:0;pointer-events:none}
+nav{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));background:#080913aa;backdrop-filter:blur(10px);border-radius:28px;gap:0}
+nav button{display:grid;place-items:center;height:46px;width:46px;border-radius:50%}
+nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#title{font-size:14px;padding:0 15px 0 6px}
+body.idle nav:not(:has(:focus-visible)),body.idle #sound:not(:has(:focus-visible)){opacity:0!important;pointer-events:none}
+nav{transition:opacity .4s}
+body:not(.idle) #sound.idle{opacity:1!important}
+#message{position:fixed;inset:0;margin:auto;background:#181820;color:white;border:1px solid #ffffff30;border-radius:18px}
+footer label{gap:10px;color:#c9c0dd}
+@media(max-width:1100px){
+ footer{grid-template-columns:1fr auto}
+ footer label,#start{justify-self:end}
+ #sound{justify-self:start}
+}
+@media(min-width:761px){
+ #lineup:empty{height:calc(clamp(54px,10vh,110px) + 29px)}
+ #timing{min-height:46px}
+ #cover{height:clamp(124px,calc(66vh - 255px),355px)}
+}
+@media(max-width:760px){
+ main{padding:12px 4vw}
+ #tabs{gap:20px}
+ .options button,#repeat button{padding:11px 10px;font-size:14px}
+ #description{gap:3vw}
+ #cover{flex:none;width:44%;height:180px}
+ #moods,#journeys{min-height:90px;align-content:center}
+ #mix{font-size:27px}
+ #detail,#remix{font-size:14px}
+ #remix{margin-top:8px}
+ #timing{grid-column:1/-1}
+ #duration{gap:4px}
+ #duration button{padding:12px 0;font-size:13px;flex:1}
+ footer label{grid-column:1/-1;justify-self:start}
+ footer #sound input{width:clamp(48px,17vw,110px);margin-left:4px}
+ #start{padding:13px 12px;font-size:14px}
+ #title{display:none}body.playing #sound{bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
+#offline{margin-top:1vh;color:#bdb9cc;font-size:14px}
+#offline button:not([hidden]){display:inline-block;color:#ded1ff;padding:0 12px;text-decoration:underline}
+#offline [hidden]{display:none}
+#actions,.step,#repeat{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+#actions button,#repeat button{padding:11px 16px;background:#22222c;border-radius:30px}
+#repeat button[aria-pressed=true]{background:#413854;color:#eee7ff}
+#personal select{max-width:min(100%,320px);min-width:0}
+#personal select.chosen{border-color:#ded1ff;background:#30293f}
+#editor{background:#16161e;color:white;border:1px solid #ffffff30;border-radius:20px;width:min(560px,96vw);max-width:96vw;padding:clamp(12px,3vw,26px)}
+#editor::backdrop{background:#040409cb}
+#editor h2{font:normal 32px Georgia,serif;margin:0 0 18px}
+#editor label{display:block;color:#c9c0dd;margin:14px 0}
+select,#editor input{color:white;font:inherit;border:1px solid #ffffff32;border-radius:10px;background:#202029;padding:10px}
+#editor input,#add{width:100%;margin-top:6px}
+#steps{padding:0;list-style:none;margin:10px 0}
+.step{border-bottom:1px solid #ffffff15;padding:7px 0;gap:2px}
+.step span{flex:1;min-width:78px}
+.step button,.grip{display:grid;place-items:center;height:44px;width:40px;font-size:20px;padding:0}
+.step img{width:52px;height:40px;object-fit:cover;border-radius:6px;margin-right:8px}
+.grip{cursor:grab;touch-action:none;color:#c6b8e8}
+.step.moving{background:#423852}
+.step select{font-size:14px;padding:9px 4px}
+#actions{justify-content:end;margin-top:18px}
+#actions #delete{margin-right:auto;color:#ffb8ba}
+#actions #save{background:#f7f5f1;color:#111}
+button:disabled{opacity:.4;cursor:default}
+@media(max-width:505px){.step img{display:none}.step button,.grip{width:32px}.step span{font-size:14px}#actions button{padding:11px}}
+</style>
+<main>
+<header><h1>Journeys</h1><a href="./">← Scene library</a></header>
+<div id="tabs" role="tablist" aria-label="Journey type">
+<button role="tab" id="moodTab" aria-controls="moods">Moods</button>
+<button role="tab" id="presetTab" aria-controls="journeys">Presets</button>
+<button role="tab" id="myTab" aria-controls="personal">My journeys</button>
+</div>
+<div class="options" id="moods" role="tabpanel" aria-labelledby="moodTab"></div>
+<div class="options" id="journeys" role="tabpanel" aria-labelledby="presetTab" hidden></div>
+<div class="options" id="personal" role="tabpanel" aria-labelledby="myTab" hidden>
+<select id="saved" aria-label="Saved journeys" hidden></select>
+<button id="edit" hidden>Edit</button>
+<button id="shuffle" hidden>Shuffle favourites</button>
+<button id="new">＋ New journey</button>
+</div>
+<section id="description" aria-labelledby="mix">
+<img id="cover" alt="">
+<div aria-live="polite"><h2 id="mix"></h2><p id="detail"></p>
+<button id="remix" hidden>↻ New mix</button></div>
+</section>
+<ol id="lineup" aria-label="Scene order"></ol>
+<dialog id="editor" aria-labelledby="heading">
+<form id="builder">
+<h2 id="heading">New journey</h2>
+<label>Name<input id="name" required maxlength="48" pattern=".*\S.*" autocomplete="off"></label>
+<label>Add a scene<select id="add"><option value="">Choose a scene…</option></select></label>
+<ol id="steps"></ol>
+<label>Crossfade <select id="fade"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="20">20 seconds</option></select></label>
+<div id="actions"><button type="button" id="delete">Delete</button><button type="button" id="cancel">Cancel</button><button id="save">Save journey</button></div>
+</form>
+</dialog>
+<footer>
+<div id="timing">
+<div id="repeat" role="group" aria-label="Custom duration" hidden></div>
+<div id="duration" role="group" aria-label="Duration"></div>
+</div>
+<label>Transition <select id="transition"><option value="dissolve">Dissolve</option><option value="mosh">Datamosh</option></select></label>
+<button id="start">Begin journey</button>
+</footer>
+<div id="offline" hidden><span role="status">Saving scenes for offline use…</span> <button hidden>Install Forma</button></div>
+</main>
+<section id="player" hidden>
+<div id="stage"></div>
+<nav aria-label="Journey controls">
+<button id="exit" aria-label="End journey" title="End journey (Esc)"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+<span id="title"></span>
+<button id="pause" aria-label="Pause" title="Pause or resume (Space)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<button id="next" aria-label="Next scene" title="Next scene (→)"><svg viewBox="0 0 24 24"><path d="M5 5l11 7-11 7ZM19 5v14"/></svg></button>
+<button id="full" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</nav>
+</section>
+<dialog id="message"><p>Unable to load this scene. Check WebGL 2 support and the scene files.</p><form method="dialog"><button>Close</button></form></dialog>
+<script src="moods.js"></script>
+<script src="library.js"></script>
+<script>
+const find=s=>document.querySelector(s)
+if(localFiles)find('header a').href=pageUrl('')
+const journeys=[
+ ['Deep Water','Drift beneath the surface','caustics medusa reef pelagos nautilus abyss'],
+ ['Reverie','Light, colour and soft edges','aurora opal silk bloom nebula plume'],
+ ['Stillness','Open space and slow tides','monolith archipelago horizon incense tidal shroud'],
+ ['Hypnosis','Rhythm and repetition','harmonograph pendulum phyllotaxis moire chladni continuum'],
+ ['Alien Garden','Creatures and living structures','garden mycelium crinoid volvox gorgonia chrysalis'],
+ ['Descent','From fire into darkness','magma ember eclipse vault monolith abyss']
+]
+const canvas=find('#stage'),tracks=canvas.tracks=[]
+let mood,playing=false,sequence,minutes,elapsed,interval,change,last,hide,request
+function choices(group,items,select){
+  for(const [label,value] of items){
+    const button=document.createElement('button')
+    button.innerHTML=label
+    button.onclick=()=>{
+      select(value)
+      for(const b of group.children)b.setAttribute('aria-pressed',String(b===button))
+    }
+    group.append(button)
+  }
+}
+choices(find('#journeys'),journeys.map(j=>[j[0],j]),([title,detail,list])=>{
+  selectPreset()
+  sequence=list.split(' ')
+  previewJourney(title,detail)
+})
+choices(find('#moods'),Object.keys(moods).map(name=>[name,name]),name=>{
+  selectPreset()
+  mood=name
+  previewMood()
+})
+find('#remix').onclick=previewMood
+function previewMood(){
+  sequence=generateJourney(mood,minutes===Infinity?10:Math.max(6,Math.ceil(minutes/2)))
+  previewJourney(mood,moods[mood][0])
+}
+function previewJourney(name,detail){
+  find('#start').disabled=!sequence.length
+  find('#cover').src='previews/'+(sequence[0]||'nautilus')+'.webp'
+  find('#mix').textContent=name
+  find('#mix').classList.toggle('long',name.length>18)
+  find('#detail').textContent=detail
+  find('#remix').hidden=!mood
+  const lineup=find('#lineup')
+  lineup.replaceChildren(...sequence.map(file=>{
+    const item=document.createElement('li'),image=new Image()
+    image.alt=''
+    image.src='previews/'+file+'.webp'
+    item.append(image,byFile.get(file).name)
+    return item
+  }))
+  lineup.scrollLeft=0
+}
+choices(find('#duration'),[5,15,30,60,Infinity].map(n=>[n===Infinity?'Endless':n+' min',n]),n=>{
+  if(minutes===n)return
+  minutes=n
+  if(mood)previewMood()
+})
+find('#duration').children[1].click()
+</script>
+<script src="settings.js"></script>
+<script src="audio.js?v=11"></script>
+<script src="custom.js?v=4"></script>
+<script src="session.js?v=9"></script>
+</html>

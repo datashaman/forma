@@ -64,7 +64,7 @@ function load(index){
   const frame=document.createElement('iframe')
   const name=sequence[index]
   frame.title=byFile.get(name).name
-  frame.src=name+'.html?session'
+  frame.src=pageUrl(name)+'?session'
   frame.tabIndex=-1
   const track={frame,index,name,level:0,time:0,ready:false}
   tracks.push(track)
