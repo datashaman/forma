@@ -1,6 +1,6 @@
 // Change the cache version when publishing updated scenes or assets.
 const prefix='forma:'+self.registration.scope+':'
-const version=prefix+'30'
+const version=prefix+'31'
 const files=[
   'index.html','journeys.html','session.html','ghostsignal.html','routes.js','library.js','moods.js','custom.js?v=4','session.js?v=13','offline.js','manifest.webmanifest',
   'effects/lids.mp3','effects/surf.mp3','effects/flight.mp3','forma-180.png','forma-192.png','forma-512.png','audio.js?v=29','mosh.js?v=2','settings.js?v=8','touch.js?v=12',

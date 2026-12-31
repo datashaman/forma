@@ -36,7 +36,7 @@ for(const key of ['pearl','bubble','mallet']){
 function contextStub(){
   const starts=[],stops=[]
   const param=()=>({value:0,setTargetAtTime(v){assert.ok(Number.isFinite(v));this.value=v}})
-  const node=()=>({connect(n){return n},disconnect(){},gain:param(),frequency:param()})
+  const node=()=>({connect(n){this.destination=n;return n},disconnect(){},gain:param(),frequency:param()})
   return {currentTime:121,sampleRate:8000,starts,stops,
     createDynamicsCompressor(){return {connect:node().connect,threshold:param(),knee:param(),
       ratio:param(),attack:param(),release:param()}},
@@ -44,8 +44,49 @@ function contextStub(){
     createBuffer(n,size){return {getChannelData(){return new Float32Array(size)}}},
     createBufferSource(){return {...node(),start(at,offset){starts.push([this,at,offset])},stop(t){stops.push(t)}}}}
 }
+// Verify the recorded parts that actually reach playback, including the
+// distinction between stem zero and an effects-only scene.
+async function checkBackings(){
+  const expected=new Map()
+  for(const [id,names] of [
+    [0,'entropy reef'],
+    [1,'caustics colony parasite plasma plume suture timefall vortex'],
+    [3,'aperture cortex cytoplasm ferro garden mobius prism slipstream volvox']
+  ]){
+    for(const name of names.split(' ')){
+      assert.ok(registry.scores.has(name),name)
+      expected.set(name,[id])
+    }
+  }
+  for(const name of ['iris','murmuration','tidal'])expected.set(name,[])
+  for(const name of ['aurora','mimic','nautilus'])expected.set(name,[0,2])
+  for(const name of catalogue){
+    const ac=contextStub(),loads=[]
+    const scene=registry.create({ac,name,root:130,origin:0,scale:[130,146,165,196,220],
+      motion:()=>0,output:ac.createGain(),frame:()=>null,visual(){},hosted:true,
+      load:async id=>{loads.push(id);return {id}}})
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.deepEqual(loads,expected.get(name)??[2],name)
+    assert.deepEqual(ac.starts.map(([source])=>source.buffer.id),loads,name)
+    assert.equal(scene.message(),'',name)
+    scene.tick(true,1,true)
+    for(const [source] of ac.starts)assert.equal(source.destination.destination.gain.value,0,name)
+    scene.tick(true,1,false)
+    for(const [source] of ac.starts){
+      assert.equal(source.destination.destination.gain.value,1,name)
+      const level=source.destination.gain.value
+      assert.ok(level>0&&level<=1,name)
+      assert.equal(source.loopEnd-source.loopStart,120,name)
+      if(name==='prism')assert.equal(level,.105)
+      if(name==='pendulum')assert.equal(level,.544)
+      if(name==='silk')assert.ok(Math.abs(level-.31*10**(3/20))<1e-6)
+    }
+    scene.dispose()
+  }
+}
 async function test(){
   context.fetch=()=>Promise.reject(Error('No local sample'))
+  await checkBackings()
   const ac=contextStub(),loads=[],events=[]
   function make(hosted){
     return registry.create({ac,name:'pendulum',root:130.81,origin:.75,scale:[130,146,165,196,220],
@@ -73,7 +114,7 @@ async function test(){
   second.dispose()
   offline.dispose()
   assert.equal(ac.stops.length,1)
-  console.log('All 76 scenes, script order, offline assets, independent track lifetimes and loop offsets passed.')
+  console.log('All 76 scenes, recorded parts, script order, offline assets, independent track lifetimes and loop offsets passed.')
 }
 test().catch(e=>{console.error(e);process.exitCode=1})
 require('./strike.cjs')

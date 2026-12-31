@@ -29,6 +29,22 @@ Each scene has a score factory, selected by the canvas `data-score` value. Choos
 4. For state known only to the renderer, add a small `canvas.livingData()` snapshot. `canvas.livingHit(x,y)` can resolve a touched object. Send highlights back through `api.flash(ids,level)` and `canvas.livingFlash`. Keep state local to the scene instance even when the same scene appears twice.
 5. Listen to a full pass with no touch. Check the opening phrase, development, rests and return. Add an existing recorded part only when it makes the phrase clearer. In [living.js](living.js), `arrangement` controls levels and stem selection. The live part replaces the recorded foreground. Ground is opt-in. Iris, Tidal and Murmuration keep their existing scene effects.
 
+### Choosing the recorded part
+
+Start with **Live instruments only**. Switch the recording back on and check whether the visible gesture still explains the most distinct attack. Listen through the rests too. In Pendulum, a continuous bass part obscured the silence between crossings. In Prism, the motion part added a low beat unrelated to the glass opening.
+
+The four reference mixes have their own arrangements. Elsewhere the player uses one recording from the same scene, or the scene's own effects. A different stem keeps the same two-minute clock and one-second loop guards. Original and Evolving still use their existing recordings.
+
+| Part | Scenes | What to listen for |
+| --- | --- | --- |
+| Ground (0) | Entropy, Reef | A quiet wash leaves the attack to the dissolving notes or the coral tips. |
+| Voice (1) | Caustics, Colony, Parasite, Plasma, Plume, Suture, Timefall, Vortex | A softer reply or a contrasting register separates the recorded line from the live gesture. |
+| Events (3) | Aperture, Cortex, Cytoplasm, Ferro, Garden, Möbius, Prism, Slipstream, Volvox | Short accents leave gaps for the live voice. |
+| Scene effects | Iris, Murmuration, Tidal | The lid contact, passing wings and surf follow the scene. |
+| Motion (2) | Other scenes | The accompaniment supports the live part without taking over its rhythm. |
+
+In [living.js](living.js), `backing` selects a replacement stem and its linear gain. `motionDb` adjusts the default motion level. `liveDb` adjusts the live voices, including solo playback. [audio.js](audio.js) controls the continuous flock sound and individual flybys separately.
+
 ### Six useful integration cases
 
 | Subject | Check |
@@ -65,6 +81,6 @@ Each scene has a score factory, selected by the canvas `data-score` value. Choos
 
 Layer 0 is ground and layer 2 is motion. Recorded parts enter at the current loop position, skipping the one-second MP3 guards. Missing parts leave the live performance intact. The small Pearl, Bubble and mallet samples in `effects/` come from the corresponding Forma instrument recordings. Synthesized attacks cover missing samples and direct file playback. The service worker caches the scripts and short samples. Longer recordings keep their existing on-demand cache.
 
-Run `node tests/living.cjs` from the repository root. The checks cover scene registration, offline script inclusion, independent track lifetimes, late decoding, multi-speed cue selection, curtain controls, flock convergence and phrase interruption.
+Run `node tests/living.cjs` from the repository root. The checks cover scene registration, recorded part selection and levels, offline script inclusion, independent track lifetimes, late decoding, multi-speed cue selection, curtain controls, flock convergence and phrase interruption.
 
 For release testing, serve the repository over HTTP. Listen through two loops, change speed mid-phrase, switch all four modes and test a cold offline start. In a journey, pause during a crossfade, resume, skip twice and end. Confirm that the outgoing voice disappears, the next scene takes touch input and no delayed notes survive the end. Check headphones and device speakers separately.

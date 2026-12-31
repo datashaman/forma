@@ -822,7 +822,9 @@ if(parent!==window&&location.search==='?session'){
       v.pan.setValueAtTime(pan,at)
       v.pan.linearRampToValueAtTime(-.72*pan,end)
       v.gain.setValueAtTime(0,at)
-      v.gain.linearRampToValueAtTime(close ? .32:.22,at+.18)
+      // Leave the close, touch-triggered flutter at its usual level.
+      const pass=living ? .22*10**(-1.5/20):.22
+      v.gain.linearRampToValueAtTime(close ? .32:pass,at+.18)
       v.gain.setTargetAtTime(0,end-.42,.075)
       source.start(at,from)
       source.stop(end)
@@ -996,7 +998,9 @@ if(parent!==window&&location.search==='?session'){
         const centre=target.flockPan??0
         const sweep=centre+.64*(1-Math.abs(centre))*sin(.48*time)
         smooth(ambience.pan,sweep)
-        smooth(ambience.gain,.26+.22*(1-Math.abs(sweep)))
+        // Leave room for the moving voices when the flock crosses the centre.
+        const level=.26+.22*(1-Math.abs(sweep))
+        smooth(ambience.gain,living ? level*10**(-2.5/20):level)
         if(now>=nextPass&&(!track||track.level>.1)){
           flyby(now,sweep,false)
           nextPass=now+3.6+Math.random()*3.2

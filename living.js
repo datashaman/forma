@@ -11,7 +11,7 @@ const FormaLiving=(()=>{
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
   const cycle=t=>((t%120)+120)%120
   // Only use parts that leave room for the foreground. The four reference
-  // arrangements have their own balance. Stem 0 is ground, stem 2 is motion.
+  // arrangements have their own balance.
   const references={
     pendulum:{parts:[[2,.544]],live:1.353,room:2.3,wet:.22,samples:['mallet']},
     nautilus:{parts:[[0,.89],[2,.75]],live:.99,room:2.7,wet:.26,samples:['pearl','bubble']},
@@ -19,20 +19,40 @@ const FormaLiving=(()=>{
     mimic:{parts:[[0,.62],[2,.58]],live:1.1,room:2.2,wet:.26}
   }
   const acoustic=new Set(['murmuration','iris','tidal'])
-  // Conservative playback trims (dB) from a complete unattended pass.
-  // Preserve rests and leave room for gestures above the steady-state mix.
-  const trim={
-    abyss:2,afterglow:4,aperture:2,archipelago:2,bismuth:2,bloom:2,chromatophore:2,
-    colony:4.5,cortex:4.5,crinoid:1.5,cytoplasm:1.5,dunes:3,ember:2,escher:3.5,
-    ferro:2.5,film:3.5,geode:3,glacier:4.5,gorgonia:3.5,hive:2,horizon:3,incense:2,
-    lenticular:4,loom:1.5,magma:2,mobius:1.5,monolith:2.5,mycelium:4,nebula:2,
-    pelagos:1.5,plasma:4.5,reef:1.5,silk:1.5,suture:4.5,synapse:4,velvet:2.5,
-    vortex:2,slipstream:2,lacuna:2,parasite:4.5,feedback:2.5
+  // [stem, linear gain] where the recorded motion would play a competing
+  // rhythm or melody. Each replacement comes from the same scene and loop.
+  const backing={
+    // Ground under the dissolving notes and the reef's hollow attacks.
+    entropy:[0,.12],reef:[0,.126],
+    // A quieter recorded voice can answer the live part in a different register.
+    caustics:[1,.14],colony:[1,.10],parasite:[1,.44],plasma:[1,.16],
+    plume:[1,.065],suture:[1,.13],timefall:[1,.13],vortex:[1,.16],
+    // Sparse events leave the space between visual cues open.
+    aperture:[3,.35],cortex:[3,.33],cytoplasm:[3,.22],ferro:[3,.36],garden:[3,.64],
+    mobius:[3,.30],prism:[3,.105],slipstream:[3,.365],volvox:[3,.64]
   }
+  // Motion trims are relative to the score family's level. Live trims also
+  // apply when the player solos the instruments or a recording is unavailable.
+  const motionDb={
+    afterglow:-2,bismuth:-3,cathedral:-2,chromatophore:-3,eclipse:-3,escher:-3,
+    geode:-1.5,glacier:-3.5,gorgonia:-2,hive:-2,inversion:-2,lace:-3,magma:-1.5,
+    monolith:-2.5,nebula:-2,pelagos:-3,phyllotaxis:-1,silk:3,synapse:-2.5,vault:2.5
+  }
+  const liveDb={
+    abyss:2,afterglow:4,amnesia:-1.5,aperture:2,archipelago:2,bismuth:2,bloom:.5,
+    chromatophore:2,colony:4.5,cortex:4.5,crinoid:.5,cytoplasm:1.5,dunes:3,eclipse:-1,
+    ember:2,escher:3.5,feedback:2.5,ferro:2.5,film:3.5,geode:3,ghostsignal:-2.5,
+    glacier:4.5,gorgonia:3.5,hive:2,horizon:3,incense:2,infinity:-1,lacuna:2,
+    lenticular:4,loom:1.5,magma:2,mercury:-1.5,mobius:1.5,monolith:2.5,murmuration:-1,
+    mycelium:2,parasite:4.5,pelagos:1.5,phyllotaxis:-1,plasma:4.5,reef:.5,silk:1.5,
+    slipstream:2,suture:4.5,synapse:4,tidal:2.5,velvet:2.5,vortex:2
+  }
+  const gainFromDb=(db=0)=>10**(db/20)
   function arrangement(name,kind){
     if(references[name])return references[name]
     const motion=kind==='shape'?.31:kind==='recall'?.48:.61
-    return {parts:acoustic.has(name)?[]:[[2,motion]],live:10**((trim[name]??0)/20),room:kind==='shape'?3.6:2.6,wet:.24}
+    const part=backing[name]??[2,motion*gainFromDb(motionDb[name])]
+    return {parts:acoustic.has(name)?[]:[part],live:gainFromDb(liveDb[name]),room:kind==='shape'?3.6:2.6,wet:.24}
   }
   // Multipliers describe an attack, a ring time, and the partials of the body.
   const colours={
