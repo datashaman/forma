@@ -14,6 +14,7 @@ canvas{display:block;width:100%;height:100dvh;touch-action:none}
 <canvas data-score="mimic" data-decay="5" aria-label="Mimic. Touch to attract the creature. Space to pause or resume, F for fullscreen. Drag to trace a path. The creature repeats it with fading variations."></canvas>
 <script id="scene" type="x-shader/x-fragment">
 uniform vec2 trail[24];
+uniform float spark[24];
 vec2 point(int i){
   vec2 p=trail[i];
   float k=float(i)/23.;
@@ -42,6 +43,7 @@ void main(){
     float along=q.x;
     q.x+=.29*abs(q.y)*beat;
     float r=length(q*vec2(1.48,.77))/radius;
+    if(spark[i]>0.)c+=spark[i]*vec3(1.,.61,.24)*(.39*exp(-3.6*r)+1.4*exp(-11.*abs(r-.87)));
     vec3 dye=mix(vec3(.13,.93,.96),vec3(.95,.22,.67),u);
     float edge=exp(-13.*abs(r-1.));
     float vein=pow(.5+.5*cos(14.*atan(q.y,q.x+.000001)+r*4.),4.);
@@ -58,6 +60,7 @@ void main(){
   float r=length(head);
   c+=vec3(.49,.91,1.)*(exp(-134.*abs(r-.086-.012*music.y))+.41*exp(-12.*r));
   c+=vec3(1.,.61,.27)*exp(-42.*r)*2.;
+  c+=vec3(1.,.64,.28)*spark[0]*(3.2*exp(-14.*r)+1.4*exp(-90.*abs(r-.107)));
   color=vec4(1.-exp(-c),1.);
 }
 </script>
@@ -66,6 +69,13 @@ window.buildScene=function(){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const path=[],trail=new Float32Array(48)
   const location=uniform('trail')
+  const sparks=new Float32Array(24),light=uniform('spark[0]'),flashes=[]
+  let head,stroke=0
+  // The head alone supplies the replay clock. A camera change cannot alter a note.
+  canvas.livingHit=()=>({at:time,stroke,pointer})
+  canvas.livingData=()=>({stroke,pass:head?.pass??-1,source:head?.source,
+    pan:1.9*trail[0]*Math.min(1,canvas.height/canvas.width)})
+  canvas.livingFlash=(_,level=1)=>flashes.push({at:time,level})
   // Live stroke, faithful echo, then three variations at different tempos.
   const tempos=[1,1,.86,1.16,.78]
   let pointer,end,previous,interrupted
@@ -82,6 +92,9 @@ window.buildScene=function(){
       interrupted=time
     }
     path.length=0
+    stroke++
+    head=null
+    flashes.length=0
     end=null
     pointer=e.pointerId
     sample(e)
@@ -115,6 +128,7 @@ window.buildScene=function(){
     const drift=Math.max(0,pass-1)
     const phase=pass?Math.min(1,Math.max(0,age*tempos[pass]/duration)):0
     const u=start+(pass?phase*recorded:age)
+    if(!i&&canvas.livingActive)head={pass:age<0?0:pass,source:u}
     const j=path.findIndex(p=>p.t>=u)
     const b=path[j<0?path.length-1:j],a=j>0?path[j-1]:b
     const f=a===b?0:(u-a.t)/(b.t-a.t)
@@ -129,20 +143,31 @@ window.buildScene=function(){
   }
   return ()=>{
     if(reduced.matches){path.length=0;pointer=previous=null}
+    head=null
     for(let i=0;i<24;i++)follow(time-i*.103,i)
     if(previous){
       const u=Math.min(1,(time-interrupted)/.58)
       for(let i=0;i<trail.length;i++)trail[i]=previous[i]+(trail[i]-previous[i])*u*u*(3-2*u)
       if(u===1)previous=null
     }
+    if(!canvas.livingActive||reduced.matches)flashes.length=0
+    sparks.fill(0)
+    while(flashes.length&&time-flashes[0].at>3.6)flashes.shift()
+    for(const f of flashes)for(let i=0;i<24;i++){
+      const age=time-f.at-i*.103
+      if(age>=0)sparks[i]=Math.max(sparks[i],f.level*Math.exp(-age*4.4)*(1-i*.034))
+    }
+    gl.uniform1fv(light,sparks)
     gl.uniform2fv(location,trail)
     gl.drawArrays(gl.TRIANGLES,0,3)
   }
 }
 </script>
 <script src="journey.js?v=5"></script>
-<script src="touch.js?v=11"></script>
+<script src="touch.js?v=12"></script>
 <script src="instruments.js?v=2"></script>
-<script src="settings.js?v=7"></script>
-<script src="audio.js?v=28"></script>
+<script src="settings.js?v=8"></script>
+<script src="living.js"></script>
+<script src="living-recall.js"></script>
+<script src="audio.js?v=29"></script>
 </html>

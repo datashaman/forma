@@ -26,6 +26,8 @@ uniform vec2 scale, view;
 uniform int sides, rings, pass;
 out vec3 normal, position, shadowPos;
 out float groove, progress;
+uniform vec2 glow[5];
+flat out vec2 glint;
 const float tau=6.2831853;
 mat2 rotate(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 float phase, unfold, breath, beat;
@@ -48,6 +50,7 @@ float radius(float u){
 }
 void main(){
   int arm=gl_InstanceID%5, child=gl_InstanceID/5+(sides==12?1:0);
+  glint=glow[arm];
   phase=float(arm)*tau/5.;
   breath=.58*music.x+sin(.66*time+.32*sin(.27*time));
   beat=.94*time+phase+.6*sin(.31*time+phase);
@@ -110,6 +113,7 @@ uniform highp sampler2DShadow depth;
 uniform highp int pass;
 in vec3 position,normal,shadowPos;
 in float groove,progress;
+flat in vec2 glint;
 out vec4 color;
 uniform vec4 contacts[3];
 uniform float touchScale;
@@ -139,6 +143,7 @@ void main(){
     float force=tap.z*exp(-18.*distToTap*distToTap);
     c+=pearl*force*(.48+.42*cos(29.*progress-6.*tap.w))*(.72+.28*groove);
   }
+  c+=glint.y*vec3(.64,1.,.94)*(.21+1.6*exp(-85.*pow(abs(progress-glint.x),2.)));
   color=vec4(pow(c,vec3(.86)),1);
 }`
 function compile(vertex,fragment){
@@ -186,18 +191,17 @@ function tubes(sides,rings,instances){
 }
 const horns=tubes(64,600,5), branches=tubes(12,72,240)
 let time=0, yaw=0, pitch=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
-// Sample the five projected spines so each arm keeps its pitch as the shell turns.
-canvas.armAt=(x,y)=>{
+// Share the five projected spines between picking and stereo placement.
+function spines(visit,at){
   const {sin,cos,PI}=Math,t=canvas.motionTime??time
   const scale=.295*Math.min(innerWidth,innerHeight)
-  let best=Infinity,note
   for(let i=0;i<5;i++){
     const phase=i*2*PI/5
     const beat=.94*t+phase+.6*sin(.31*t+phase)
     const reach=.5+.5*sin(.36*t+2*phase+.85*sin(.19*t+phase))
     const unfold=.32+.24*sin(.041*t+.3)+.45*reach*reach
-    for(let j=0;j<=20;j++){
-      const u=j/20,lift=sin(beat*.61-4*u+phase)
+    for(let j=0;j<=(at==null?20:0);j++){
+      const u=at??j/20,lift=sin(beat*.61-4*u+phase)
       const wave=(.5+.5*cos(beat-7.2*u))**4
       const a=phase+2*PI*t/480-.55+2.3*u+(1.35-2.25*unfold)*u*u+.12*sin(6*u-t*.22+phase)
       const r=.215+.054*sin(.66*t+.32*sin(.27*t))*(1-u)+1.28*u-(.72-.32*unfold)*u**4+u*(.105*lift+.07*wave)
@@ -206,15 +210,41 @@ canvas.armAt=(x,y)=>{
       const pz=r*sin(a)*sin(.28+pitch)+z*cos(.28+pitch)
       const px=r*cos(a)*cos(yaw)-pz*sin(yaw)
       const fit=scale/(1-.13*(r*cos(a)*sin(yaw)+pz*cos(yaw)))
-      const d=Math.hypot((x-.5)*innerWidth-px*fit,(.5-y)*innerHeight-py*fit)
-      if(d<best){best=d;note=i}
+      visit(i,px*fit,py*fit)
     }
   }
+}
+canvas.armAt=(x,y)=>{
+  let best=Infinity,note
+  spines((i,px,py)=>{
+    const d=Math.hypot((x-.5)*innerWidth-px,(.5-y)*innerHeight-py)
+    if(d<best){best=d;note=i}
+  })
+  if(canvas.livingActive&&best>.12*Math.min(innerWidth,innerHeight))return
   return note
+}
+canvas.livingData=()=>{
+  const pan=[]
+  spines((i,px)=>{pan[i]=.9*Math.tanh(px/(.21*Math.min(innerWidth,innerHeight)))},.7)
+  return {pan}
+}
+const glow=uniform('glow[0]'),lights=new Map(),packet=new Float32Array(10)
+canvas.livingFlash=(ids,level)=>{
+  for(const i of ids)lights.set(i,{time,t:canvas.motionTime??time,level})
 }
 function draw(){
   canvas.tune?.()
   canvas.react?.()
+  packet.fill(0)
+  if(!canvas.livingActive)lights.clear()
+  for(const [i,hit] of lights){
+    const age=time-hit.time,t=canvas.motionTime??time,phase=i*2*Math.PI/5
+    if(age>2.2){lights.delete(i);continue}
+    const distance=.94*(t-hit.t)+.6*(Math.sin(.31*t+phase)-Math.sin(.31*hit.t+phase))
+    packet[2*i]=.7+distance/7.2
+    packet[2*i+1]=hit.level*Math.exp(-1.68*age)
+  }
+  gl.uniform2fv(glow,packet)
   const w=canvas.width,h=canvas.height, fit=Math.min(w,h)*.59
   gl.uniform2f(uniform('scale'),fit/w,fit/h)
   gl.uniform2f(uniform('view'),yaw,pitch)
@@ -262,8 +292,10 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=11"></script>
+<script src="touch.js?v=12"></script>
 <script src="instruments.js?v=2"></script>
-<script src="settings.js?v=7"></script>
-<script src="audio.js?v=28"></script>
+<script src="settings.js?v=8"></script>
+<script src="living.js"></script>
+<script src="living-strike.js"></script>
+<script src="audio.js?v=29"></script>
 </html>

@@ -20,7 +20,8 @@
   function gesture(e,type){
     const x=Math.max(0,Math.min(1,e.clientX/innerWidth))
     const y=Math.max(0,Math.min(1,e.clientY/innerHeight))
-    canvas.perform?.({id:e.pointerId,type,x,y,arm:canvas.armAt?.(x,y)})
+    const hit=canvas.livingActive?canvas.livingHit?.(x,y):undefined
+    canvas.perform?.({id:e.pointerId,type,x,y,arm:canvas.armAt?.(x,y),data:hit})
   }
   canvas.addEventListener('pointerdown',e=>{
     if(!playing||reduced.matches||e.button!==0||fingers.size>=3)return
@@ -33,7 +34,9 @@
   },true)
   for(const event of ['pointerup','pointercancel','lostpointercapture']){
     canvas.addEventListener(event,e=>{
-      if(fingers.delete(e.pointerId))canvas.perform?.({id:e.pointerId,type:'up'})
+      if(!fingers.delete(e.pointerId))return
+      if(event==='pointerup'&&canvas.livingActive)gesture(e,'up')
+      else canvas.perform?.({id:e.pointerId,type:'up',cancelled:event!=='pointerup'})
     })
   }
 

@@ -46,6 +46,7 @@
       speed+=(pace*values[0]/100-speed)*ease
       canvas.intensity+=(values[1]/100-canvas.intensity)*ease
       canvas.motionTime+=dt*speed
+      canvas.motionRate=speed
     }
   }
   if(parent!==window&&location.search==='?session'){
@@ -68,7 +69,7 @@
     dialog.innerHTML=`<style>
       #adjustments{box-sizing:border-box;position:fixed;margin:auto 12px 12px auto;inset:0;width:min(370px,100vw - 24px);max-width:none;max-height:calc(100dvh - 24px);padding:16px 20px 12px;border:1px solid #ffffff30;border-radius:22px;background:#101018ee;backdrop-filter:blur(18px);color:#f7f5f1;font:15px/1.35 system-ui;color-scheme:dark}
       #adjustments [hidden]{display:none!important}
-      #adjustments #ears{width:22px;height:22px;margin:11px 5px}
+      #adjustments #ears,#adjustments #soloLiving{width:22px;height:22px;margin:11px 5px}
       #adjustments select{font:inherit;background:#282431;color:inherit;border:1px solid #ffffff32;border-radius:10px;padding:9px}
       #soundStatus{font-size:13px;color:#cec1eb}
       #adjustments::backdrop{background:transparent}
@@ -100,7 +101,8 @@
       return input
     })
     dialog.insertAdjacentHTML('beforeend',`
-      <label>Soundtrack <select id="soundtrack"><option value="music">Original</option><option value="evolving">Evolving</option><option value="synth">Generative</option></select></label>
+      <label>Soundtrack <select id="soundtrack"><option value="music">Original</option><option value="living">Living score</option><option value="evolving">Evolving</option><option value="synth">Generative</option></select></label>
+      <label hidden>Live instruments only <input type="checkbox" id="soloLiving"></label>
       <div id="soundStatus" role="status"></div>
       <label>Spatial audio <select id="spatial"><option value="off">Off</option><option value="subtle">Subtle</option><option value="immersive">Immersive</option></select></label>
       <label>Binaural tones · headphones <input type="checkbox" id="ears"></label>
@@ -111,20 +113,22 @@
         <input type="range" id="toneLevel" min="-54" max="-30">
       </div>`)
     const [mode,ears,difference,level]=dialog.querySelectorAll('#soundtrack,#ears,#difference,#toneLevel')
-    const spatial=dialog.querySelector('#spatial')
+    const spatial=dialog.querySelector('#spatial'),solo=dialog.querySelector('#soloLiving')
     spatial.disabled=!window.PannerNode||!('positionX' in PannerNode.prototype)||!window.IIRFilterNode
     if(spatial.disabled)spatial.options[0].text='Unavailable'
     const instruments=location.protocol!=='file:'&&!spatial.disabled&&typeof instrumentSpace==='function'
     if(instruments)spatial.add(new Option('Instruments','instruments'))
     let preferred='off'
     function soundtrack(){
-      if(instruments)spatial.lastElementChild.disabled=mode.value==='synth'
-      spatial.value=mode.value==='synth'&&preferred==='instruments'?'immersive':preferred
-      canvas.soundtrack={spatial:spatial.value,music:mode.value!=='synth',evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
+      const living=mode.value==='living',recorded=!living&&mode.value!=='synth'
+      solo.parentNode.hidden=!living
+      if(instruments)spatial.lastElementChild.disabled=!recorded
+      spatial.value=!recorded&&preferred==='instruments'?'immersive':preferred
+      canvas.soundtrack={spatial:spatial.value,living,solo:solo.checked,music:recorded,evolving:mode.value==='evolving',ears:ears.checked,difference:difference.valueAsNumber,level:level.valueAsNumber}
       for(const input of sliders.slice(2,4)){
-        input.hidden=input.previousElementSibling.hidden=canvas.soundtrack.music
+        input.hidden=input.previousElementSibling.hidden=recorded||living
       }
-      sliders[3].nextElementSibling.hidden=canvas.soundtrack.music
+      sliders[3].nextElementSibling.hidden=recorded||living
       dialog.querySelector('#earControls').hidden=!ears.checked
       difference.previousElementSibling.lastChild.textContent=difference.value+' Hz'
       level.previousElementSibling.lastChild.textContent=level.value+' dB'
@@ -132,7 +136,8 @@
     function restoreSoundtrack(){
       let saved
       try{saved=JSON.parse(localStorage.getItem('forma.soundtrack'))}catch{}
-      mode.value=saved?.music===false?'synth':saved?.evolving?'evolving':'music'
+      solo.checked=saved?.solo===true
+      mode.value=saved?.living?'living':saved?.music===false?'synth':saved?.evolving?'evolving':'music'
       preferred=!spatial.disabled&&['subtle','immersive'].includes(saved?.spatial)?saved.spatial:'off'
       if(instruments&&(saved?.spatial==='instruments'||saved?.nautilus===true))preferred='instruments'
       ears.checked=saved?.ears===true
@@ -141,7 +146,7 @@
       soundtrack()
     }
     restoreSoundtrack()
-    for(const control of [mode,spatial,ears,difference,level])control.oninput=()=>{
+    for(const control of [mode,solo,spatial,ears,difference,level])control.oninput=()=>{
       if(control===spatial)preferred=spatial.value
       soundtrack()
       dialog.querySelector('#soundStatus').textContent=''
