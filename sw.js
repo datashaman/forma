@@ -1,9 +1,11 @@
 // Change the cache version when publishing updated scenes or assets.
 const prefix='forma:'+self.registration.scope+':'
-const version=prefix+'29'
+const version=prefix+'31'
 const files=[
-  'index.html','journeys.html','session.html','ghostsignal.html','routes.js','library.js','moods.js','custom.js?v=4','session.js?v=12','offline.js','manifest.webmanifest',
-  'effects/lids.mp3','effects/surf.mp3','effects/flight.mp3','forma-180.png','forma-192.png','forma-512.png','audio.js?v=28','mosh.js?v=2','settings.js?v=7','touch.js?v=11',
+  'index.html','journeys.html','session.html','ghostsignal.html','routes.js','library.js','moods.js','custom.js?v=4','session.js?v=13','offline.js','manifest.webmanifest',
+  'effects/lids.mp3','effects/surf.mp3','effects/flight.mp3','forma-180.png','forma-192.png','forma-512.png','audio.js?v=29','mosh.js?v=2','settings.js?v=8','touch.js?v=12',
+  'living.js','living-strike.js','living-shape.js','living-recall.js',
+  'effects/mallet.wav','effects/pearl.wav','effects/bubble.wav',
   'journey.js?v=5','branches.js','landscape.js','instruments.js?v=2'
 ]
 const scenes=`abyss afterglow aperture archipelago aurora bismuth bloom cathedral caustics chladni chromatophore chrysalis colony continuum cortex crinoid cytoplasm dunes eclipse ember escher ferro film garden geode glacier gorgonia harmonograph hive horizon incense infinity inversion iris lace lenticular loom magma medusa mercury mimic mobius moire monolith murmuration mycelium nautilus nebula opal oracle orrery pelagos pendulum phyllotaxis plasma plume prism reef shroud silk suture synapse tidal vault velvet volvox vortex slipstream lacuna palimpsest ghostsignal entropy timefall parasite feedback amnesia`.split(' ')

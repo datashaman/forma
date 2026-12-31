@@ -150,6 +150,20 @@ function spatialMix(ac,input,output,name,touch){
   }
 }
 
+// Read the frame's clocks and a few explicit controls, never framebuffer pixels.
+function livingFrame(){
+  const x=typeof panX==='number'?panX:typeof yaw==='number'?yaw:0
+  const y=typeof panY==='number'?panY:typeof pitch==='number'?pitch:0
+  return {t:canvas.motionTime??time,time,speed:canvas.motionRate??1,
+    width:innerWidth,height:innerHeight,intensity:canvas.intensity??1,
+    data:{view:[x,y],width:canvas.width,height:canvas.height,...canvas.livingData?.()}}
+}
+function livingVisual({active,sec,ids,level}){
+  if(active!=null)canvas.livingActive=active
+  if(sec!=null)canvas.livingSec=sec
+  if(ids&&canvas.livingActive)canvas.livingFlash?.(ids,level)
+}
+
 // Each score uses the scene clock, including its pauses and slow frames.
 if(parent!==window&&location.search==='?session'){
   // File URLs have opaque origins. Keep the same bridge for offline and hosted sessions.
@@ -170,6 +184,11 @@ if(parent!==window&&location.search==='?session'){
   addEventListener('message',e=>{
     if(e.source!==parent||(location.protocol!=='file:'&&e.origin!==location.origin))return
     if(e.data?.bands)canvas.hear(e.data.bands)
+    if(e.data?.living){
+      const was=canvas.livingActive
+      livingVisual(e.data.living)
+      if(!was&&canvas.livingActive)report()
+    }
     if(e.data?.capture&&!capturing&&playing&&window.createImageBitmap){
       capturing=true
       capture()
@@ -188,7 +207,14 @@ if(parent!==window&&location.search==='?session'){
   canvas.soundContact=data=>send({contact:data,width:canvas.width,height:canvas.height,intensity:canvas.intensity})
   canvas.addEventListener('pointerdown',()=>send({reveal:true}))
   canvas.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons)send({reveal:true})})
-  setInterval(()=>{if(playing)send({time:canvas.motionTime??time,flockPan:canvas.flockPan})},100)
+  let reportTimer
+  function report(){
+    clearTimeout(reportTimer)
+    if(playing)send({time:canvas.motionTime??time,flockPan:canvas.flockPan,
+      livingState:canvas.livingActive?livingFrame():undefined})
+    reportTimer=setTimeout(report,canvas.livingActive?30:100)
+  }
+  report()
   send({ready:true})
 }else{
   // Attack and decay in seconds. Each partial has a frequency ratio and relative level.
@@ -372,8 +398,8 @@ if(parent!==window&&location.search==='?session'){
     while(root<120)root*=2
     return steps.map(step=>root*2**(step/12))
   }
-  function silenceHands(){
-    for(const target of canvas.tracks??[canvas])target.perform?.({type:'reset'})
+  function silenceHands(pause=false){
+    for(const target of canvas.tracks??[canvas])target.perform?.({type:'reset',pause})
   }
   function build(){
     const ac=ctx,master=ac.createGain()
@@ -382,10 +408,12 @@ if(parent!==window&&location.search==='?session'){
     output=master.gain
     if(!canvas.tracks){
       const tick=instrumentFor(name,ac,master)
-      return ()=>tick(canvas.motionTime??time,true)
+      const render=()=>tick(canvas.motionTime??time,true)
+      render.dispose=tick.dispose
+      return render
     }
     const voices=new Map()
-    return ()=>{
+    const render=()=>{
       for(const [track,voice] of voices){
         if(!canvas.tracks.includes(track)){
           voice.stop()
@@ -400,7 +428,8 @@ if(parent!==window&&location.search==='?session'){
           gain.connect(master)
           const tick=instrumentFor(track.name,ac,gain,sources,track)
           voices.set(track,{gain,tick,stop(){
-            track.perform({type:'reset'})
+            track.perform?.({type:'reset'})
+            tick.dispose()
             for(const source of sources)source.stop()
             gain.disconnect()
           }})
@@ -410,6 +439,11 @@ if(parent!==window&&location.search==='?session'){
         voice.tick(track.time,track.active)
       }
     }
+    render.dispose=()=>{
+      for(const voice of voices.values())voice.stop()
+      voices.clear()
+    }
+    return render
   }
   async function localAudio(ac,path){
     const bytes=await new Promise((resolve,reject)=>{
@@ -518,6 +552,37 @@ if(parent!==window&&location.search==='?session'){
     music.connect(meter)
     notesBus.connect(background)
     const status=document.getElementById('soundStatus')
+    let living,originTime
+    const visual=data=>{
+      if(track)track.frame.contentWindow?.postMessage({living:data},'*')
+      else livingVisual(data)
+    }
+    const frame=()=>{
+      if(!track)return livingFrame()
+      const sample=track.livingState
+      if(!sample)return null
+      // Bound prediction if a frame stalls or a tab is returning from sleep.
+      const age=Math.min(.055,Math.max(0,(performance.now()-track.sampledAt)/1000))
+      return {...sample,t:sample.t+age*sample.speed,time:sample.time+age}
+    }
+    function startLiving(now){
+      target.perform({type:'reset'})
+      const tone=Object.entries({glass,drop,reed,choir,bronze,wood,harp,bow,pulse,hollow})
+        .find(([,preset])=>preset===instrument)?.[0]??(stone?'bronze':electric?'pulse':'bow')
+      const load=async i=>{
+        const decoder=new OfflineAudioContext(2,1,24000)
+        return recording(name,decoder,i)
+      }
+      originTime??=now
+      analyse??=listen(ac,meter,track)
+      living=FormaLiving.create({ac,name,root:score.root,scale,tone,motion:score.motion,
+        output:music,origin:originTime,visual,frame,load,hosted:location.protocol!=='file:'})
+    }
+    function stopLiving(){
+      living?.dispose()
+      living=null
+      if(track)track.livingState=null
+    }
     let request,bank,analyse,earTones,earGain,hearing=false,duckUntil=0
     async function loadScore(job){
       if(job.evolving||job.isolated){
@@ -552,7 +617,8 @@ if(parent!==window&&location.search==='?session'){
         bus.connect(meter)
       }else bus.connect(music)
       analyse??=listen(ac,meter,track)
-      const start=now+.04,origin=bank?.origin??start
+      const start=now+.04,origin=originTime??start
+      originTime=origin
       const evolve=request.evolving&&buffers.length===4?(bank?.evolve??arrangement()):null
       const epoch=evolve&&bank?.evolve?bank.epoch:start
       const initial=evolve?.(start-epoch,false)
@@ -584,8 +650,13 @@ if(parent!==window&&location.search==='?session'){
     let rootFrequency=score.root
     while(rootFrequency<150)rootFrequency*=2
     function soundtrack(now,active){
-      const prefs=canvas.soundtrack
+      const selected=canvas.soundtrack
+      const missing=selected.living&&(typeof FormaLiving==='undefined'||!FormaLiving.scores.has(name))
+      const prefs=missing?{...selected,living:false,music:true}:selected
       const isolated=prefs.spatial==='instruments'
+      if(prefs.living&&!living)startLiving(now)
+      // Let the current part finish the handoff if a recording is still loading.
+      if(living&&!prefs.living&&!prefs.music)stopLiving()
       if(!prefs.music)request=null
       else if(request?.evolving!==prefs.evolving||request.isolated!==isolated){
         request={evolving:prefs.evolving,isolated}
@@ -601,7 +672,8 @@ if(parent!==window&&location.search==='?session'){
         request.buffers=null
       }
       const composed=prefs.music&&!!bank
-      const synthetic=!prefs.music||(!bank&&request.failed)
+      if(living&&prefs.music&&(composed||request.failed))stopLiving()
+      const synthetic=!prefs.living&&(!prefs.music||(!bank&&request.failed))
       if(bank&&hearing!==composed){
         hearing=composed
         fadeScore(bank,now,composed ? .68:0,composed?3:.25)
@@ -616,11 +688,17 @@ if(parent!==window&&location.search==='?session'){
         analyse()
       }
       let message=''
+      if(living){
+        living.tick(active,canvas.mix.touch,prefs.solo)
+        analyse()
+        message=living.message()
+      }
       if(prefs.music){
         if(request.failed)message=bank?'Music unavailable · keeping current mix':'Music unavailable · using generative sound'
         else if(request.fallback&&bank)message='Layers unavailable · playing Original'
         else if(!bank||!!bank.evolve!==prefs.evolving||bank.isolated!==isolated)message=isolated?'Loading instruments…':prefs.evolving?'Loading layers…':'Loading music…'
       }
+      if(missing&&!message)message='Living score unavailable · playing Original'
       if(active&&status.textContent!==message)status.textContent=message
       background.gain.setTargetAtTime(synthetic?1:0,now,.14)
       if(prefs.ears&&!earTones){
@@ -744,7 +822,9 @@ if(parent!==window&&location.search==='?session'){
       v.pan.setValueAtTime(pan,at)
       v.pan.linearRampToValueAtTime(-.72*pan,end)
       v.gain.setValueAtTime(0,at)
-      v.gain.linearRampToValueAtTime(close ? .32:.22,at+.18)
+      // Leave the close, touch-triggered flutter at its usual level.
+      const pass=living ? .22*10**(-1.5/20):.22
+      v.gain.linearRampToValueAtTime(close ? .32:pass,at+.18)
       v.gain.setTargetAtTime(0,end-.42,.075)
       source.start(at,from)
       source.stop(end)
@@ -778,7 +858,13 @@ if(parent!==window&&location.search==='?session'){
         osc.stop(now+1.4)
       }
     }
-    target.perform=({id,type,x,y,arm})=>{
+    target.perform=event=>{
+      const {id,type,x,y,arm}=event
+      if(living){
+        if(type==='reset')living.reset(event.pause)
+        else if(enabled&&playing&&ac.state==='running')living.gesture(event)
+        return
+      }
       const now=ac.currentTime
       if(type==='reset'){
         for(const hand of hands.values())lift(hand,now)
@@ -871,7 +957,7 @@ if(parent!==window&&location.search==='?session'){
     }
     let untilNote=stone||instrument ? .48:0,lastNoteTick=ac.currentTime
     let density=canvas.mix.density
-    return (time,active)=>{
+    const tick=(time,active)=>{
       const now=ac.currentTime,motion=.5+.5*score.motion(time)
       const smooth=(param,value)=>param.setTargetAtTime(value,now,electric ? .046:.13)
       const synthetic=soundtrack(now,active)
@@ -880,7 +966,7 @@ if(parent!==window&&location.search==='?session'){
       moveTouch(spatial,time,2*motion-1)
       const mix=canvas.mix
       const sustained=Math.min(1,2*mix.atmosphere)
-      const response=active?force*mix.touch:0
+      const response=active&&!living?force*mix.touch:0
       smooth(notesBus.gain,Math.min(1,2*(1-mix.atmosphere)))
       smooth(touchBus.gain,mix.touch)
       if(electric)smooth(current.gain,16+76*motion+139*response)
@@ -912,7 +998,9 @@ if(parent!==window&&location.search==='?session'){
         const centre=target.flockPan??0
         const sweep=centre+.64*(1-Math.abs(centre))*sin(.48*time)
         smooth(ambience.pan,sweep)
-        smooth(ambience.gain,.26+.22*(1-Math.abs(sweep)))
+        // Leave room for the moving voices when the flock crosses the centre.
+        const level=.26+.22*(1-Math.abs(sweep))
+        smooth(ambience.gain,living ? level*10**(-2.5/20):level)
         if(now>=nextPass&&(!track||track.level>.1)){
           flyby(now,sweep,false)
           nextPass=now+3.6+Math.random()*3.2
@@ -950,6 +1038,8 @@ if(parent!==window&&location.search==='?session'){
         untilNote=score.interval*(.53+Math.random()*1.35)
       }
     }
+    tick.dispose=stopLiving
+    return tick
   }
   canvas.soundContact=data=>{
     force=0
@@ -965,9 +1055,10 @@ if(parent!==window&&location.search==='?session'){
   function release(){
     document.getElementById('soundStatus').textContent=''
     clearTimeout(stop)
-    clearInterval(clock)
+    clearTimeout(clock)
     silenceHands()
     if(!ctx)return
+    update?.dispose()
     ctx.onstatechange=null
     output.cancelScheduledValues(ctx.currentTime)
     output.value=0
@@ -977,12 +1068,12 @@ if(parent!==window&&location.search==='?session'){
   }
   function sync(){
     clearTimeout(stop)
-    clearInterval(clock)
+    clearTimeout(clock)
     const active=enabled&&playing&&!document.hidden&&!away&&slider.valueAsNumber>0
     button.setAttribute('aria-pressed',String(enabled&&(!playing||ctx?.state==='running')))
     if(!ctx)return
     if(!active){
-      silenceHands()
+      silenceHands(!playing)
       output.setTargetAtTime(0,ctx.currentTime,.025)
       if(ctx.state==='running')stop=setTimeout(()=>ctx.suspend(),170)
       return
@@ -994,7 +1085,11 @@ if(parent!==window&&location.search==='?session'){
     button.title='Sound (M)'
     output.setTargetAtTime(slider.valueAsNumber/100,ctx.currentTime,.18)
     update()
-    clock=setInterval(update,65)
+    const pulse=()=>{
+      update()
+      clock=setTimeout(pulse,canvas.soundtrack.living?30:65)
+    }
+    clock=setTimeout(pulse,canvas.soundtrack.living?30:65)
   }
   function start(){
     if(enabled&&playing&&!document.hidden&&!away&&!ctx){

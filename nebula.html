@@ -128,6 +128,49 @@ gl.bindTexture(gl.TEXTURE_3D,gl.createTexture())
 gl.texParameteri(gl.TEXTURE_3D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
 gl.texImage3D(gl.TEXTURE_3D,0,gl.R8,64,64,64,0,gl.RED,gl.UNSIGNED_BYTE,noise)
 let time=0, panX=0, panY=0, playing=!matchMedia('(prefers-reduced-motion: reduce)').matches
+// Sample one ray through the same volume at the gold beacon. Texture coordinates
+// wrap around texel centres. Evaluating this ray avoids a GPU readback.
+canvas.livingData=(()=>{
+  const {sin,cos,floor,min}=Math
+  const tex=(i,j,k)=>noise[((k&63)*64+(j&63))*64+(i&63)]/255
+  const mix=(a,b,t)=>a+(b-a)*t
+  function plane(x,y,k){
+    const i=floor(x),j=floor(y)
+    return mix(mix(tex(i,j,k),tex(i+1,j,k),x-i),mix(tex(i,j+1,k),tex(i+1,j+1,k),x-i),y-j)
+  }
+  function clouds(x,y,z){
+    let gain=.66,n=0
+    for(let i=0;i<6;i++){
+      const k=floor(z-.5)
+      n+=gain*(mix(plane(x-.5,y-.5,k),plane(x-.5,y-.5,k+1),z-.5-k)-.5)
+      const u=x*cos(.82)-y*sin(.82),v=x*sin(.82)+y*cos(.82)
+      x=u*2.14+7
+      y=(v*cos(.51)-z*sin(.51))*2.14+3
+      z=(v*sin(.51)+z*cos(.51))*2.14+9
+      gain*=.54
+    }
+    return n
+  }
+  function smooth(a,b,x){
+    const f=Math.max(0,min(1,(x-a)/(b-a)))
+    return f*f*(3-2*f)
+  }
+  return ()=>{
+    const t=canvas.motionTime??time
+    const px=.23*panX+.086*sin(t*.072),py=.23*panY+.052*cos(t*.093)
+    let transmission=1
+    for(let i=0;i<40&&transmission>.015;i++){
+      const d=.45+(i+.5)*.105,x=(.26+.34*px)*d,y=(.11+.34*py)*d,z=d+t*.077
+      const sheet=y-.44*x+.42*sin(x*1.8+z*.84)+.22*cos(2.7*z-x)
+      const density=clouds(x*1.85+t*.021,y*1.85,z*1.85)-.33*Math.abs(sheet)+.084
+      const fog=smooth(.48,1.43,d)*(1-smooth(3.3,4.65,d))
+      transmission*=1-.34*fog*smooth(-.085,.31,density)*(1+1.6*smooth(.085,.31,density))
+    }
+    const size=min(canvas.width,canvas.height)
+    const x=(.26-.66*px)*size/canvas.width,y=(.11-.66*py)*size/canvas.height
+    return {star:Math.abs(x)>.5||Math.abs(y)>.5?0:Math.sqrt(transmission),pan:2*x}
+  }
+})()
 function draw(){
   canvas.tune?.()
   canvas.react?.()
@@ -170,8 +213,10 @@ canvas.onpointermove=e=>{
   if(!playing)draw()
 }
 </script>
-<script src="touch.js?v=11"></script>
+<script src="touch.js?v=12"></script>
 <script src="instruments.js?v=2"></script>
-<script src="settings.js?v=7"></script>
-<script src="audio.js?v=28"></script>
+<script src="settings.js?v=8"></script>
+<script src="living.js"></script>
+<script src="living-shape.js"></script>
+<script src="audio.js?v=29"></script>
 </html>

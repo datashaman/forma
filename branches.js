@@ -28,7 +28,7 @@ void main(){
 window.buildBranches=function(){
   const reef=canvas.dataset.reef!==undefined
   gl.uniform1i(uniform('reef'),reef)
-  const vertices=[],indices=[]
+  const vertices=[],indices=[],tips=[]
   let seed=123
   function rand(){
     seed=(1664525*seed+1013904223)>>>0
@@ -43,6 +43,8 @@ window.buildBranches=function(){
     const dir=[Math.cos(angle),Math.sin(angle),0]
     const origin=dir.map(v=>v*(reef?3.4:1.55))
     function branch(start,axis,len,radius,level,phase,ball=false){
+      // Retain one terminal per colony for the score. No geometry readback.
+      if(ball&&!level&&phase>0&&!tips[j])tips[j]={start,phase,hue,z}
       const x=unit(cross(axis,Math.abs(axis[2])>.95?[1,0,0]:[0,0,1])),y=cross(axis,x)
       const end=add(start,axis,len)
       const bend=(rand()-.5)*len*.36
@@ -81,6 +83,24 @@ window.buildBranches=function(){
         branch(origin,unit([Math.cos(a),Math.sin(a),rand()*2-1]),.73,.029,2,0)
       }
     }
+  }
+  canvas.livingData=()=>{
+    const t=canvas.motionTime??time,size=Math.min(canvas.width,canvas.height)
+    const aim=.24*Math.tanh(panX)+.09*Math.sin(.18*t)
+    const lift=.24*Math.tanh(panY)+.09*Math.cos(.24*t)
+    const visible=[]
+    for(let i=0;i<tips.length;i++){
+      const {start,phase,hue,z}=tips[i]
+      const depth=start[2]+((z-t*.36)%24+24)%24-4
+      if(depth<3||depth>12)continue
+      const scale=reef?1+.065*Math.sin(t*.55+hue*35)*phase:1
+      const x=start[0]*scale+.095*Math.sin(t*.57+depth*.7+start[1]*scale)
+      const y=start[1]*scale+.095*Math.cos(t*.39+start[0]*scale+depth*.63)
+      const pan=(.84*x/depth-aim)*2*size/canvas.width
+      if(Math.abs(pan)<1&&Math.abs(.84*y/depth-lift)<canvas.height/(2*size))
+        visible.push([i,phase,hue,pan,depth])
+    }
+    return {tips:visible}
   }
   function buffer(target,data){
     gl.bindBuffer(target,gl.createBuffer())

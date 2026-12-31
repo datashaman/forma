@@ -65,6 +65,7 @@ Each of the 76 scenes has an original two-minute score. The four parts were reco
 Choose a soundtrack under **Motion and sound** beside the speaker.
 
 - **Original** plays the studio mix and is the default.
+- **[Living score](LIVING-SCORES.md)** lets the scene play part of its own two-minute score. Try a pendulum bob, brush a curtain in Aurora, or draw a path in Mimic. Choose **Live instruments only** to isolate the parts driven by the scene. The live parts work without a network connection. Recorded accompaniment loads on demand over HTTP.
 - **Evolving** mixes four synchronised stereo layers (about 5 MB per scene). They rise and recede independently over a 10–20 minute arc. The ground plays alone at intervals, and the other parts soften while you play. The notes still follow the same two-minute score. If the layers are unavailable Forma tries Original.
 - **Generative** synthesises a live soundscape on your device.
 
@@ -72,11 +73,11 @@ With stereo headphones, try **Spatial audio** in the same panel. **Off** keeps t
 
 Choose **Instruments** with Original or Evolving to place each recorded part separately in headphones. The ground stays centred. In [Nautilus](https://datashaman.github.io/forma/nautilus), Pearl orbits you, Chambers plays from above and Bubbles passes close by. In Cathedral, the bells sound high in a larger room. Switching between Immersive and Instruments keeps your place in the score.
 
-Instruments works in scenes and journeys. It downloads four separate mono instrument recordings per scene on demand and caches them where possible. Generative uses Immersive while selected and restores Instruments when you return to a recorded score.
+Instruments works in scenes and journeys. It downloads four separate mono instrument recordings per scene on demand and caches them where possible. Generative and Living score use Immersive while selected and restores Instruments when you return to a recorded score.
 
 Optional **Binaural tones** add two quiet tones tuned to the scene, one per ear. Use stereo headphones and adjust the frequency difference and level to taste. They start off by default.
 
-For the recorded scores, use the hosted app or serve the project over HTTP. Evolving needs the hosted app or a local HTTP server for its first download. Opening HTML directly from disk uses local listening room packages if present and otherwise uses generative sound.
+For the recorded scores, use the hosted app or serve the project over HTTP. Evolving needs the hosted app or a local HTTP server for its first download. Opening HTML directly from disk uses local listening room packages if present and otherwise uses generative sound. In Living score, opening from disk plays just the live parts with synthesized attacks.
 
 Click or tap higher or lower to change pitch, move across the screen to change stereo position, or hold to sustain the response. Velvet, Mimic and Afterglow also respond to strokes.
 
